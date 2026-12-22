@@ -6,7 +6,7 @@ Interaktivna edukativna 3D web-skica Ključa na Sani inspirisana crtežom iz put
 
 - GitHub repozitorij: https://github.com/Elvis112358/StariGradKljuc
 - Zaseban Railway prototip: https://kljuc-1530-production.up.railway.app/
-- Napomena: Railway prototip nije još potvrđeno povezan s GitHub repozitorijem. Izvorni kod u ovom paketu zasebna je održiva implementacija istog koncepta.
+- Railway servis je povezan s granom `main`. Prvi deployment iz GitHuba uspješno završen 22.12.2026.
 
 ## Pokretanje
 
@@ -14,7 +14,7 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Nije potrebna instalacija 
 
 ## Railway
 
-Povežite GitHub `main` granu s Railway servisom i postavite start komandu na `npm start` (Node, port `PORT` iz Railway okruženja).
+Railway prati GitHub granu `main` i pokreće `npm start` (Node, port `PORT` iz Railway okruženja). Healthcheck je `/`. Izmjene na grani pokreću novi deployment. Postojeća domena ostaje ista.
 
 ## Za nastavak u Claudeu
 
