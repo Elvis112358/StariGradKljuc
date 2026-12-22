@@ -15,7 +15,7 @@ function dimensions(b) {
   const n = b.readUInt32LE(21); return [(n & 0x3fff) + 1, ((n >> 14) & 0x3fff) + 1];
 }
 
-test('svaki događaj ima sliku navedene veličine i obris za sve što se može kliknuti', async () => {
+test('svaki događaj ima sliku navedene veličine i obris za sve što svijetli', async () => {
   for (const { year, image, people = [], beats } of EVENTS) {
     assert.ok(beats.length, year);
     const file = await read(image.src, null), name = image.src.match(/(\w+)\.webp/)[1];
@@ -23,7 +23,7 @@ test('svaki događaj ima sliku navedene veličine i obris za sve što se može k
     assert.ok(file.length < 500e3 && image.alt.length > 40, image.src);
     assert.equal((SHAPES[name] ?? []).length, people.length, name);
     if (!/^A\d\d$/.test(name)) assert.match(image.credit, /creativecommons|javno vlasništvo/, `${name}: fotografija ima autora i licencu`);
-    for (const { at, small = at } of [...beats, ...people]) for (const v of [at, small]) assert.ok(v.length === 3 && v[0] > 0 && v[0] < 1 && v[1] > 0 && v[1] < 1 && v[2] >= 1, `${name}: ${v}`);
+    for (const { at, small = at } of beats) for (const v of [at, small]) assert.ok(v.length === 3 && v[0] > 0 && v[0] < 1 && v[1] > 0 && v[1] < 1 && v[2] >= 1, `${name}: ${v}`);
   }
 });
 
@@ -32,6 +32,17 @@ test('svaki događaj vodi na isti događaj među činjenicama, a tamo svaki ima 
   assert.equal(items.length, 15);
   for (const [, n, year, text] of items) assert.match(text, /<small>[\s\S]*<a href=/, `${n}. ${year}`);
   for (const e of EVENTS) assert.equal(items[e.fact - 1][2].toLowerCase(), e.year.toLowerCase());
+});
+
+test('svijetli samo ono o čemu postoji zapis ili nalaz, a sporedan događaj se prođe u jednom koraku', () => {
+  for (const { year, people = [] } of EVENTS) for (const { name, text } of people) assert.doesNotMatch(text, /ne kaž|ne znamo|nije zapisano|zamišljen/, `${year} ${name}`);
+  assert.ok(new Set(EVENTS.map((e) => e.beats.length)).size > 1 && EVENTS.filter((e) => e.beats.length === 1).length >= 5);
+});
+
+test('info ikona na svakoj slici vodi na izvore za taj događaj, a tamo piše da su prizori zamišljeni i rađeni uz AI', () => {
+  assert.match(script, /class="info"/);
+  assert.ok(script.includes('info.href = `${FACTS}#dogadjaj-${EVENTS[i].fact}`'));
+  assert.match(facts, /zamišljeni prizori, a ne dokumenti\. Izrađene su uz AI/);
 });
 
 test('imena, brojevi i godine iz hronologije stoje i među činjenicama', () => {
