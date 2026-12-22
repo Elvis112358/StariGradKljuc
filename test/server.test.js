@@ -14,7 +14,8 @@ const get = (path) => new Promise((done, fail) => {
 });
 
 test('služi stranicu i podatke', async () => {
-  for (const [path, type] of [['/', 'text/html'], ['/app.js', 'text/javascript'], ['/data/terrain.bin', 'application/octet-stream']]) {
+  for (const [path, type] of [['/', 'text/html'], ['/app.js', 'text/javascript'], ['/style.css', 'text/css'], ['/data/terrain.bin', 'application/octet-stream'],
+    ['/data/kljuc1530.glb', 'model/gltf-binary'], ['/data/mask1530.png', 'image/png'], ['/knjiga.html', 'text/html']]) {
     const r = await get(path);
     assert.equal(r.statusCode, 200, path);
     assert.match(r.headers['content-type'], new RegExp(type));

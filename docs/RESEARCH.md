@@ -22,9 +22,22 @@
 ### Vidikovac crtača (`inferred`, nije potvrđeno)
 - Šator i rijeka u prvom planu crteža slažu se s tekstom o logoru preko Sane.
 - Na crtežu je litica lijevo, a viša utvrda desno. Isti raspored daje pogled na model sa sjeveroistoka (Ljubica je desno). To vrijedi samo ako drvorez nije zrcalan.
-- Sljedeći korak: usporediti drvorez s modelom iz više tačaka na desnoj obali i pregledati kritičko izdanje.
+- Drvorez je upoređen s modelom iz više tačaka na istočnoj obali. Redoslijed se najbolje slaže oko 470 E, 296 N; ta tačka je upotrijebljena za logor. Ostaje pregledati kritičko izdanje.
+
+### Šta knjiga još kaže o Ključu
+Vlastito čitanje gotice s cijelog skena (strane = strane skena). Provjeriti u kritičkom izdanju prije citiranja.
+- Str. 12, 30. august 1530: subaša ključki „Bahada“ dolazi u susret s devet pratilaca i vodi poslanstvo preko brda prema tvrđavi; silaze u dolinu, prelaze Sanu i logoruju na polju.
+- Str. 14, 31. august: cijeli dan u istom logoru, dok pored prolazi 3.000 konja Murat-vojvode.
+- Str. 15: priča o opsadi bosanskog kralja u Ključu. Tekst kaže prije 74 godine, a pad Ključa je bio 1463, dakle 67 godina ranije.
+- Str. 62–63: poslanstvo je **i u povratku noćilo u Ključu**, 31. januara 1531, i otišlo 1. februara. Crtač je mjesto dakle mogao vidjeti dva puta.
+- Str. 7 spominje „Glutz“ na izvoru Mrežnice. To je drugi Ključ.
+- Tekst ne opisuje kule, bedeme ni broj kuća; izgled tvrđave daje samo drvorez na 13. strani.
+- Transkripcija izdanja iz 1531. nije nađena na internetu. Na archive.org je naveden bosanski prijevod iz 1950; nije otvoren ni korišten.
+
+Cijela knjiga s radnim prijevodom je u `public/knjiga.html`. Prijevod je rađen uz pomoć vještačke inteligencije i nije upoređen s kritičkim izdanjem. Nesigurna tumačenja imena imaju upitnik u polju `m` u `public/knjiga-tekst.js`. Natpis „Janasta“ na str. 19 nije pouzdano pročitan i ostavljen je kako stoji.
 
 ### Slojevi modela
+Vrijedi za pojednostavljeni SVG prikaz. Prikaz 1530. opisuje `REKONSTRUKCIJA-1530.md`.
 - `confirmed`: položaj i tlocrt današnjih ostataka prema OSM-u (preciznost ucrtavanja nije provjerena na terenu).
 - `speculative`: zid 6 m, kule 12 i 17 m, krovovi 7 m, 16 kuća južno ispod bedema. Sve vrijednosti su izmišljene radi ilustracije.
 - Tabori još nisu modelirani: nemaju tlocrt u OSM-u.

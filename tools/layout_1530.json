@@ -1,0 +1,28 @@
+{
+  "_": "Raspored rekonstrukcije 1530. Koordinate [istok, sjever] u metrima od ishodišta (docs/GEODATA.md); 'level' je visina iznad h0. Porijeklo svakog elementa: docs/REKONSTRUKCIJA-1530.md",
+  "patch": { "west": -260, "north": 580, "size": 301, "step": 3 },
+  "axis": [[-36, 3, -1, 12], [5, 1, -1, 17], [40, -36, -7, 10], [70, -49, -11, 11], [105, -60, -14, 10], [131, -61, -16, 12], [160, -70, -19, 12], [188, -77, -23, 10]],
+  "pads": [
+    { "name": "bastion", "at": [128, -42], "r": 11, "level": -23, "blend": 9 },
+    { "name": "ljubica", "at": [-108, 122], "r": 9, "level": 60, "blend": 12 },
+    { "name": "church", "at": [92, 192], "r": 11, "level": null, "blend": 12 },
+    { "name": "camp", "at": [470, 296], "r": 20, "level": -177.2, "blend": 60 }
+  ],
+  "houses": [
+    { "at": [98, 104], "size": [10, 9], "floors": 3, "rot": 20, "kind": "hip" },
+    { "at": [117, 118], "size": [13, 8], "floors": 2, "rot": 35, "kind": "hip" },
+    { "at": [140, 110], "size": [11, 7], "floors": 1, "rot": 30, "kind": "gable" },
+    { "at": [122, 142], "size": [9, 7.5], "floors": 2, "rot": 118, "kind": "gable" },
+    { "at": [142, 134], "size": [12, 7], "floors": 1, "rot": 25, "kind": "hip" },
+    { "at": [104, 134], "size": [8, 7], "floors": 2, "rot": 25, "kind": "hip" },
+    { "at": [160, 128], "size": [9, 6.5], "floors": 1, "rot": 40, "kind": "gable" },
+    { "at": [150, 156], "size": [10, 7], "floors": 2, "rot": 30, "kind": "gable" },
+    { "at": [126, 164], "size": [8, 6.5], "floors": 1, "rot": 115, "kind": "hip" },
+    { "at": [172, 150], "size": [8, 6], "floors": 1, "rot": 32, "kind": "gable" },
+    { "at": [178, 176], "size": [9, 6.5], "floors": 1, "rot": 28, "kind": "hip" },
+    { "at": [152, 180], "size": [9, 6.5], "floors": 1, "rot": 30, "kind": "gable" }
+  ],
+  "path": [[416, 232], [392, 206], [352, 196], [318, 150], [300, 172], [262, 128], [236, 146], [204, 88], [184, 104], [158, 68], [178, 54], [146, 38], [168, 22], [138, 12], [154, -6], [131, -14], [131, -34]],
+  "lane": [[236, 146], [196, 158], [164, 142], [130, 128], [110, 160], [96, 180]],
+  "descent": [[12, 22], [34, 42], [58, 66], [82, 90], [93, 100]]
+}

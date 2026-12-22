@@ -34,6 +34,10 @@ Ishodište: **44.53768° N, 16.78582° E** (WGS84), uz kapiju na zapadnom kraju 
 
 **Ispravka korita.** U tjesnacu ispod tvrđave DEM razmazuje liticu preko uske rijeke, pa je Sana mjestimično bila oko 50 m previsoka. Skripta teren uz OSM osu spušta na nivo koji nizvodno ne raste: 562 čvora za više od 1 m, najviše 57,1 m.
 
+## Gusti teren za prikaz 1530
+
+`terrain1530.bin`: 301 × 301 čvor, korak 3 m, kvadrat 900 × 900 m oko tvrđave, int16 u 2 cm. Pravi ga `tools/build_1530_terrain.py` iz `terrain.bin`. Korak od 3 m **nije** mjerena rezolucija: greben, litica, zaravni, put i obala su dodani i mjestimično se razlikuju od satelitskog reljefa više od 50 m. Tabela razlika je u `REKONSTRUKCIJA-1530.md`. Ne koristiti za mjerenje. Prikaz „Danas“ koristi samo `terrain.bin`.
+
 ## Ograničenja
 
 - Ovo je model površine (DSM), ne golog tla: u šumi visine uključuju krošnje.
