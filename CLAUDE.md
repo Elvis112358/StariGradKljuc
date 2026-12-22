@@ -7,11 +7,15 @@ Korisnik želi zaseban javni GitHub/Railway projekt **Stari Grad Ključ**. Tema:
 - GitHub repozitorij `Elvis112358/StariGradKljuc`, javni, osnovna grana `main`. Pristup za pisanje odobren je 22.12.2026. i početni kod je objavljen.
 - Railway projekt `kljuc-1530` napravljen u prethodnoj sesiji; demo adresa: `https://kljuc-1530-production.up.railway.app/`. Prvobitna Railway funkcija je 22.12.2026. zamijenjena GitHub izvorom `Elvis112358/StariGradKljuc@main` na istom servisu. Prvi deployment je `SUCCESS`. Start komanda je `npm start`, healthcheck `/`. Domena je ostala ista. Spajanja PR-ova 1 i 2 nisu sama pokrenula objavu, pa je 22.12.2026. verzija objavljena ručno i repozitorij je ponovo povezan.
 - Sve što se objavljuje je u `public/`; `server.js` služi samo taj folder. Struktura je u `README.md`.
-- Frontend koristi Three.js preko `esm.sh` i SVG fallback (`?svg` ga prisilno uključuje). Glavni prikaz je prizor 1530. s osam pogleda, jutarnjim i večernjim svjetlom i preklapanjem drvoreza u pogledu „Logor“; „Danas“ prikazuje samo reljef i OSM tlocrte.
+- Frontend koristi Three.js preko `esm.sh` i SVG fallback (`?svg` ga prisilno uključuje). Glavni prikaz je prizor 1530. s devet pogleda (uz svaki stoji „Šta je odakle?“, u `VIEWS` u `app.js`), jutarnjim i večernjim svjetlom i preklapanjem drvoreza u pogledu „Logor“; „Danas“ prikazuje samo reljef i OSM tlocrte.
 - Model 1530. je proceduralan: `tools/layout_1530.json` → `tools/build_1530.sh` (Python, Blender 5.3, glTF Transform). GLB i teren se ne uređuju ručno. Porijeklo i pouzdanost svakog dijela: `docs/REKONSTRUKCIJA-1530.md`; dopuniti ga uz svaku promjenu modela.
-- Greben je u prikazu 1530. na istočnom kraju podignut oko 43 m iznad satelitskog reljefa, bez izmjere. To je najveća otvorena neizvjesnost.
+- Izgled kula 1530. određuje drvorez. Današnje kule su obnovljene po kasnijem, osmanskom stanju: iz njih se uzima samo mjesto i tlocrt. Šta dolazi iz drugih izvora mora biti navedeno uz pogled i u dokumentaciji.
+- Ključ na Sani i Ključ kod Gacka su dva grada. Mjere i opisi kule 8 × 8 m i sl. pripadaju Gacku i ne koriste se.
+- Greben je u prikazu 1530. podignut prema procjeni s fotografija, na istočnom kraju oko 50 m iznad satelitskog reljefa, bez izmjere. To je najveća otvorena neizvjesnost.
+- Dio „Ključ kroz vrijeme“ u `index.html` ima izvor uz svaki podatak; predanja su odvojena.
 - Knjiga (`public/knjiga.html`): 64 strane izdanja iz 1531, tekst u `public/knjiga-tekst.js`. Prijevod je radni, urađen uz AI, nije upoređen s kritičkim izdanjem. Ne uklanjati tu napomenu dok ga neko ne provjeri.
-- Na slaboj grafici `app.js` smanjuje rezoluciju dok se kamera kreće i vraća punu kad stane. Na Intel UHD, 1440 × 860: 21–28 sličica u sekundi u pokretu.
+- Na slaboj grafici `app.js` smanjuje rezoluciju dok se kamera kreće i vraća punu kad stane. Na Intel UHD, 1440 × 860: 30–47 sličica u sekundi u pokretu.
+- Na telefonu „Zakorači u 1530.“ otvara prizor preko cijelog ekrana (`immersive`), a prozori se mogu skloniti. Dok je drvorez vidljiv kamera miruje, a na uspravnom telefonu kadar se širi da stane cijeli; ne mijenjati odnos crteža i modela samo za telefon.
 - Teren je georeferenciran (Copernicus GLO-30 i OpenStreetMap), u lokalnom sistemu u metrima s ishodištem na tvrđavi: `docs/GEODATA.md`. `public/data/` se ne uređuje ručno nego skriptom `tools/build_geodata.py`.
 - U `layers.js` sloj `mapped` su današnji tlocrti iz OSM-a. Sloj `speculative`, koji se sada crta samo u SVG zamjeni (visine zidova i kula, krovovi, kuće), **nema potvrdu u izvorima**; ne predstavljati ga kao stvaran izgled 1530.
 

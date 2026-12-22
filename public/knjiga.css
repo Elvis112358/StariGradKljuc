@@ -1,10 +1,11 @@
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .book-page .top{position:static;background:none}
 .tools{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;align-items:center;padding:0 16px 14px}.tools span{display:flex;gap:6px}
+.tools .wide{display:inline}
 select{background:var(--deep);color:inherit;border:1px solid var(--line);border-radius:4px;font:inherit;min-height:44px;padding:0 10px;max-width:260px}
 .reader{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 12px}
 .reader>button{font-size:34px;line-height:1;width:48px;height:72px;padding:0;flex:none}.reader>button:disabled{opacity:.3;cursor:default}
-#book{--h:min(calc(100svh - 190px),calc((100vw - 150px)/1.434));display:flex;height:var(--h);min-height:380px;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45))}
+#book{scroll-margin-top:64px;--h:min(calc(100svh - 190px),calc((100vw - 150px)/1.434));display:flex;height:var(--h);min-height:380px;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45))}
 #book.one{--h:min(calc(100svh - 190px),calc((100vw - 24px)*1.395))}
 .page{position:relative;height:100%;aspect-ratio:1690/2357;container-type:size;background:#e6d9ba;color:#1c1712;overflow:hidden}
 .page.v{background:linear-gradient(to left,#b8a680,#e2d5b5 5%,#e8dcbf 40%)}.page.r{background:linear-gradient(to right,#b8a680,#e2d5b5 5%,#e8dcbf 40%)}
@@ -28,5 +29,12 @@ select{background:var(--deep);color:inherit;border:1px solid var(--line);border-
 #where{text-align:center;margin:14px 0 4px}
 #notes{max-width:900px;margin:0 auto;padding:0 22px;font-size:15px}#notes p{margin:6px 0}
 .about strong{color:var(--gold)}
-@media(max-width:700px){.reader{padding:0 12px;gap:0;flex-wrap:wrap}#book{order:-1;width:100%;justify-content:center}.reader>button{flex:1;height:48px;margin-top:10px}.reader>#prev{margin-right:8px}
-.tools{gap:8px;padding-bottom:10px}.tools button{padding:8px 10px}}
+@media(max-width:700px),(max-height:500px){.book-page .top{position:fixed;background:rgba(12,34,36,.96)}.book-page main{padding-top:64px}}
+/* Telefon: strana ide od ivice do ivice, a listanje je uvijek pod palcem. */
+@media(max-width:700px){.book-page main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}.tools .wide{display:none}
+.tools{display:grid;grid-template-columns:1fr auto;gap:8px;padding:0 10px 10px}.tools span[role=group]{grid-column:1/-1;gap:0}.tools span[role=group] button{flex:1;border-radius:0;margin-left:-1px}.tools span[role=group] button:first-child{border-radius:4px 0 0 4px}.tools span[role=group] button:last-child{border-radius:0 4px 4px 0}
+.tools label{order:1;min-width:0}.tools #plain{order:2}select{width:100%;max-width:none}
+.reader{display:block;padding:0}#book.one{--h:calc(100vw*1.395);min-height:0;justify-content:center}
+.reader>button{position:fixed;z-index:5;bottom:calc(6px + env(safe-area-inset-bottom));width:84px;height:48px}#prev{left:10px}#next{right:10px}
+#where{position:fixed;z-index:4;inset:auto 0 0;margin:0;height:calc(60px + env(safe-area-inset-bottom));line-height:60px;background:rgba(12,34,36,.96);border-top:1px solid var(--line)}
+#notes{padding:14px 18px 0}}

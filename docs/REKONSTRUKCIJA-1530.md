@@ -4,39 +4,50 @@ Prikaz „1530.“ je ilustrativna rekonstrukcija. Polazi od jednog drvoreza (Ku
 
 Oznake: `confirmed` (potvrđeno), `inferred` (zaključeno), `speculative` (pretpostavka). Uz svaki pogled na stranici stoji najslabija oznaka onoga što se u kadru vidi.
 
+## Pravilo: šta smije u prizor
+
+1. **Drvorez iz 1531.** određuje izgled: oblik kula, krovove, prozore, krunište i redoslijed.
+2. **Karta i današnji ostaci** daju samo mjesto i tlocrt. Kule koje danas stoje su obnovljene prema kasnijem, osmanskom stanju (podatak vlasnika projekta; pisani izvor o obnovi nije nađen). Zato nisu uzor za izgled 1530.
+3. **Opis ruševina Zavoda USK** dopunjava ono što drvorez ne pokazuje. Zavod uz te dijelove ne navodi vrijeme gradnje, pa je to na stranici napisano uz svaki.
+4. Dijelovi za koje izvor kaže da su mlađi od 1530. nisu prikazani.
+
+Mjere koje kruže za „stari grad Ključ“ (kula 8 × 8 m, zid 1,8 m, dvorište 51 × 19,2 m) odnose se na **Ključ kod Gacka** i ne smiju se koristiti.
+
 ## Tvrđava
 
-| Element | Položaj i tlocrt | Oblik | Visina u modelu (pretpostavka) |
-|---|---|---|---|
-| Glavna kula | OSM Kula 4, `confirmed` | Drvorez: najviša, četvrtasta, strm krov, red prozorčića pod krovom | 24,1 m do krova + 12,5 m krov |
-| Zapadna kula | OSM Kula 1, `confirmed` | Tijelo i drvena galerija po današnjoj obnovljenoj kuli; ugnuti krov i krst s drvoreza | 12,5 m + galerija 2,6 m + krov 11 m |
-| Mala kula | OSM Kula 2, `confirmed` | `speculative` | 7,6 m + krov 6,2 m |
-| Srednja kula | OSM Kula 3, `confirmed` | Drvorez: nizak ugnuti krov i dva vitka stuba | 8,5 m + krov 6,5 m |
-| Istočna kula na litici | `inferred`, **nije na OSM-u kao kula** | Drvorez: lijevo, vrh širi od tijela | 11,5 m + sprat 3,4 m + krov 11 m |
-| Isturena kapija | `inferred`: drvorez ispod glavne kule, kamena kapija s lučnim prolazom na današnjim fotografijama | Drvorez: krunište, luk | 8,6 m |
-| Bedemi | OSM `way/786532920`, `confirmed` (pojednostavljen, odstupanje do 4 m) | Krunište s drvoreza | 5,2 m |
-| Palas, spremišta, bunar | `speculative` | Zgrada između kula na drvorezu | palas 9,6 m + krov 6 m |
-| Zid ka podgrađu | `speculative` | Drvorez, desno | 4,2 m |
-| Ljubica | OSM `way/1281928852`, `confirmed` | Drvorez: niska utvrda bez krova na brdu desno; da je to Ljubica je `inferred` | 9,5 m |
+| Element | S drvoreza | Iz drugih izvora | Položaj i tlocrt | Pretpostavka |
+|---|---|---|---|---|
+| Visoka kula | najviša, strm krov, red prozorčića, prozor na sredini zida | Zavod USK: masivna višeugaona kula na stijeni („gradski doksati“), bez datuma. **Ne slaže se s drvorezom, koji crta četvrtastu.** | OSM Kula 3; da je to kula s drvoreza je `inferred` | 17,3 m do krova + 10,4 m krov |
+| Kapija | ispod visoke kule, krunište, luk, parovi prozora | Zavod USK: kapi-kula sa šiljatim čelom, predvorje, uzak put uz zid; bez datuma | procjena s fotografija, ±6 m | 9 m, stepenište, unutrašnjost |
+| Palata | dva reda prozora, nizak krov, lijevo od visoke kule | Zavod USK: temelji palate, širok trijem, vrt iza nje; bez datuma | istočni dio, mjesto `inferred` | 18,5 × 9,2 m, 8,8 m + krov, dimnjak |
+| Manja kula uz palatu | ne razaznaje se | nema | OSM Kula 4 | sve osim tlocrta |
+| Kula na litici | širi vrh, zvonast krov, šiljak | nema | `inferred`, **nije na karti** | 9,5 m + sprat 3,2 m + krov |
+| Kula s krstom | ravni zidovi, ugnut krov, krst, red prozora, veliki otvor | nema | OSM Kula 1; zid 0,70 od ucrtanog obrisa, jer karta crta krov | 10,6 m + krov 8,8 m |
+| Niska zgrada s dva stuba | ugnut krov i dva vitka stuba nejasne namjene | nema | OSM Kula 2 | 6,2 m + krov 5,4 m |
+| Natkriven hod | tamna traka između kule na litici i palate | nema | `inferred` | oblik |
+| Bedemi | krunište, zid niz padinu desno | Zavod USK: visok zid s puškarnicama sa sjevera i zapada | OSM `way/786532920` | 5,2 m; donji zid prema ostacima na fotografijama |
+| Ljubica | niska utvrda bez krova na brdu desno; da je to Ljubica je `inferred` | 15. st. (Zavod USK; Bojanovski); Truhelka: 13. st. | OSM `way/1281928852` | 9,5 m, vanjski zid |
 
-Drvorez kule crta otprilike dva i po puta više u odnosu na širinu nego što su u modelu. Nisu preuzete te proporcije.
+**Nije prikazano jer je mlađe ili nedatirano:** Tabor (Zavod USK: današnji oblik osmanski, osnova srednjovjekovna), džamija hadži Osmana (pomen iz 1775), drvena galerija i krov današnje zapadne kule, tajni izlaz uz palatu (mjesto nije poznato).
+
+Raspored kula je provjeren računom: uglovi iz logora prema položajima na drvorezu. Prosječno odstupanje je 34 piksela (sken širok 1200), a u prethodnom rasporedu, s glavnom kulom na OSM Kuli 4, bilo je 48.
 
 ## Greben i litica
 
-Copernicus GLO-30 ima tačke na oko 30 m i ne vidi uzak stjenoviti greben. U sloju 1530 teren je zato **mijenjan**, prema fotografijama i pretpostavci da dvorište blago pada ka istoku:
+Copernicus GLO-30 ima tačke na oko 30 m i ne vidi uzak stjenoviti greben. U sloju 1530 teren je zato **mijenjan**. Visine su izračunate iz šest fotografija Juliana Nyče iz 2024 (zajedničko poravnanje, `inferred`). To je procjena, a ne izmjera.
 
-| Mjesto (E, N) | Reljef GLO-30 | Model 1530 | Razlika |
-|---|---|---|---|
-| Zapadna kula (5, 1) | −1,6 m | −1,0 m | +0,6 m |
-| Između kula (40, −36) | −11,8 m | −6,9 m | +5 m |
-| (105, −60) | −22,6 m | −14,1 m | +9 m |
-| Glavna kula (131, −61) | −26,9 m | −15,9 m | +11 m |
-| (160, −70) | −38,4 m | −19,0 m | +19 m |
-| Istočni kraj (188, −77) | −65,8 m | −22,9 m | **+43 m** |
+| Mjesto (E, N) | Procjena s fotografija | Model 1530 |
+|---|---|---|
+| Dvorište kod zapadne kule (5, 1) | polazna visina −1 m | −1 m |
+| Stijena pod visokom kulom (70, −48) | vrh ostataka oko +11 do +13 m, dno oko +9 m (±1,5 m) | +8 m |
+| Stijena (102, −56) | dno zida oko +1 m (±2 m) | oko +3 m |
+| Prolaz kapije (118, −38) | oko −14 do −18 m, prag niže (±2,5 m) | −21 m |
+| Istočni kraj (188, −77) | posredno, oko −15 do −20 m (±4 m) | −14 m |
+| Ljubica (−108, 122) | ivica oko +84 m (±4,5 m) | +78 do +84 m |
 
-Visine su u odnosu na h0 = 424,0 m. Najveće podizanje je oko 54 m na ivici litice (199, −77), a najveće spuštanje oko 29 m podno nje (256, −68). Izvan kvadrata 900 × 900 m reljef nije diran. Današnji prikaz („Danas“) koristi nepromijenjeni reljef, pa se greben u dva prikaza razlikuje.
+Visine su u odnosu na h0 = 424,0 m. Izvan kvadrata 900 × 900 m reljef nije diran. Današnji prikaz („Danas“) koristi nepromijenjeni reljef, pa se greben u dva prikaza razlikuje. Žlijebovi, pukotine i police na stijeni (mreža od 1 m, `stijena-*.bin`) su izmišljeni po izgledu krečnjaka na fotografijama.
 
-**Ovo je najveća neizvjesnost modela.** Jedna geodetska kota na istočnom kraju bi je riješila.
+**Visina istočnog kraja ostaje najveća neizvjesnost modela.** Satelitski reljef tu daje oko −66 m. Jedna geodetska kota bi je riješila.
 
 ## Podgrađe
 
@@ -50,7 +61,7 @@ Tačka logora (470 E, 296 N) je `inferred`:
 - od ispitanih tačaka na istočnoj obali odatle se litica, kule i Ljubica nižu istim redom kao na drvorezu;
 - vrijedi samo ako drvorez nije zrcalan, što nije provjereno.
 
-Tačno mjesto logora nije poznato. Šator, čovjek koji pokazuje i drugi u šatoru su s drvoreza. Vatra, konji, kola, odjeća i boje su `speculative`. Preklapanje „Prizor / Drvorez“ je približno: drvorez stiska prostor i nema tačku u kojoj se sve poklapa.
+Tačno mjesto logora nije poznato. Šator, čovjek koji pokazuje i drugi u šatoru su s drvoreza. Vatra, konji, kola, odjeća i boje su `speculative`. Preklapanje „Prizor / Drvorez“ je približno: drvorez stiska prostor i nema tačku u kojoj se sve poklapa. Na uspravnom telefonu kadar se širi i pomjera dok je drvorez vidljiv, da sve kule stanu; odnos crteža i modela ostaje isti kao na računaru. Kamera tada miruje. Izmjereno 22.12.2026: lijevo-desno kule odstupaju do 2 % širine drvoreza, po visini su na crtežu 7 do 10 % više, a Ljubica 15 % niže.
 
 ## Raslinje, voda, svjetlo
 
@@ -59,7 +70,8 @@ Tačno mjesto logora nije poznato. Šator, čovjek koji pokazuje i drugi u šato
 ## Reference i licence
 
 - Drvorez: sken Narodne in univerzitetne knjižnice, dLib.si, javno vlasništvo.
-- Fotografije današnjeg stanja: Julian Nyča, Wikimedia Commons, 2024, CC BY-SA 4.0. Samo su pregledane, nisu u modelu ni u teksturama.
+- Opis ruševina: Zavod za zaštitu kulturnog naslijeđa USK, [Graditeljska cjelina Stari grad Ključ](https://www.kulturnonaslijedjeusk.ba/bs/clanak/graditeljska-cjelina-stari-grad-kljuc/55), 18. 12. 2024.
+- Fotografije današnjeg stanja: Julian Nyča, Wikimedia Commons, 2024, CC BY-SA 4.0. Iz njih su procijenjeni položaji i visine; same slike nisu u modelu ni u teksturama.
 - Teksture su proceduralne, izrađene u `tools/build_1530_terrain.py`. Model je izrađen u `tools/build_1530_model.py`, bez tuđih 3D modela.
 
 ## Ponovna izgradnja

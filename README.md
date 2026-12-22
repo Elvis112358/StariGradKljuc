@@ -2,7 +2,7 @@
 
 Interaktivni 3D prizor Ključa na Sani iz augusta 1530. prema drvorezu iz putopisa Benedikta Kuripešića, i cijela knjiga iz 1531. s bosanskim prijevodom.
 
-**Status:** prototip. Dolina, tok Sane i tlocrti ostataka su georeferencirani. Greben je u prikazu 1530. dorađen prema fotografijama, a visine, krovovi, kuće i logor su pretpostavka: `docs/REKONSTRUKCIJA-1530.md`. Prijevod knjige je radni.
+**Status:** prototip. Dolina, tok Sane i tlocrti ostataka su georeferencirani. Greben je u prikazu 1530. dorađen prema fotografijama, a visine, kuće i logor su pretpostavka; oblici kula slijede drvorez: `docs/REKONSTRUKCIJA-1530.md`. Prijevod knjige je radni.
 
 - GitHub repozitorij: https://github.com/Elvis112358/StariGradKljuc
 - Zaseban Railway prototip: https://kljuc-1530-production.up.railway.app/
@@ -15,7 +15,8 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 ## Struktura
 
 - `public/` — sve što server objavljuje:
-  - `index.html`, `app.js` — prizor, pogledi i kontrole; `scene1530.js` — teren, šuma, voda, nebo i svjetlo 1530.
+  - `index.html`, `app.js` — prizor, pogledi s ispisom porijekla („Šta je odakle?“), historija Ključa i kontrole; `scene1530.js` — teren, šuma, voda, nebo i svjetlo 1530.
+  - `menu.js` — meni na telefonu, zajednički za prizor i knjigu. Na telefonu „Zakorači u 1530.“ otvara prizor preko cijelog ekrana (klasa `immersive`); „Nazad“ i „Izlaz“ vraćaju naslovnicu
   - `layers.js`, `geo.js` — prikaz „Danas“, SVG zamjena (`?svg`), koordinate i visine
   - `knjiga.html`, `knjiga.js`, `knjiga-tekst.js` — knjiga iz 1531. i prijevod; `knjiga/` — skenovi
   - `data/`, `tex/` — generisani podaci i teksture, ne uređuju se ručno

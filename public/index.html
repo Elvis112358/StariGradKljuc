@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="bs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ključ na Sani, 1530.</title>
+<html lang="bs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ključ na Sani, 1530.</title>
 <meta name="description" content="Zakorači u prizor koji je 1530. godine zabilježio Benedikt Kuripešić: tvrđava Ključ iznad Sane, u stvarnom reljefu.">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0","three/addons/":"https://esm.sh/three@0.170.0/examples/jsm/"}}</script>
 </head><body data-era="1530">
-<header class="top"><a class="brand" href="/">Ključ na Sani</a><nav><a href="#o">O rekonstrukciji</a><a href="knjiga.html">Knjiga iz 1531.</a></nav></header>
+<header class="top"><a class="brand" href="/">Ključ na Sani</a><button class="menu" aria-expanded="false" aria-controls="nav">Meni</button><nav id="nav"><a href="#o">Rekonstrukcija</a><a href="#historija">Historija</a><a href="knjiga.html">Knjiga iz 1531.</a></nav></header>
 <main>
 <section class="scene" id="scene" aria-label="Prizor">
   <div id="model" role="group" aria-label="Interaktivni trodimenzionalni prikaz tvrđave Ključ 1530. godine"></div>
@@ -13,10 +13,12 @@
     <div class="intro-text"><h1>Ključ na Sani, 1530.</h1><p>Krajem augusta 1530. carsko poslanstvo na putu za Carigrad ulogorilo se uz Sanu. Pogled na tvrđavu objavljen je iduće godine kao drvorez. Ovo je isti prizor, postavljen u stvarni reljef.</p>
     <button id="enter" class="primary" disabled>Učitavanje prizora…</button></div></div>
   <p id="status" role="status" hidden></p>
-  <aside class="caption" aria-live="polite"><h2 id="view-title"></h2><p id="view-text"></p><span id="view-sure" class="tag"></span></aside>
+  <div class="corner"><button id="leave">✕ Izlaz</button><button id="full">Cijeli ekran</button><button id="tidy">Sakrij prozore</button></div>
+  <button id="caption-open" class="chip" aria-expanded="false" hidden></button>
+  <aside class="caption" id="caption" aria-live="polite"><button id="caption-close" aria-label="Skloni opis">✕</button><h2 id="view-title"></h2><p id="view-text"></p><span id="view-sure" class="tag"></span><details id="view-more"><summary>Šta je odakle?</summary><dl id="view-source"></dl></details></aside>
   <div class="dock">
     <label id="blend-box">Prizor <input id="blend" type="range" min="0" max="100" value="0" aria-label="Providnost drvoreza preko prizora"> Drvorez</label>
-    <div class="row views" role="group" aria-label="Pogledi"><button data-view="logor">Logor</button><button data-view="podgradje">Podgrađe</button><button data-view="kapija">Kapija</button><button data-view="kula">Glavna kula</button><button data-view="zapad">Zapadna kula</button><button data-view="litica">Litica</button><button data-view="ljubica">Ljubica</button><button data-view="zrak">Iz zraka</button></div>
+    <div class="row views" role="group" aria-label="Pogledi"><button data-view="logor">Logor</button><button data-view="podgradje">Podgrađe</button><button data-view="kapija">Kapija</button><button data-view="kula">Visoka kula</button><button data-view="palata">Palata</button><button data-view="litica">Kula na litici</button><button data-view="zapad">Kula s krstom</button><button data-view="ljubica">Ljubica</button><button data-view="zrak">Iz zraka</button></div>
     <div class="row sets"><span role="group" aria-label="Vrijeme"><button data-era="1530" aria-pressed="true">1530.</button><button data-era="today" aria-pressed="false">Danas</button></span><span class="lights" role="group" aria-label="Doba dana"><button data-light="jutro" aria-pressed="true">Jutro</button><button data-light="zalazak" aria-pressed="false">Zalazak</button></span></div>
   </div>
 </section>
@@ -25,9 +27,10 @@
   <p>Ovo je rekonstrukcija, a ne snimak. Ključ iz 1530. poznajemo s jednog drvoreza, a drvorezac nije morao vjerno prenijeti ono što je putnik vidio. Zato je uz svaki pogled navedeno na čemu počiva.</p>
   <dl>
     <div><dt><span class="tag confirmed">potvrđeno</span></dt><dd>Dolina i današnji tok Sane. Položaj i tlocrt današnjih ostataka prema karti: četiri kule, kapija, bedemi i Ljubica.</dd></div>
-    <div><dt><span class="tag inferred">zaključeno</span></dt><dd>Pogled s istočne obale: odatle se litica, kule i Ljubica nižu istim redom kao na drvorezu. Greben je dorađen prema fotografijama jer satelitski reljef uske litice ublažava: kod zapadne kule jedva, a na istočnom kraju je podignut oko 40 metara. Ta visina nije izmjerena.</dd></div>
-    <div><dt><span class="tag speculative">pretpostavka</span></dt><dd>Visine, krovovi, prozori, galerije, kuće, crkva, putevi, raslinje, logor, odjeća i boje. Oblici slijede drvorez gdje god ga ima.</dd></div>
+    <div><dt><span class="tag inferred">zaključeno</span></dt><dd>Pogled s istočne obale: odatle se litica, kule i Ljubica nižu istim redom kao na drvorezu. Greben je dorađen prema fotografijama jer satelitski reljef uske litice ublažava. Visine su procijenjene, a ne izmjerene.</dd></div>
+    <div><dt><span class="tag speculative">pretpostavka</span></dt><dd>Visine, mjere, boje, kuće, crkva, putevi, raslinje, logor i odjeća. Oblici kula, krovova i prozora slijede drvorez.</dd></div>
   </dl>
+  <p>Neki dijelovi nisu s drvoreza, nego iz opisa ruševina: šiljato čelo kapije, trijem palate i višeugaoni oblik visoke kule. Pod svakim pogledom, u „Šta je odakle?“, piše šta je odakle uzeto i šta je mlađe od 1530.</p>
   <p>Drvorez stiska prostor: tvrđava je u stvarnosti oko 180 metara iznad rijeke i s mjesta logora izgleda manja i dalja nego na crtežu.</p>
   <h2>Knjiga</h2>
   <p>Drvorez je iz knjižice o putu poslanstva kroz Bosnu, Srbiju i Bugarsku do Carigrada. <a href="knjiga.html">Prelistaj izdanje iz 1531. s bosanskim prijevodom</a>.</p>
@@ -40,5 +43,49 @@
     <li>Historijski pregled: <a href="https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/">Muzej Bosanskog kraljevstva</a>.</li>
   </ul>
 </section>
+<section class="about" id="historija">
+  <h2>Ključ kroz vrijeme</h2>
+  <p>Od prvog pomena do posljednjeg boja. Uz svaki podatak stoji izvor. Sve se odnosi na Ključ na Sani, a ne na istoimeni grad kod Gacka.</p>
+  <ol class="time">
+    <li><b>Antika</b><div><p>Na stijeni iznad Sane stajalo je utvrđenje iz rimskog doba, pokazala su iskopavanja.</p><small><a href="https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/">Muzej</a></small></div></li>
+    <li><b>1325.</b><div><p>Knez Vukoslav Hrvatinić 25. maja izdaje povelju „in castro nostro Cluc“, u svom gradu Ključu. Njome daje slobodu vanbračnom sinu izvjesnog Đure i kmetice Marice. To je prvi siguran pomen Ključa. U literaturi se sreće i 1322, ali ta povelja je vjerovatno iz 1326.</p><small><a href="https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/">Muzej</a> · <a href="https://www.kulturnonaslijedjeusk.ba/bs/clanak/graditeljska-cjelina-stari-grad-kljuc/55">Zavod USK</a></small></div></li>
+    <li><b>1363.</b><div><p>Vukoslavov sin Vlatko ustupa Ključ ugarskom kralju u zamjenu za slavonski grad Bršljanovac.</p><small><a href="https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/">Muzej</a></small></div></li>
+    <li><b>oko 1389.</b><div><p>Hrvoje Vukčić Hrvatinić koristi teške prilike u Ugarskoj i vraća Ključ pod bosansku vlast. <span class="tag inferred">vjerovatno</span></p><small><a href="https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/">Muzej</a></small></div></li>
+    <li><b>1446.</b><div><p>Povelja kralja Stjepana Tomaša od 22. augusta spominje Podključ kao varoš, dakle naselje trgovaca i zanatlija ispod tvrđave.</p><small><a href="https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/">Muzej</a></small></div></li>
+    <li><b>1463.</b><div><p>Posljednji bosanski kralj Stjepan Tomašević, u povlačenju pred osmanskom vojskom, zatvara se u ključku tvrđavu. Predaje je velikom veziru Mahmud-paši pod uslovom da slobodno ode. Dogovor nije ispoštovan: kralj je odveden pred sultana u Jajce i pogubljen.</p><small><a href="https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/">Muzej</a></small></div></li>
+    <li><b>1463.</b><div><p>U Ključu su zarobljena i kraljeva maloljetna polubraća, Sigismund i Katarina. Njihova majka, kraljica Katarina, 26. oktobra ostavlja u Dubrovniku srebrom ukrašen mač da se preda sinu ako se oslobodi. On je primio islam i kao Isak postao sandžakbeg u Maloj Aziji.</p><small><a href="https://www.kulturnonaslijedjeusk.ba/bs/clanak/graditeljska-cjelina-stari-grad-kljuc/55">Zavod USK</a></small></div></li>
+    <li><b>Poslije 1463.</b><div><p>Matija Korvin osvaja Ključ i uklapa ga u Jajačku banovinu. Osmanska vlast se vraća krajem 15. stoljeća. <span class="tag inferred">vjerovatno</span></p><small><a href="https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/">Muzej</a></small></div></li>
+    <li><b>1530.</b><div><p>Poslanstvo cara Ferdinanda noći kraj Sane. Benedikt Kuripešić bilježi da se kralj dao opsjesti upravo ovdje. Iduće godine izlazi drvorez po kojem je izrađen ovaj prizor.</p><small><a href="knjiga.html#strana-13">Knjiga iz 1531.</a></small></div></li>
+    <li><b>oko 1670.</b><div><p>Šest zatočenih Karlovčana piše iz Ključa da su živi i zdravi. Mole da im se pošalje sablja „zagrepkinja“ za nekog Šabanagu, koji im je pomogao u nevolji.</p><small><a href="https://fmks.gov.ba/download/zzs/1953/1-1953.pdf">Kreševljaković, str. 27</a></small></div></li>
+    <li><b>1698.</b><div><p>Bosanski vezir nalaže da se posadi u Ključu pošalje hiljadu oka dvopeka.</p><small><a href="https://fmks.gov.ba/download/zzs/1953/1-1953.pdf">Kreševljaković, str. 27</a></small></div></li>
+    <li><b>18. stoljeće</b><div><p>Posada broji 140 ljudi, a pred rat 1737–1739. dvjesto, s tri veća i četiri manja topa. U tvrđavi je džamija hadži Osmana, koja 1775. ima osam službenika.</p><small><a href="https://www.kulturnonaslijedjeusk.ba/bs/clanak/graditeljska-cjelina-stari-grad-kljuc/55">Zavod USK</a> · <a href="https://fmks.gov.ba/download/zzs/1953/1-1953.pdf">Kreševljaković, str. 27</a></small></div></li>
+    <li><b>1838.</b><div><p>Osmanska posada napušta tvrđavu.</p><small><a href="https://fmks.gov.ba/download/zzs/1953/1-1953.pdf">Kreševljaković, str. 27</a></small></div></li>
+    <li><b>1878.</b><div><p>U borbi 8. septembra austrougarska vojska kod Ključa ima 313 mrtvih i ranjenih. Među braniteljima se junaštvom istakla i jedna muslimanka; ime joj nije zabilježeno.</p><small><a href="https://fmks.gov.ba/download/zzs/1953/1-1953.pdf">Kreševljaković, str. 27</a></small></div></li>
+  </ol>
+  <h3>Šta je kad građeno</h3>
+  <p>Današnje kule su obnovljene i ne pokazuju stanje iz 1530. Zato prizor polazi od drvoreza, a današnji ostaci daju samo mjesto i tlocrt.</p>
+  <div class="scroll"><table><thead><tr><th>Dio</th><th>Doba prema izvorima</th><th>Prizor 1530.</th></tr></thead><tbody>
+    <tr><td>Grad s podgrađem</td><td>najstarije jezgro, srednji vijek</td><td>prikazan</td></tr>
+    <tr><td>Ljubica</td><td>15. stoljeće; Truhelka je smještao u 13.</td><td>prikazana</td></tr>
+    <tr><td>Višeugaona kula, kapi-kula, palata</td><td>opisane u ostacima, bez navedenog datuma</td><td>prikazane uz napomenu</td></tr>
+    <tr><td>Tabor</td><td>srednjovjekovna osnova, današnji oblik iz osmanskog doba</td><td>nije prikazan</td></tr>
+    <tr><td>Džamija hadži Osmana</td><td>spominje se 1775.</td><td>nije prikazana</td></tr>
+    <tr><td>Drvene galerije i krovovi današnjih kula</td><td>kasnija obnova</td><td>nisu prikazani</td></tr>
+  </tbody></table></div>
+  <h3>Šta se pričalo</h3>
+  <p>Ovo su predanja, a ne historijski podaci.</p>
+  <ul>
+    <li>Tvrđava se nekad zvala Prolom, jer je „crna kraljica“ probijala liticu da oteče jezero na mjestu današnjeg Ključa. Na posao je slala starce, da mladi ne stradaju ako voda provali.</li>
+    <li>Udubljenje u stijeni uz stazu narod zove Pejgamberova ili Kraljeva stopa. Prirodnog je porijekla.</li>
+    <li>Kula Ljubica dobila je ime po kraljevoj ženi. Koji je to kralj bio, predanje ne kaže.</li>
+  </ul>
+  <h3>Odakle podaci</h3>
+  <ul>
+    <li>Muzej Bosanskog kraljevstva, <a href="https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/">Ključ na Sani</a>.</li>
+    <li>Zavod za zaštitu kulturnog naslijeđa USK, <a href="https://www.kulturnonaslijedjeusk.ba/bs/clanak/graditeljska-cjelina-stari-grad-kljuc/55">Graditeljska cjelina Stari grad Ključ</a>, 2024.</li>
+    <li>Hamdija Kreševljaković, „Stari bosanski gradovi“, <a href="https://fmks.gov.ba/download/zzs/1953/1-1953.pdf"><i>Naše starine</i> I</a>, Sarajevo 1953.</li>
+    <li>Predanja i datiranja Ljubice: N. Filipović, <a href="http://bosanskipogledi.com/2019/03/03/kraljevska-gradina-kljuc/">Bosanski pogledi</a>, 2019, dijelom prema V. Palavestri, <i>Historijska usmena predanja iz Bosne i Hercegovine</i>, 2004.</li>
+  </ul>
+</section>
 </main>
-<script type="module" src="app.js"></script></body></html>
+<script type="module" src="menu.js"></script><script type="module" src="app.js"></script></body></html>
