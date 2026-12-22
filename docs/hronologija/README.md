@@ -25,15 +25,25 @@ A06 (kralj, 1463) je napravljena 22. 12. 2026. i određuje stil svih ostalih.
 4. Ako nešto ne valja, traži ispravku iste slike, a ne novu.
 5. Preuzmi je u najvećoj veličini i nazovi po oznaci, npr. `A05.png`.
 
-Red: slike A po hronologiji (A04, A05 i A06 su napravljene, slijede A01, A02, A03, pa A07 i dalje), zatim B (počinje od B05), pa C.
+Red: slike A po hronologiji. A01 do A07 su gotove (ChatGPT, 22. 12. 2026), slijede A08 do A13, zatim B (počinje od B05), pa C. Kao uzorak stila bolje je priložiti A03 nego A06, jer A06 ima papirni rub koji ChatGPT ponavlja.
 
-A04, A05 i A06 su napravljene bez kraljevskog grba. Dodaje se ispravkom iste slike, uz `reference/grb-kotromanica.png`; pravila su u `ZA-CHATGPT.md`.
+## Kako pogledati hronologiju
+
+Prvi dizajn radi kao probna stranica u `mockupi/` i ne dira `public/`:
+
+```
+node mockupi/server.mjs
+```
+
+Zatim otvoriti http://localhost:3300/prijedlog-1.html. Tekst, koraci skrola, kadrovi i tačke svakog događaja su u `mockupi/dogadjaji.js`. `at` je kadar na računaru, `small` na telefonu. Grb Kotromanića ima samo jednu tačku, na „oko 1389.“ (odluka vlasnika).
+
+Prije objave na stranicu s činjenicama treba dodati, s izvorima: nalaz rimske opeke i crijepa (H. Redžić, *Srednjovjekovni gradovi u Bosni i Hercegovini*, zasad čitan samo preko novinskog članka), pobunu Vlatka Vukoslavića 1354. (Zavod USK) i kome je kraljica Katarina na kraju namijenila mač (Zavod USK).
 
 ## Folderi
 
 - `ZA-CHATGPT.md`: stil, raspored i tekst za svih 25 slika, s oznakom šta je poznato, a šta zamišljeno
 - `reference/`: kadrovi iz našeg 3D modela tvrđave, 1920 × 1080. `grb-kotromanica.png` je naš crtež grba. Za kadrove vrijedi sve iz [`REKONSTRUKCIJA-1530.md`](../REKONSTRUKCIJA-1530.md): oblik grada je pretpostavka
-- `slike/`: gotove slike, nazvane po oznaci
+- `../../mockupi/slike/`: gotove slike, nazvane po oznaci. A06 je odsječen papirni rub
 
 ## Pravila
 
