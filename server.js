@@ -17,6 +17,7 @@ const types = {
   '.webp': 'image/webp',
   '.glb': 'model/gltf-binary',
   '.bin': 'application/octet-stream',
+  '.mp4': 'video/mp4',
 };
 const cache = new Map();
 
@@ -35,12 +36,20 @@ export const server = createServer(async (request, response) => {
     const type = types[extname(path)];
     if (!path.startsWith(root + sep) || !type) throw new Error('not found');
     const { body, zipped } = await load(path);
-    const useGzip = /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
+    // Safari pušta video samo ako server zna poslati dio datoteke.
+    const [, from, to] = (type === 'video/mp4' && request.headers.range?.match(/^bytes=(\d+)-(\d*)$/)) || [];
+    if (from !== undefined) {
+      const first = Number(from), last = Math.min(to ? Number(to) : Infinity, body.length - 1);
+      if (first > last) return response.writeHead(416, { 'Content-Range': `bytes */${body.length}` }).end();
+      return response.writeHead(206, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${first}-${last}/${body.length}`, 'Content-Length': last - first + 1 }).end(body.subarray(first, last + 1));
+    }
+    const useGzip = type !== 'video/mp4' && /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
     response.writeHead(200, {
       'Content-Type': type,
       'Cache-Control': 'no-cache',
       Vary: 'Accept-Encoding',
       ...(useGzip && { 'Content-Encoding': 'gzip' }),
+      ...(type === 'video/mp4' && { 'Accept-Ranges': 'bytes', 'Content-Length': body.length }),
     });
     response.end(useGzip ? zipped : body);
   } catch {

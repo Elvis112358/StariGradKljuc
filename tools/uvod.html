@@ -1,0 +1,131 @@
+<!doctype html><html lang="bs"><head><meta charset="utf-8"><title>Snimanje uvoda</title><link rel="icon" href="data:,">
+<style>body{margin:0;background:#102c2e;color:#f3ead8;font:16px/1.5 system-ui,sans-serif}.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px}input{flex:1;min-width:200px}button{font:inherit;padding:8px 14px}#hold{overflow:hidden;position:relative}iframe{border:0;transform-origin:0 0;position:absolute}</style></head><body>
+<div class="bar"><button id="racunar">Snimi za računar</button><button id="telefon">Snimi za telefon</button><button id="pozadina">Samo pozadina početne</button><input id="at" type="range" min="0" step="0.05" value="0" aria-label="Sekunda"><output id="note">Učitavanje…</output></div>
+<div id="hold"></div>
+<script type="module">
+import { EVENING, FPS, LONG, dusk, route } from '/uvod-let.js';
+const $ = (id) => document.getElementById(id), note = (s) => { $('note').textContent = s; }, clamp = (x) => Math.min(1, Math.max(0, x)), smooth = (t, a, b) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+const sizes = await (await fetch('/mjere.json')).json();
+const LAMPS = [[113, -49, -11.8, 60], [160, -70.5, -7, 40], [111, 126, null, 34], [131, 126, null, 34], [151, 143, null, 34], [166, 140, null, 34], [140, 168, null, 34]]; // istok, sjever, visina, jačina
+
+/** Otvara stranicu u okviru tačnih mjera i preuzima njen prizor. Vraća `draw(t)`, koji nacrta jednu gotovu sliku. */
+async function open(name, still) {
+  const { w: W, h: H } = still ? sizes[name].still : sizes[name], frame = document.createElement('iframe'), k0 = Math.min(1, innerWidth / W, (innerHeight - 70) / H);
+  frame.width = W; frame.height = H; frame.style.transform = `scale(${k0})`; $('hold').replaceChildren(frame); $('hold').style.height = `${H * k0}px`;
+  frame.src = '/index.html'; await new Promise((r) => { frame.onload = r; });
+  const win = frame.contentWindow, doc = frame.contentDocument;
+  doc.documentElement.classList.add('immersive'); doc.body.classList.add('entered', 'clean');
+  doc.head.append(Object.assign(doc.createElement('style'), { textContent: '.dock,.corner,.caption,.chip,#intro,.top{display:none!important}' }));
+  while (!win.kljuc) await new Promise((r) => setTimeout(r, 100));
+  const T = await win.eval("import('three')"), { LIGHT } = await win.eval("import('/scene1530.js')"), { renderer, scene, camera, control, past, VIEWS } = win.kljuc;
+  await new Promise((r) => setTimeout(r, 400));
+  // Zadnji kadar i mjesto drvoreza čitaju se sa same stranice.
+  win.kljuc.view('logor', true); win.kljuc.setArt(48);
+  const spot = (v) => [v.x, -v.z, v.y], last = { from: spot(camera.position), to: spot(control.target), fov: VIEWS.logor.fov }, half = (d) => Math.tan((d * Math.PI) / 360);
+  const wide = half(camera.fov) / half(last.fov), aside = camera.view?.enabled ? camera.view.offsetX / W : 0, box = doc.getElementById('art').getBoundingClientRect();
+  const art = [box.x / W, box.y / H, box.width / W, box.height / H].map((x) => +x.toFixed(4));
+  win.kljuc.setArt(0); win.requestAnimationFrame = () => 0; // stranica više ne crta sama
+
+  const lampShare = { value: 0 }, lamps = { value: LAMPS.map(([e, n, y, p]) => new T.Vector4(e, y ?? past.ground(e, n) + 3, -n, p)) };
+  const parts = { smoke: [], sun: null, hemi: null, glow: null, flame: null }, done = new Set();
+  const patch = (m, change) => { if (done.has(m)) return; done.add(m); const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.uniforms.uLamp = lampShare; s.uniforms.uLamps = lamps; s.fragmentShader = `uniform float uLamp; uniform vec4 uLamps[${LAMPS.length}];\n${change(s)}`; }; m.customProgramCacheKey = () => `uvod-${m.uuid}`; m.needsUpdate = true; };
+  const mark = 'bounce * uSun * BRDF_Lambert(diffuseColor.rgb);';
+  past.group.traverse((o) => {
+    if (o.isDirectionalLight) parts.sun = o; else if (o.isHemisphereLight) parts.hemi = o; else if (o.isPointLight) parts.glow = o;
+    else if (o.isSprite) { if (o.userData.k !== undefined) parts.smoke.push([o, o.material.color.clone()]); else parts.flame = o; }
+    else if (o.isMesh) {
+      const often = { podgradje: 0.6, tvrdjava: 0.27, tabor: 0.12 }[o.name.split('_')[0]];
+      if (o.material.name === 'mrak' && often) { // iza nekih otvora gori svjetlo; koji su to otvori bira slučajan broj po mjestu
+        o.material = new T.MeshStandardMaterial({ color: 0x0b0908, roughness: 0.93, side: T.DoubleSide });
+        patch(o.material, (s) => {
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = (modelMatrix * vec4(position, 1.)).xyz;');
+          return s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <emissivemap_fragment>', `
+            float who = fract(sin(dot(floor(vP / vec3(3.1, 2.7, 3.1)), vec3(12.9, 78.2, 37.7))) * 43758.5);
+            totalEmissiveRadiance += vec3(1., .36, .07) * smoothstep(1. - uLamp * ${often}, 1.02 - uLamp * ${often}, who) * (.6 + who);`);
+        });
+      } else if (o.material.onBeforeCompile) patch(o.material, (s) => s.fragmentShader.replace(mark, `${mark}
+        for (int i = 0; i < ${LAMPS.length}; i++) { vec3 way = uLamps[i].xyz - vW; float far2 = dot(way, way);
+          reflectedLight.indirectDiffuse += uLamp * uLamps[i].w * saturate(dot(normal, (viewMatrix * vec4(way, 0.)).xyz) / sqrt(far2) * .6 + .4) / (2. + far2) * vec3(1., .43, .13) * BRDF_Lambert(diffuseColor.rgb); }`));
+    }
+  });
+  const torches = [[115.2, -48.8, -11.7], [112.2, -51.4, -11.7]].map(([e, n, y]) => { const s = new T.Sprite(parts.flame.material); s.position.set(e, y, -n); past.group.add(s); return s; });
+  parts.sun.shadow.mapSize.setScalar(8192); parts.sun.shadow.map?.dispose(); parts.sun.shadow.map = null; past.shade([[185, 0, 75], 420]);
+
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.domElement.style.cssText = `width:${W}px;height:${H}px`;
+  const shot = new T.FramebufferTexture(W, H), sum = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, depthBuffer: false }), eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const flat = (texture, extra) => { const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: texture }, share: { value: 1 } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 v; uniform sampler2D t; uniform float share; void main(){ gl_FragColor = vec4(texture2D(t, v).rgb * share, 1.); }', ...extra }), s = new T.Scene(); s.add(new T.Mesh(new T.PlaneGeometry(2, 2), m)); s.m = m; return s; };
+  const add = flat(shot, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor }), show = flat(sum.texture);
+
+  const way = route(last), A = new T.Color(), B = new T.Color();
+  function sky(t) {
+    const i = Math.max(1, EVENING.findIndex((e) => e.t >= t) < 0 ? EVENING.length - 1 : EVENING.findIndex((e) => e.t >= t)), a = EVENING[i - 1], b = EVENING[i], u = clamp((t - a.t) / (b.t - a.t)), l = { az: LIGHT.zalazak.az };
+    for (const n of ['el', 'power', 'env', 'hemi', 'exposure', 'lamp']) l[n] = a[n] + (b[n] - a[n]) * u;
+    for (const n of ['sun', 'top', 'mid', 'low', 'fog']) l[n] = A.set(a[n]).lerp(B.set(b[n]), u).getHex();
+    LIGHT.uvod = l; past.light('uvod', scene); renderer.shadowMap.needsUpdate = true;
+    parts.hemi.intensity = l.hemi; lampShare.value = l.lamp;
+    for (const [s, c] of parts.smoke) s.material.color.copy(c).multiplyScalar(1 - 0.55 * l.lamp);
+    return l.lamp;
+  }
+  function pose(t, jx = 0, jy = 0) {
+    const p = way(t), camp = smooth(t, 11.6, 13.4), a = W / H, plain = Math.min(1.25, Math.max(1, 0.95 / a)), left = a < 0.95 ? -0.24 * (1 - smooth(t, 0, 2.6)) : 0;
+    camera.position.set(p.from[0], p.from[2], -p.from[1]); camera.up.set(0, 1, 0); camera.lookAt(p.to[0], p.to[2], -p.to[1]);
+    camera.fov = (Math.atan(half(p.fov) * (plain + (wide - plain) * camp)) * 360) / Math.PI; camera.aspect = a;
+    camera.setViewOffset(W, H, (left + aside * camp) * W + jx, jy, W, H); camera.updateProjectionMatrix();
+  }
+  const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r - 0.5; };
+  /** Jedna slika je prosjek više njih u pola razmaka između slika: tako brzi dijelovi dobiju zamućenje kao na pravoj kameri. */
+  function draw(t, times = 16) {
+    renderer.setViewport(0, 0, W, H); // stranica je možda smanjila crtež zbog brzine
+    const lamp = sky(t);
+    past.animate(t + 20); parts.glow.intensity *= 1 + 1.2 * lamp;
+    torches.forEach((s, i) => { s.visible = lamp > 0.05; s.scale.set((0.6 + 0.08 * Math.sin(t * 11 + i * 2)) * lamp, (1 + 0.16 * Math.sin(t * 17 + i)) * lamp, 1); });
+    renderer.setRenderTarget(sum); renderer.setClearColor(0, 0); renderer.clear(); renderer.setRenderTarget(null);
+    add.m.uniforms.share.value = 1 / times;
+    for (let i = 0; i < times; i++) {
+      pose(t + ((i + 0.5) / times - 0.5) * (0.5 / FPS), halton(i + 1, 2), halton(i + 1, 3));
+      past.detail(camera); renderer.autoClear = true; renderer.render(scene, camera); renderer.copyFramebufferToTexture(shot);
+      renderer.autoClear = false; renderer.setRenderTarget(sum); renderer.render(add, eye); renderer.setRenderTarget(null);
+    }
+    renderer.render(show, eye);
+  }
+  const pixels = new Uint8Array(W * H * 4), gl = renderer.getContext();
+  const read = () => { gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, pixels); return pixels; };
+  return { draw, read, art, way, canvas: renderer.domElement, W, H, parts };
+}
+
+let film = null, busy = false;
+/** Zadnji kadar videa, prigušen u pozadinu početne (#intro::before u style.css). */
+async function background(name) {
+  film = await open(name, true); film.draw(0, 2); film.draw(LONG - 1 / FPS, 24);
+  const { W, H } = film, c = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  c.getContext('2d').putImageData(new ImageData(dusk(film.read(), W, H, name === 'racunar'), W, H), 0, 0);
+  const r = await fetch(`/pozadina/${name}`, { method: 'POST', body: await new Promise((done) => c.toBlob(done, 'image/webp', 0.8)) });
+  if (!r.ok) throw new Error(await r.text());
+  return `pozadina ${Math.round((await r.json()).bytes / 1e3)} KB`;
+}
+async function record(name) {
+  if (busy) return; busy = true;
+  film = await open(name);
+  const count = Math.round(LONG * FPS), begun = performance.now();
+  await fetch(`/pocni/${name}?fps=${FPS}`, { method: 'POST' });
+  film.draw(0, 2);
+  for (let i = 0; i < count; i++) {
+    const a = film.way(i / FPS).from, b = film.way((i + 1) / FPS).from, speed = Math.hypot(...a.map((x, j) => x - b[j])) * FPS;
+    film.draw(i / FPS, speed < 25 ? 8 : speed < 150 ? 16 : 24);
+    const r = await fetch(`/slika/${name}`, { method: 'POST', body: film.read() });
+    if (!r.ok) throw new Error(await r.text());
+    note(`${name}: ${i + 1} / ${count}, još ${Math.round(((performance.now() - begun) / (i + 1)) * (count - i - 1) / 1000)} s`);
+  }
+  note(`${name}: pakujem…`);
+  const { bytes } = await (await fetch(`/kraj/${name}`, { method: 'POST' })).json(), { ART } = await import(`/uvod.js?${Date.now()}`), same = JSON.stringify(ART?.[name]) === JSON.stringify(film.art);
+  const art = film.art.join(', '), still = await background(name);
+  note(`${name}: gotovo, ${(bytes / 1e6).toFixed(2)} MB, ${still}. ${same ? 'Mjesto drvoreza se slaže.' : `U public/uvod.js upiši ART.${name} = [${art}]`}`);
+  busy = false;
+}
+const fail = (e) => { busy = false; console.error(e); note(`Greška: ${e.message}`); };
+for (const n of Object.keys(sizes)) $(n).onclick = () => record(n).catch(fail);
+$('pozadina').onclick = async () => { if (busy) return; busy = true; try { const all = []; for (const n of Object.keys(sizes)) all.push(`${n}: ${await background(n)}`); note(`Gotovo. ${all.join(', ')}`); } catch (e) { fail(e); } busy = false; };
+$('at').max = LONG; $('at').oninput = () => { if (film && !busy) { film.draw(Number($('at').value), 6); note(`${$('at').value} s`); } };
+window.alat = { open: async (n) => (film = await open(n)), get film() { return film; }, record };
+open('racunar').then((f) => { film = f; f.draw(0, 6); note('Spremno. Klizač pokazuje kadar u odabranoj sekundi.'); }).catch(fail);
+</script></body></html>
