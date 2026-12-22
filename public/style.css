@@ -15,6 +15,8 @@ button:hover{background:#305253}button[aria-pressed=true]{background:var(--gold)
 .primary{background:var(--gold);border-color:var(--gold);color:var(--deep);padding:14px 26px;font-size:18px}.primary:hover{background:#f5dcae}.primary:disabled{background:transparent;color:var(--ink);border-color:var(--line);cursor:progress}
 .entered #intro{opacity:0;pointer-events:none}
 #status{position:absolute;z-index:7;left:0;right:0;bottom:40px;text-align:center;margin:0;padding:12px}
+.entered #status{top:calc(50% - 40px);bottom:auto}
+#status button{margin-left:8px}
 .caption{position:absolute;z-index:3;left:22px;top:76px;width:min(340px,calc(100% - 44px));background:rgba(12,32,34,.8);padding:16px 18px;border-radius:6px}.caption h2{margin:0 0 6px;font-size:25px}.caption p{margin:0 0 10px;font-size:15px}
 .dock{position:absolute;z-index:3;inset:auto 0 0;padding:36px 22px 14px;display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:center;align-items:center;background:linear-gradient(transparent,rgba(10,26,28,.8));pointer-events:none}.dock>*{pointer-events:auto}
 .row{display:flex;gap:6px;max-width:100%}.views{overflow-x:auto;scrollbar-width:none;padding:3px}.sets{gap:14px}.sets span{display:flex;gap:6px}

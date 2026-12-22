@@ -14,6 +14,7 @@ Korisnik želi zaseban javni GitHub/Railway projekt **Stari Grad Ključ**. Tema:
 - Greben je u prikazu 1530. podignut prema procjeni s fotografija, na istočnom kraju oko 50 m iznad satelitskog reljefa, bez izmjere. To je najveća otvorena neizvjesnost.
 - Dio „Ključ kroz vrijeme“ u `index.html` ima izvor uz svaki podatak; predanja su odvojena.
 - Knjiga (`public/knjiga.html`): 64 strane izdanja iz 1531, tekst u `public/knjiga-tekst.js`. Prijevod je radni, urađen uz AI, nije upoređen s kritičkim izdanjem. Ne uklanjati tu napomenu dok ga neko ne provjeri.
+- Veličina WebGL platna se ne smije mijenjati tokom pokreta (rušilo je telefon): `part()` u `app.js` crta manji dio istog platna i rasteže ga. Teksture se u `scene1530.js` dijele preko `shared()`. Gubitak WebGL konteksta se oporavlja sam ili nudi „Učitaj ponovo“.
 - Na slaboj grafici `app.js` smanjuje rezoluciju dok se kamera kreće i vraća punu kad stane. Na Intel UHD, 1440 × 860: 30–47 sličica u sekundi u pokretu.
 - Na telefonu „Zakorači u 1530.“ otvara prizor preko cijelog ekrana (`immersive`), a prozori se mogu skloniti. Dok je drvorez vidljiv kamera miruje, a na uspravnom telefonu kadar se širi da stane cijeli; ne mijenjati odnos crteža i modela samo za telefon.
 - Teren je georeferenciran (Copernicus GLO-30 i OpenStreetMap), u lokalnom sistemu u metrima s ishodištem na tvrđavi: `docs/GEODATA.md`. `public/data/` se ne uređuje ručno nego skriptom `tools/build_geodata.py`.
