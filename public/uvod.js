@@ -67,10 +67,14 @@ function start() {
   }
   const key = (e) => { if (e.key === 'Escape' && ready()) finish(true); };
 
+  // Dok se stranica ne vidi (kartica u pozadini, aplikacija tek kreće) preglednik ne pušta video. To nije kvar: guard ga pusti kad se otvori.
+  const play = () => video.play().catch((e) => { if (e.name !== 'AbortError' && !document.hidden) finish(true); }); // npr. iPhone u štednji baterije ne pušta video sam
+
   // Ako video ne krene ili zapinje jer je veza spora, posjetilac dobije početnu umjesto čekanja. Broje se svi zastoji zajedno.
   const guard = setInterval(() => {
     const now = performance.now();
-    if (video.currentTime === at && !document.hidden) idle += now - seen;
+    if (video.currentTime >= BLEND) return finish(); // i kad se sličice ne crtaju, pa tick() ispod stoji
+    if (video.currentTime === at && !document.hidden) { idle += Math.min(now - seen, 500); if (video.paused) play(); } // u pozadini se ovo rijetko poziva, pa prvi razmak nije zastoj
     else if (!at) idle = 0;
     at = video.currentTime; seen = now;
     if (idle > (at ? 1500 : 5000)) finish(true);
@@ -85,7 +89,7 @@ function start() {
   addEventListener('keydown', key);
   $('skip').onclick = () => finish(true);
   video.onerror = () => finish(true);
-  video.play().catch(() => finish(true)); // npr. iPhone u štednji baterije ne pušta video sam
+  play();
 }
 
 if (page?.classList.contains('film')) start();
