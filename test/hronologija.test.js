@@ -65,4 +65,6 @@ test('„Zakorači u 1530.“ svuda ide preko cijelog ekrana, a izlaz vraća po�
   const close = app.slice(app.indexOf('function close()'), app.indexOf('const leave ='));
   assert.ok(!close.includes('phone.matches') && close.includes("classList.remove('entered')") && close.includes("$('enter').focus"));
   assert.ok(!home.includes('id="full"') && !app.includes("$('full')"));
+  const enter = app.slice(app.indexOf('function enter()'), app.indexOf('function close()')), clean = enter.indexOf('location.pathname + location.search');
+  assert.ok(clean > 0 && clean < enter.indexOf('pushState'), 'adresa s #vrijeme ne vuče stranicu s početne');
 });

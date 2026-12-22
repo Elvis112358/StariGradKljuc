@@ -119,6 +119,8 @@ function setupFullscreen(phone) {
     if (on()) return;
     toTop(); // „Nazad“ pamti mjesto na stranici
     page.classList.add('immersive');
+    // Uz #vrijeme u adresi preglednik bi pri izlazu sam krenuo prema hronologiji i uzeo fokus dugmetu.
+    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
     history.pushState({ prizor: true }, ''); // „Nazad“ izlazi iz prizora, a ne sa stranice.
     try { (page.requestFullscreen || page.webkitRequestFullscreen)?.call(page, { navigationUI: 'hide' })?.catch?.(() => {}); } catch { /* ostaje prikaz preko stranice */ }
   }
