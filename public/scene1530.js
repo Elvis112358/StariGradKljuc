@@ -44,8 +44,9 @@ function texture(loader, name, { repeat, color = true, aniso = 4 } = {}) {
 }
 
 /** Trava, zemlja, stijena i šumsko tlo miješaju se po maski i nagibu. */
-function groundMaterial(tex, forest, mask, bounds) {
+function groundMaterial(tex, forest, mask, bounds, small) {
   const m = new T.MeshStandardMaterial({ roughness: 0.96, metalness: 0 });
+  if (small) m.defines = { ...m.defines, LAKO: 1 }; // na telefonu manje uzoraka teksture: teren izdaleka ispuni cijeli ekran
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
       tGrass: { value: tex.grass }, tEarth: { value: tex.earth }, tRock: { value: tex.rock },
@@ -71,7 +72,11 @@ function groundMaterial(tex, forest, mask, bounds) {
         grass *= mix(vec3(.82, .95, .72), vec3(1.38, 1.2, .86), dry);
         vec3 earth = texture2D(tEarth, p / 4.).rgb;
         vec3 rock = texture2D(tRock, vW.zy / 9.).rgb * b.x + texture2D(tRock, vW.xy / 9.).rgb * b.z + texture2D(tRock, p / 9.).rgb * b.y;
+        #ifdef LAKO
+        vec3 rock2 = texture2D(tRock, vec2(vW.x - vW.z * .7, vW.y + (vW.x + vW.z) * .4) / 47. + .37).rgb;
+        #else
         vec3 rock2 = texture2D(tRock, vW.zy / 47. + .37).rgb * b.x + texture2D(tRock, vW.xy / 47. + .37).rgb * b.z + texture2D(tRock, p / 47.).rgb * b.y;
+        #endif
         float stain = n2(vec2(p.x * .35 + p.y * .21, vW.y * .05)) * .6 + n2(p / 19. + vW.y * .05) * .4;
         rock = mix(rock, rock2, .25 + .45 * far) * (.62 + .62 * rock2.g) * mix(vec3(.70, .71, .70), vec3(1.04, 1.01, .95), stain);
         rock *= mix(1.12, .34, smoothstep(.42, .95, vHollow));
@@ -336,12 +341,14 @@ function smokeTexture() {
 }
 
 // ---------- materijali modela ----------
-function modelMaterials(loader) {
+function modelMaterials(loader, small) {
+  const loaded = {}; // isti malter koristi dvanaest materijala; u memoriji smije biti jednom
+  const shared = (name, options) => (loaded[name] ??= texture(loader, name, options));
   const make = (name, tex, color, extra = {}) => {
     const m = new T.MeshStandardMaterial({ color, roughness: 0.93, vertexColors: true, ...extra });
     if (tex) {
-      m.map = texture(loader, tex, { repeat: UV_SCALE, aniso: 8 });
-      if (tex !== 'zemlja') m.normalMap = texture(loader, tex + '_n', { repeat: UV_SCALE, color: false });
+      m.map = shared(tex, { repeat: UV_SCALE, aniso: small ? 4 : 8 });
+      if (tex !== 'zemlja') m.normalMap = shared(tex + '_n', { repeat: UV_SCALE, color: false });
       m.normalScale.set(0.9, 0.9);
     }
     return [name, m];
@@ -377,7 +384,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     return d * step(Math.hypot(e - 470, n - 296), 45, 80);
   };
 
-  const tex = { grass: texture(loader, 'trava', { aniso: 8 }), earth: texture(loader, 'zemlja'), rock: texture(loader, 'stijena') };
+  const tex = { grass: texture(loader, 'trava', { aniso: small ? 2 : 8 }), earth: texture(loader, 'zemlja', { aniso: small ? 1 : 4 }), rock: texture(loader, 'stijena', { aniso: small ? 2 : 4 }) };
   const mask = await loader.loadAsync('data/mask1530.png');
   mask.colorSpace = T.NoColorSpace;
   mask.flipY = false;
@@ -390,7 +397,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     if (!r.ok) throw new Error(`${r.url}: ${r.status}`);
     return r.arrayBuffer();
   })));
-  const nearGround = groundMaterial(tex, forestP, mask, new T.Vector4(patchMeta.west, patchMeta.north, pspan, -pspan));
+  const nearGround = groundMaterial(tex, forestP, mask, new T.Vector4(patchMeta.west, patchMeta.north, pspan, -pspan), small);
   for (const geometry of [punch(gridGeometry(patchMeta.size, pspan, patchMeta.west, -patchMeta.north, (e, n, i) => patch.data[i]), patchMeta, patchMeta.insets),
     ...patchMeta.insets.map((q, i) => insetGeometry(q, details[i]))]) {
     const mesh = new T.Mesh(geometry, nearGround);
@@ -399,7 +406,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
   }
   const inside = (e, n) => e > patchMeta.west + 1 && e < patch.east - 1 && n < patchMeta.north - 1 && n > patch.south + 1;
   const coarse = new T.Mesh(gridGeometry(grid.meta.size, 2 * half, -half, -half, (e, n) => grid.y(e, n) - (inside(e, n) ? 70 : 0)),
-    groundMaterial(tex, forestC, null, new T.Vector4(-half, half, 2 * half, -2 * half)));
+    groundMaterial(tex, forestC, null, new T.Vector4(-half, half, 2 * half, -2 * half), small));
   group.add(coarse);
 
   // Brda iza ruba podataka: samo silueta u izmaglici, da horizont ne bude odsječen.
@@ -464,7 +471,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
 
   // Model iz Blendera
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('data/kljuc1530.glb');
-  const mats = modelMaterials(loader), missing = new Set();
+  const mats = modelMaterials(loader, small), missing = new Set();
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
     const m = mats[o.material.name];

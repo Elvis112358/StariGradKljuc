@@ -57,11 +57,14 @@ async function get(url, kind) {
 }
 
 /** `?svg` u adresi prisilno uključuje rezervni prikaz, radi testiranja. */
+const remember = (key, value) => { try { sessionStorage.setItem(key, value); } catch { /* privatni način rada */ } };
+const recall = (key) => { try { return sessionStorage.getItem(key); } catch { return null; } };
+
 async function createRenderer(small) {
   if (!new URLSearchParams(location.search).has('svg')) {
     try {
       const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: false });
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.4 : 1.75));
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, recall('slabo') ? 1 : small ? 1.4 : 1.75));
       renderer.toneMapping = T.ACESFilmicToneMapping;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -245,14 +248,26 @@ async function start() {
     view(current, true);
   }
 
+  let width = 0, height = 0, share = 1, settle = 0;
   function resize() {
     const w = root.clientWidth, h = root.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || (w === width && h === height)) return;
+    width = w; height = h;
     renderer.setSize(w, h);
     camera.aspect = w / h;
-    lens(); redraw();
+    part(share); lens(); redraw();
   }
-  new ResizeObserver(resize).observe(root);
+  /** Crta samo dio platna i rasteže ga na cijeli ekran. Promjena veličine platna svaki put traži novu memoriju, od čega se telefon ruši. */
+  function part(q) {
+    share = q;
+    if (simple) return;
+    const c = renderer.domElement, full = renderer.getPixelRatio(), w = Math.round(c.width * q), h = Math.round(c.height * q);
+    renderer.setViewport(0, 0, (w + 0.01) / full, (h + 0.01) / full);
+    c.style.transformOrigin = '0 100%';
+    c.style.transform = q === 1 ? '' : `scale(${(c.width / w) * 1.003},${(c.height / h) * 1.003})`;
+  }
+  // Traka preglednika na telefonu mijenja visinu u mnogo koraka: čeka se zadnji.
+  new ResizeObserver(() => { clearTimeout(settle); settle = setTimeout(resize, width ? 120 : 0); }).observe(root);
   control.addEventListener('start', () => { flight = null; });
   control.addEventListener('change', redraw);
 
@@ -292,17 +307,40 @@ async function start() {
     const want = moving ? ratio : full;
     if (Math.abs(want - used) < 0.02) return;
     used = want;
-    renderer.setPixelRatio(want);
+    part(want / full);
     dirty = true;
   }
 
   let seen = true, last = performance.now(), drawn = 0;
   new IntersectionObserver(([x]) => { seen = x.isIntersecting; redraw(); }).observe(root);
   const ease = (t) => t * t * (3 - 2 * t);
-  renderer.domElement.addEventListener('webglcontextlost', (e) => e.preventDefault());
+  // Telefon može oduzeti grafiku kad mu ponestane memorije: prizor se tada vraća sam, a ako ne uspije, nudi se ponovno učitavanje.
+  let lost = false, giveUp = 0;
+  renderer.domElement.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    lost = true; renderer.domElement.style.visibility = 'hidden';
+    remember('slabo', '1');
+    status.hidden = false;
+    status.textContent = 'Vraćam prizor…';
+    giveUp = setTimeout(() => {
+      status.textContent = 'Prizor se zaustavio. ';
+      const again = document.createElement('button');
+      again.textContent = 'Učitaj ponovo';
+      again.onclick = () => location.reload();
+      status.append(again);
+    }, 4000);
+  });
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    clearTimeout(giveUp);
+    lost = false; renderer.domElement.style.visibility = '';
+    status.hidden = true;
+    if (era === '1530') past?.light(document.querySelector('[data-light][aria-pressed=true]').dataset.light, scene);
+    part(share); redraw();
+  });
   (function frame(now = performance.now()) {
     requestAnimationFrame(frame);
-    if (!seen || document.hidden || !root.clientWidth) { last = now; return; }
+    if (now - last < 9 && now > last) return; // ekrani od 120 Hz: 60 sličica je dovoljno, telefon se manje grije
+    if (lost || !seen || document.hidden || !root.clientWidth) { last = now; return; }
     const ms = now - last, dt = Math.min(0.1, ms / 1000);
     last = now;
     if (flight) {
