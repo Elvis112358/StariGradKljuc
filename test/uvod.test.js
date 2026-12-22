@@ -87,3 +87,28 @@ test('uvod se može preskočiti i ne pušta se kad smeta', async () => {
   assert.ok(app.indexOf('await first()') > 0 && app.indexOf('await first()') < app.indexOf("get('data/terrain.json'"), 'prizor ne uzima internet videu');
   for (const reason of ['prefers-reduced-motion', 'location.hash', 'sessionStorage.uvod', 'self!==top', 'saveData']) assert.ok(page.includes(reason), reason);
 });
+
+test('u kartici otvorenoj u pozadini uvod sačeka posjetioca, a bez dozvole se odmah otvara početna', async (t) => {
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms)), names = ['document', 'innerWidth', 'addEventListener', 'removeEventListener', 'requestAnimationFrame', 'getComputedStyle'], before = names.map((n) => Object.getOwnPropertyDescriptor(globalThis, n));
+  const videos = []; t.after(() => { videos.forEach((v) => v.onerror?.()); names.forEach((n, i) => (before[i] ? Object.defineProperty(globalThis, n, before[i]) : delete globalThis[n])); }); // onerror gasi i tajmer
+  /** Najmanja stranica u kojoj uvod može krenuti; `play` odlučuje da li preglednik pušta video. */
+  const open = async (id, play) => {
+    const classes = new Set(['film']), node = { classList: { toggle() {}, remove() {} }, style: { setProperty() {} }, querySelector: () => node, animate: () => ({ finished: new Promise(() => {}) }), getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }) };
+    const page = { ...node, clientWidth: 1000, classList: { contains: (c) => classes.has(c), add: (c) => classes.add(c), remove: (c) => classes.delete(c) } };
+    const video = { ...node, currentTime: 0, paused: true, dataset: { name: 'racunar' }, played: 0, async play() { await play(); video.paused = false; video.played++; video.currentTime = 0.1; } };
+    videos.push(video);
+    const doc = { documentElement: page, hidden: true, body: { classList: { contains: () => false } }, querySelector: () => node, getElementById: (n) => (n === 'fly' ? video : node) };
+    Object.assign(globalThis, { document: doc, innerWidth: 1000, addEventListener() {}, removeEventListener() {}, requestAnimationFrame() {}, getComputedStyle: () => ({ getPropertyValue: () => '' }) });
+    await import(`../public/uvod.js?${id}`);
+    return { doc, video, closed: () => classes.has('closing') };
+  };
+  const refuse = (name) => { throw Object.assign(new Error(name), { name }); };
+  const back = await open('pozadina', () => { if (document.hidden) refuse('AbortError'); });
+  await pause(600); assert.ok(!back.closed(), 'uvod čeka da se kartica otvori');
+  back.doc.hidden = false; await pause(400); assert.ok(back.video.played > 0 && !back.closed(), 'video krene kad se kartica otvori');
+  const { played } = back.video; Object.assign(back.video, { currentTime: LONG, paused: true }); // kraj videa, a sličice se ne crtaju
+  await pause(400); assert.ok(back.closed() && back.video.played === played, 'na kraju se otvara početna, video ne ide ispočetka');
+  const denied = await open('zabranjen', () => refuse('NotAllowedError'));
+  await pause(50); assert.ok(!denied.closed(), 'dok se stranica ne vidi, odbijanje još ne znači ništa');
+  denied.doc.hidden = false; await pause(400); assert.ok(denied.closed(), 'npr. iPhone u štednji baterije');
+});
