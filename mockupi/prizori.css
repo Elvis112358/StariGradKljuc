@@ -14,21 +14,21 @@
 .foot{position:absolute;bottom:8vh}.card .foot p{font-size:15px;color:#c9d6cd;margin:6px 0 0}.card .primary{margin:8px 0 4px}
 .who{background:none}.who h3{margin:0 0 10px;font:400 clamp(26px,2.2vw,34px)/1.12 Georgia,serif;color:var(--gold)}.who p{margin:0 0 18px;font-size:clamp(17px,1.35vw,20px);line-height:1.5}
 
-/* Tačke na slici */
-.dot{position:absolute;left:-22px;top:-22px;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;border-radius:50%}
-.dot::before{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--deep),0 0 0 4px var(--gold);transition:inset .2s}
-.dot:hover,.dot[aria-pressed=true]{background:none;border:0}.dot:hover::before,.dot[aria-pressed=true]::before{inset:10px}
-.dot span{position:absolute;left:42px;top:5px;padding:5px 12px;border-radius:4px;background:var(--deep);color:var(--ink);font-size:16px;opacity:0;visibility:hidden;transition:opacity .2s}.dot.left span{left:auto;right:42px}
-.dot:hover span,.dot:focus-visible span{opacity:1;visibility:visible}.dot[aria-pressed=true] span{opacity:0}
+/* Ljudi i predmeti s opisom: stalno blag sjaj, jači pod mišem i kad su otvoreni */
+.glow{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;opacity:.7;transition:opacity .3s}.glow.off,.told .glow{opacity:0}.glow.lit{opacity:1}
+.stage.over{cursor:pointer}
+.name{position:absolute;left:0;top:0;min-height:0;padding:6px 13px;border:0;border-radius:4px;background:var(--deep);color:var(--gold);font-size:17px;line-height:1.25;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.name.on,.name:focus-visible{opacity:1}.name:hover{background:var(--deep)}
 
 /* Timeline */
 .rail{position:absolute;z-index:3;left:26px;top:12vh;bottom:10vh;width:140px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.rail.pulled{cursor:grabbing}
 .rail::before,.gone{content:"";position:absolute;left:6px;top:0;width:2px;height:100%;background:var(--line)}.gone{height:calc(var(--p,0)*100%);background:var(--gold)}
 .rail ol{list-style:none;margin:0;padding:0;position:absolute;inset:0}.rail li{position:absolute;left:0;margin:0;transform:translateY(-50%)}
-.rail button{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:flex;align-items:center;min-height:32px;padding-left:28px;white-space:nowrap;font-size:15.5px;line-height:1;color:#c9d6cd}
+.rail button{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:flex;align-items:center;min-height:32px;padding-left:32px;white-space:nowrap;font-size:15.5px;line-height:1;color:#c9d6cd}
 .rail button::before{content:"";position:absolute;left:2px;width:10px;height:10px;border-radius:50%;background:var(--deep);box-shadow:inset 0 0 0 2px var(--line);transition:.25s}
 .rail b{font-weight:400}.rail .tiny{display:none}.rail button:hover{color:var(--ink)}
-.rail [aria-current] button{color:var(--gold);font-size:21px;font-family:Georgia,serif}.rail [aria-current] button::before{left:-2px;width:18px;height:18px;background:var(--gold);box-shadow:0 0 0 4px var(--deep)}
+.rail [aria-current] button{color:var(--gold);font-size:21px;font-family:Georgia,serif}.rail [aria-current] button::before{opacity:0}
+.lily{position:absolute;z-index:1;left:7px;top:calc(var(--at,0)*100%);width:38px;height:44px;transform:translate(-50%,-50%);background:url(slike/ljiljan.webp) center/contain no-repeat;filter:drop-shadow(0 0 3px var(--deep)) drop-shadow(0 0 2px var(--deep));pointer-events:none;transition:top .5s cubic-bezier(.3,.7,.3,1)}.pulled .lily{transition-duration:.15s}
 .rail em{position:absolute;left:100%;margin-left:8px;padding:6px 10px;border-radius:4px;background:var(--ink);color:var(--deep);font:15px system-ui,sans-serif;opacity:0;visibility:hidden;pointer-events:none}
 @media(hover:hover){.rail button:hover em{opacity:1;visibility:visible}}.rail button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:3px}.rail button:focus-visible em{opacity:1;visibility:visible}
 
@@ -43,9 +43,9 @@
 .missing{left:88px;right:18px;top:80px}.card,.who{left:80px;right:16px;bottom:calc(100lvh - 100svh + 18px)}
 .card h2{font-size:23px;margin-bottom:8px}.card h2 span{font-size:46px}.card p,.who p{font-size:16px;line-height:1.42;margin-bottom:7px}.card .foot p{font-size:14px}.card .primary{width:auto}.who h3{font-size:25px}
 .rail{left:10px;top:78px;bottom:calc(100lvh - 100svh + 26px);width:64px}.rail button{font-size:12.5px;padding-left:20px;min-height:26px}.rail b{display:none}.rail .tiny{display:inline}.rail [aria-current] button{font-size:16px}
-.rail::before,.gone{left:4px}.rail button::before{left:1px;width:8px;height:8px}.rail [aria-current] button::before{left:-2px;width:14px;height:14px}}
+.rail::before,.gone{left:4px}.rail button::before{left:1px;width:8px;height:8px}.lily{left:5px;width:28px;height:33px}}
 @media(max-height:560px) and (min-width:701px){.rail{top:72px;bottom:16px}.rail button{min-height:18px;font-size:12px}.rail [aria-current] button{font-size:15px}
 .card,.who{padding-top:54px;width:42vw}.foot{position:static}.foot p:not(:last-child){display:none}.card .foot p{font-size:13px;margin:0}.card h2{font-size:19px;margin-bottom:6px}.card h2 span{display:inline;font-size:30px;margin-right:6px}.card p,.who p{font-size:14px;line-height:1.35;margin-bottom:5px}.card .primary{padding:8px 16px;font-size:15px}
 .shade{background:linear-gradient(90deg,rgba(13,36,38,.94) 40%,rgba(13,36,38,.6) 60%,transparent 74%)}}
-@media(prefers-reduced-motion:reduce){.beat,.dot::before,.rail button::before{transition:none}}
+@media(prefers-reduced-motion:reduce){.beat,.glow,.name,.lily,.rail button::before{transition:none}}
 .rail [aria-current] em{display:none}

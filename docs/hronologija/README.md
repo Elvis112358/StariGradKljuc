@@ -35,7 +35,11 @@ Prvi dizajn radi kao probna stranica u `mockupi/` i ne dira `public/`:
 node mockupi/server.mjs
 ```
 
-Zatim otvoriti http://localhost:3300/prijedlog-1.html. Tekst, koraci skrola, kadrovi i tačke svakog događaja su u `mockupi/dogadjaji.js`. `at` je kadar na računaru, `small` na telefonu. Grb Kotromanića ima samo jednu tačku, na „oko 1389.“ (odluka vlasnika).
+Zatim otvoriti http://localhost:3300/prijedlog-1.html. Tekst, koraci skrola, kadrovi i opisi ljudi i predmeta su u `mockupi/dogadjaji.js`. `at` je kadar na računaru, `small` na telefonu. Grb Kotromanića ima samo jedan opis, na „oko 1389.“ (odluka vlasnika).
+
+Ljudi i predmeti s opisom stalno blago svijetle, a jače pod mišem (odluka vlasnika od 22. 12. 2026, umjesto krugova na slici). Obrisi su u `mockupi/oblici.js`, u tačkama slike i istim redom kao `people`; nova slika s opisima mora ih dobiti. Sjaj crta `mockupi/sjaj.js`, a stalnu jačinu određuje `opacity` za `.glow` u `prizori.css`.
+
+Zlatni ljiljan na timelineu je `mockupi/slike/ljiljan.webp`, render iz `mockupi/ljiljan.py` (Blender 5.3) po našem crtežu grba.
 
 Prije objave na stranicu s činjenicama treba dodati, s izvorima: nalaz rimske opeke i crijepa (H. Redžić, *Srednjovjekovni gradovi u Bosni i Hercegovini*, zasad čitan samo preko novinskog članka), pobunu Vlatka Vukoslavića 1354. (Zavod USK) i kome je kraljica Katarina na kraju namijenila mač (Zavod USK).
 

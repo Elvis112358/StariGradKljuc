@@ -3,10 +3,10 @@
  * `fact` je redni broj istog događaja na stranici s činjenicama.
  *
  * `story` su rečenice, po jedna za svaki korak skrola. Kad stigne slika, umjesto njih dolaze `image` i `beats`. Svaki korak skrola ima jednu rečenicu i mjesto na slici:
- * `at` je [x, y, uvećanje], u dijelovima slike, a `small` isto to za telefon kad treba drugačije. `people` su tačke na koje se može kliknuti.
+ * `at` je [x, y, uvećanje], u dijelovima slike, a `small` isto to za telefon kad treba drugačije. `people` su ljudi i predmeti na koje se može kliknuti; obrisi su im u oblici.js.
  */
 export const EVENTS = [
-  { year: 'Antika', title: 'Prvo utvrđenje', fact: 1, hint: 'Klikni na tačke na slici i saznaj više.',
+  { year: 'Antika', title: 'Prvo utvrđenje', fact: 1,
     image: { src: 'mockupi/slike/A01.webp', width: 1672, height: 941, alt: 'Dva stražara uz vatru na rubu stijene gledaju prema Sani u magli. Iza njih je malo utvrđenje s drvenom ogradom, zgradom pokrivenom crijepom i osmatračnicom.' },
     beats: [
       { at: [0.5, 0.5, 1], small: [0.66, 0.5, 1], text: 'Na stijeni iznad Sane već u rimsko doba stoji utvrđenje.' },
@@ -16,7 +16,7 @@ export const EVENTS = [
       { name: 'Krov od crijepa', dot: [0.8, 0.25], at: [0.8, 0.3, 1.9], text: 'Dijelovi rimske opeke i crijepa nađeni su u srednjem dijelu grada i kod kule Ljubice. Husref Redžić po njima zaključuje da je tu bilo manje rimsko utvrđenje.' },
       { name: 'Stražari', dot: [0.735, 0.42], at: [0.68, 0.52, 1.6], text: 'Ko je ovdje stražario i u kojem tačno stoljeću, izvori koje imamo ne kažu. Ljudi, ograda i osmatračnica su zamišljeni.' },
     ] },
-  { year: '1325.', title: 'Ime na povelji', fact: 2, hint: 'Klikni na tačke na slici i saznaj više.',
+  { year: '1325.', title: 'Ime na povelji', fact: 2,
     image: { src: 'mockupi/slike/A02.webp', width: 1672, height: 941, alt: 'Knez Vukoslav Hrvatinić sjedi za stolom dok pisar piše povelju. Pred njima stoje kmetica Marica i njen odrasli sin, kojeg majka drži za ruku.' },
     beats: [
       { at: [0.8, 0.52, 1.7], small: [0.82, 0.5, 1], text: 'Knez Vukoslav Hrvatinić 25. maja izdaje povelju „u svom gradu Ključu“.' },
@@ -28,7 +28,7 @@ export const EVENTS = [
       { name: 'Knez Vukoslav', dot: [0.81, 0.55], at: [0.8, 0.45, 1.75], text: 'Sin Hrvatina Stjepanića i gospodar Ključa. Slobodu je dao pred svjedocima. Kako je izgledao, ne znamo.' },
       { name: 'Povelja', dot: [0.785, 0.72], at: [0.79, 0.72, 2.2], text: 'Na latinskom piše „in castro nostro Cluc“, u našem gradu Ključu. Ponegdje se kao prvi pomen navodi 1322, ali ta povelja je vjerovatno iz 1326.' },
     ] },
-  { year: '1363.', title: 'Grad za grad', fact: 3, hint: 'Klikni na tačke na slici i saznaj više.',
+  { year: '1363.', title: 'Grad za grad', fact: 3,
     image: { src: 'mockupi/slike/A03.webp', width: 1672, height: 941, alt: 'Vlatko pred kapijom Ključa pruža veliki željezni ključ kraljevom čovjeku u plavom ogrtaču. Iza Vlatka čekaju konji i natkrivena kola, a uz zid stoje vojnici s kopljima.' },
     beats: [
       { at: [0.5, 0.5, 1], small: [0.64, 0.5, 1], text: 'Ključ sada drži Vlatko, sin kneza Vukoslava.' },
@@ -39,7 +39,7 @@ export const EVENTS = [
       { name: 'Kraljev čovjek', dot: [0.578, 0.62], at: [0.58, 0.58, 1.75], text: 'Ugarski kralj je tada Ludovik I. Ko je u njegovo ime preuzeo Ključ ne znamo, pa je ovaj čovjek zamišljen.' },
       { name: 'Ključ u ruci', dot: [0.644, 0.545], at: [0.645, 0.6, 2.3], text: 'Zamjena je zabilježena, ali ne i kako je izgledala. Predaja ključa na kapiji je zamišljena.' },
     ] },
-  { year: 'oko 1389.', tiny: '~1389.', title: 'Opet u Bosni', fact: 4, hint: 'Klikni na tačke na slici i saznaj više.',
+  { year: 'oko 1389.', tiny: '~1389.', title: 'Opet u Bosni', fact: 4,
     image: { src: 'mockupi/slike/A04.webp', width: 1672, height: 941, alt: 'Hrvoje Vukčić Hrvatinić na konju prilazi otvorenoj kapiji Ključa. Prate ga vojnici, a pred kapijom čekaju stražari i mještani.' },
     beats: [
       { at: [0.5, 0.5, 1], small: [0.585, 0.5, 1], text: 'Ugarska je u teškim prilikama.' },
@@ -50,7 +50,7 @@ export const EVENTS = [
       { name: 'Je li bilo borbe', dot: [0.56, 0.54], at: [0.57, 0.55, 1.75], text: 'Izvori koje imamo to ne kažu, pa na slici borbe nema. Stražari i mještani pred kapijom su zamišljeni.' },
       { name: 'Grb Kotromanića', dot: [0.481, 0.4], at: [0.5, 0.44, 1.9], text: 'Kosu gredu i šest ljiljana uzeo je Tvrtko I, vjerovatno nakon krunidbe 1377, a grb ostaje u upotrebi do 1463. Boje su iz kasnijih grbovnika i nisu sigurne, a zastave u Ključu su zamišljene.' },
     ] },
-  { year: '1446.', title: 'Varoš pod zidinama', fact: 5, hint: 'Klikni na tačke na slici i saznaj više.',
+  { year: '1446.', title: 'Varoš pod zidinama', fact: 5,
     image: { src: 'mockupi/slike/A05.webp', width: 1672, height: 941, alt: 'Pijaca na putu kroz varoš: trgovac važe robu ženi s korpom, pored njih rade kovač i grnčar. Kuće stoje na strmoj padini, a iznad je tvrđava na litici.' },
     beats: [
       { at: [0.5, 0.5, 1], small: [0.62, 0.5, 1], text: 'Ispod tvrđave je naselje Podključ.' },
@@ -76,7 +76,7 @@ export const EVENTS = [
       { name: 'Ko je još bio u Ključu', dot: [0.4, 0.27], at: [0.43, 0.42, 1.55], text: 'U tvrđavi su zarobljena i kraljeva maloljetna polubraća, Sigismund i Katarina. O njima govori sljedeći događaj.' },
       { name: 'Osmanska vojska', dot: [0.95, 0.63], at: [0.93, 0.6, 1.9], text: 'Koliko je vojnika stajalo pod Ključem, izvori koje imamo ne kažu. Logor na slici je zamišljen.' },
     ] },
-  { year: '1463.', title: 'Mač za sina', fact: 7, hint: 'Klikni na tačke na slici i saznaj više.',
+  { year: '1463.', title: 'Mač za sina', fact: 7,
     image: { src: 'mockupi/slike/A07.webp', width: 1672, height: 941, alt: 'Dječak i djevojčica jašu na istom konju niz put od Ključa, a osmanski vojnik vodi konja. Djevojčica se okreće prema tvrđavi. Ispred i iza njih su dva konjanika.' },
     beats: [
       { at: [0.5, 0.5, 1], small: [0.66, 0.5, 1], text: 'U Ključu su zarobljena i kraljeva maloljetna polubraća, Sigismund i Katarina.' },

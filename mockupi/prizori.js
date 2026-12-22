@@ -1,6 +1,8 @@
 import { EVENTS } from './dogadjaji.js';
+import { SHAPES } from './oblici.js';
+import { glow, outline } from './sjaj.js';
 
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width:700px),(max-aspect-ratio:6/5)');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width:700px),(max-aspect-ratio:6/5)'), touch = matchMedia('(hover:none)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (x) => { const u = clamp(x); return u * u * (3 - 2 * u); }, mix = (a, b, t) => a + (b - a) * t;
 const FACTS = 'cinjenice.html';
 
@@ -16,18 +18,26 @@ root.innerHTML = `<div class="stage">
   <div class="shade"></div><div class="dusk"></div>
   ${EVENTS.map((e, i) => `<article class="card" data-n="${i}"><h2><span>${e.year}</span> ${e.title}</h2>${beats[i].map((b) => `<p class="beat">${b.text}</p>`).join('')}
     ${e.enter ? '<button type="button" class="primary" data-enter>Zakorači u 1530.</button>' : ''}
-    <div class="foot">${e.people ? `<p>${e.hint ?? 'Klikni na tačke na slici i saznaj ko je ko.'}</p>` : ''}
+    <div class="foot">${e.people ? `<p>${touch ? 'Dodirni' : 'Klikni na'} ono što na slici svijetli i saznaj više.</p>` : ''}
     <p>${e.image ? 'Prizor je zamišljen, a slika izrađena uz AI. ' : ''}<a href="${FACTS}${e.fact ? `#dogadjaj-${e.fact}` : ''}">${e.fact ? 'Šta kažu izvori' : 'Sve činjenice i izvori'}</a></p></div></article>`).join('')}
-  ${EVENTS.map((e, i) => (e.people ?? []).map((p, k) => `<button type="button" class="dot" data-n="${i}" data-k="${k}"><span>${p.name}</span></button>`).join('')).join('')}
+  ${EVENTS.map((e, i) => (e.people ?? []).map((p, k) => `<button type="button" class="name" data-n="${i}" data-k="${k}">${p.name}</button>`).join('')).join('')}
   <aside class="who" aria-live="polite" hidden><h3></h3><p></p><button type="button">Zatvori</button></aside>
-  <nav class="rail" aria-label="Hronologija"><i class="gone"></i><ol>${EVENTS.map((e, i) => `<li style="top:${(i / (n - 1)) * 100}%"><button type="button" aria-label="${e.year} ${e.title}"><b>${e.year}</b><b class="tiny">${e.tiny ?? e.year}</b><em>${e.title}</em></button></li>`).join('')}</ol></nav></div>`;
+  <nav class="rail" aria-label="Hronologija"><i class="gone"></i><i class="lily"></i><ol>${EVENTS.map((e, i) => `<li style="top:${(i / (n - 1)) * 100}%"><button type="button" aria-label="${e.year} ${e.title}"><b>${e.year}</b><b class="tiny">${e.tiny ?? e.year}</b><em>${e.title}</em></button></li>`).join('')}</ol></nav></div>`;
 root.style.setProperty('--total', total);
 
 const stage = root.querySelector('.stage'), rail = root.querySelector('.rail'), who = root.querySelector('.who'), shade = root.querySelector('.dusk');
-const marks = [...rail.querySelectorAll('li')], cards = [...root.querySelectorAll('.card')], dots = [...root.querySelectorAll('.dot')];
+const marks = [...rail.querySelectorAll('li')], cards = [...root.querySelectorAll('.card')], names = [...root.querySelectorAll('.name')];
 const views = EVENTS.map((_, i) => root.querySelector(`.picture[data-n="${i}"],.missing[data-n="${i}"]`));
 
-let size = { w: 1, h: 1 }, want = 0, shown = 0, open = null, near = -1, frame = 0, last = 0, cam = null;
+// Ljudi i predmeti s opisom: obris za klik i platno sa sjajem, koje se nacrta kad se slika učita.
+const things = EVENTS.map((e) => (e.people ?? []).map((_, k) => ({ ...outline(SHAPES[e.image.src.match(/A\d\d/)[0]][k], e.image.width, e.image.height), glow: null })));
+EVENTS.forEach((e, i) => {
+  if (!e.people) return;
+  const img = views[i].firstChild, light = () => { for (const t of things[i]) views[i].append(t.glow = glow(img, t)); ask(); };
+  if (img.complete && img.naturalWidth) light(); else img.addEventListener('load', light, { once: true });
+});
+
+let size = { w: 1, h: 1 }, want = 0, shown = 0, open = null, near = -1, frame = 0, last = 0, cam = null, seen = null, mouse = null, hover = null;
 const top = () => scrollY + root.getBoundingClientRect().top;
 const go = (p, behavior = calm ? 'instant' : 'smooth') => scrollTo({ top: top() + p * size.h + 1, behavior });
 
@@ -65,16 +75,49 @@ function draw(now) {
     views[i].firstChild.style.transform = `translate3d(${x}px,${y}px,0) scale(${s})`;
     shade.style.opacity = cam.dusk; shade.style.setProperty('--x', `${x + fx * iw}px`); shade.style.setProperty('--y', `${y + fy * ih}px`);
     const edge = small ? rail.offsetWidth + 14 : cards[i].getBoundingClientRect().right + 12, floor = small ? (open ? who : cards[i]).offsetTop - 10 : h - 20;
-    for (const d of dots) {
-      const [a, b] = EVENTS[d.dataset.n].people[d.dataset.k].dot, dx = x + a * iw, dy = y + b * ih, off = Number(d.dataset.n) !== i || dx < edge || dx > w - 24 || dy < 60 || dy > floor || Number(cards[i].style.opacity) + Number(Boolean(open)) < 0.5;
-      d.hidden = off; if (!off) { d.style.transform = `translate(${dx}px,${dy}px)`; d.classList.toggle('left', dx > w - 240); d.setAttribute('aria-pressed', open?.k === Number(d.dataset.k)); }
+    seen = { i, x, y, s, box: [edge, 64, w - 8, floor], on: Number(cards[i].style.opacity) + Number(Boolean(open)) >= 0.5 };
+    for (const t of things[i]) { t.part = part(t); if (t.glow) { t.glow.style.transform = `translate3d(${x + t.glow.at[0] * s}px,${y + t.glow.at[1] * s}px,0) scale(${s})`; t.glow.classList.toggle('off', !t.part); } }
+    for (const d of names) {
+      const k = Number(d.dataset.k), v = Number(d.dataset.n) === i && things[i][k].part;
+      d.hidden = !v; if (v) { const half = d.offsetWidth / 2 + 6; d.style.transform = `translate(${clamp(v.x, seen.box[0] + half, w - half)}px,${Math.max(v.top - 12, 104)}px) translate(-50%,-100%)`; d.setAttribute('aria-pressed', open?.k === k); }
     }
-  } else { shade.style.opacity = 0; for (const d of dots) d.hidden = true; }
+    point();
+  } else { shade.style.opacity = 0; seen = null; for (const d of names) d.hidden = true; point(); }
 
   const j = Math.max(0, start.findLastIndex((s, k) => k < n && s <= p)), f = j + (j < n - 1 ? clamp((p - start[j]) / beats[j].length) : 0);
   rail.style.setProperty('--p', f / (n - 1));
-  if (i !== near) { near = i; marks.forEach((m, k) => { if (k === i) m.setAttribute('aria-current', 'step'); else m.removeAttribute('aria-current'); }); }
+  if (i !== near) { near = i; rail.style.setProperty('--at', i / (n - 1)); marks.forEach((m, k) => { if (k === i) m.setAttribute('aria-current', 'step'); else m.removeAttribute('aria-current'); }); }
   if (moving || shown !== want) ask();
+}
+/** Dio lika koji se vidi pored teksta: gdje mu je sredina i vrh na ekranu. Ništa ako je premalo da se klikne. */
+const pen = document.createElement('canvas').getContext('2d'), GRID = 9;
+function part({ path, box: t }) {
+  const { x, y, s, box: b, on } = seen, l = Math.max(b[0], x + t[0] * s), u = Math.max(b[1], y + t[1] * s), w = Math.min(b[2], x + t[2] * s) - l, h = Math.min(b[3], y + t[3] * s) - u;
+  if (!on || w <= 0 || h <= 0) return null;
+  let count = 0, sum = 0, high = Infinity;
+  for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) {
+    const px = l + ((i + 0.5) / GRID) * w, py = u + ((j + 0.5) / GRID) * h;
+    if (pen.isPointInPath(path, (px - x) / s, (py - y) / s)) { count++; sum += px; high = Math.min(high, py - (h / GRID) / 2); }
+  }
+  return (count / GRID ** 2) * w * h >= Math.min(900, (t[2] - t[0]) * (t[3] - t[1]) * s * s * 0.15) ? { x: sum / count, top: high } : null;
+}
+/** Šta je pod mišem ili prstom. Manji predmet ima prednost, a uz rub ima malo mjesta za promašaj. */
+function hit(cx, cy, slack) {
+  if (!seen?.on) return null;
+  const r = stage.getBoundingClientRect(), a = cx - r.left, b = cy - r.top, [l, t, w, f] = seen.box;
+  if (a < l || b < t || a > w || b > f) return null;
+  const px = (a - seen.x) / seen.s, py = (b - seen.y) / seen.s, list = things[seen.i].map((o, k) => ({ o, k })).filter(({ o }) => o.part).sort((m, n) => m.o.area - n.o.area);
+  pen.lineWidth = (2 * slack) / seen.s;
+  const found = list.find(({ o }) => o.area * seen.s ** 2 < 4000 && pen.isPointInStroke(o.path, px, py)) ?? list.find(({ o }) => pen.isPointInPath(o.path, px, py)) ?? list.find(({ o }) => pen.isPointInStroke(o.path, px, py));
+  return found ? found.k : null;
+}
+/** Jače svjetlo i ime za ono na šta pokazuje miš, tastatura ili što je otvoreno. */
+function point() {
+  const key = names.find((d) => !d.hidden && d.matches(':focus-visible'));
+  hover = mouse && hit(...mouse, 5);
+  stage.classList.toggle('over', hover !== null); stage.classList.toggle('told', Boolean(open));
+  things.forEach((list, i) => list.forEach((t, k) => t.glow?.classList.toggle('lit', i === seen?.i && (k === hover || k === open?.k || k === Number(key?.dataset.k ?? -1)))));
+  for (const d of names) d.classList.toggle('on', Number(d.dataset.n) === seen?.i && Number(d.dataset.k) === hover && hover !== open?.k);
 }
 const ask = () => { if (!frame) { if (performance.now() - last > 100) last = performance.now() - 16; frame = requestAnimationFrame(draw); } };
 function read() {
@@ -84,17 +127,22 @@ function read() {
 }
 function measure() { size = { w: stage.clientWidth, h: stage.clientHeight }; read(); }
 
-/** Tačka na slici: primakne kameru i umjesto priče pokaže ko je to. */
+/** Klik na lik: primakne kameru i umjesto priče pokaže ko je to. */
 function show(k) {
   const back = open?.k;
   open = k === null ? null : { k, p: want };
   if (cam) cam.free = 1200;
   who.hidden = !open;
   if (open) { const p = EVENTS[near].people[k]; who.children[0].textContent = p.name; who.children[1].textContent = p.text; }
-  else if (who.contains(document.activeElement) || document.activeElement === document.body) dots.find((d) => Number(d.dataset.k) === back)?.focus({ preventScroll: true });
+  else if (who.contains(document.activeElement) || document.activeElement === document.body) names.find((d) => !d.hidden && Number(d.dataset.k) === back)?.focus({ preventScroll: true, focusVisible: false });
   ask();
 }
-for (const d of dots) d.onclick = () => show(open?.k === Number(d.dataset.k) ? null : Number(d.dataset.k));
+for (const d of names) d.onclick = () => show(open?.k === Number(d.dataset.k) ? null : Number(d.dataset.k)); // tastatura i čitač ekrana
+for (const d of names) d.onfocus = d.onblur = point;
+const own = (e) => e.target.closest('a,button,.rail,.who');
+stage.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; mouse = own(e) ? null : [e.clientX, e.clientY]; point(); });
+stage.addEventListener('pointerleave', () => { mouse = null; point(); });
+stage.addEventListener('click', (e) => { if (own(e)) return; const k = hit(e.clientX, e.clientY, e.pointerType === 'mouse' ? 5 : 16); if (k !== null) show(open?.k === k ? null : k); else if (open) show(null); });
 who.lastElementChild.onclick = () => show(null);
 
 // Timeline: klik na godinu ili povlačenje.
