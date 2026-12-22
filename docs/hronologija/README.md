@@ -10,20 +10,22 @@ Isprobavaju se tri dizajna:
 2. **Isto mjesto kroz vrijeme (B):** isti pogled na Ključ, a skrolom se mijenja ono što na njemu stoji. 7 slika.
 3. **Tragovi (C):** predmeti i zapisi koje izvori spominju. 5 slika, uz drvorez koji već imamo.
 
-## Kako početi: jedna probna slika
+## Kako napraviti sljedeću sliku
+
+A06 (kralj, 1463) je napravljena 22. 12. 2026. i određuje stil svih ostalih.
 
 1. U ChatGPT-u otvori novi razgovor, ili projekat, da datoteke ostanu na okupu.
-2. Priloži [`ZA-CHATGPT.md`](ZA-CHATGPT.md) i dvije slike iz foldera `reference/`: [`kapija.jpg`](reference/kapija.jpg) i [`grad-izbliza.jpg`](reference/grad-izbliza.jpg).
-3. Napiši:
+2. Priloži [`ZA-CHATGPT.md`](ZA-CHATGPT.md), svoju sliku A06 i referentne slike koje su u uputama navedene uz tu oznaku.
+3. Napiši, na primjer:
 
    ```
-   Pročitaj ZA-CHATGPT.md i drži ga se. Napravi A06.
+   Pročitaj ZA-CHATGPT.md i drži ga se. Priložena slika A06 je uzorak stila. Napravi A05.
    ```
 
-4. Ako nešto ne valja, traži ispravku iste slike, npr. „Kralj neka bude bez krune, ostalo ne mijenjaj“.
-5. Sliku sačuvaj kao `A06.png` u folder `slike/`.
+4. Ako nešto ne valja, traži ispravku iste slike, a ne novu.
+5. Preuzmi je u najvećoj veličini i nazovi po oznaci, npr. `A05.png`.
 
-Prvo se A06 isproba na stranici. Tek kad stil i raspored odgovaraju, prave se ostale, uz A06 priloženu kao uzorak stila. Red: ostale slike A, zatim B (počinje od B05), pa C.
+Red: ostale slike A, zatim B (počinje od B05), pa C.
 
 ## Folderi
 
