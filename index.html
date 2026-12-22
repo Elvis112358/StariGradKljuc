@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="bs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stari grad Ključ — 1530</title><style>
+*{box-sizing:border-box}body{margin:0;background:#102c2e;color:#f5e8cd;font:16px/1.5 system-ui}main{max-width:1150px;margin:auto;padding:3vw}h1{font:normal clamp(40px,7vw,80px) Georgia;margin:0}small{letter-spacing:.22em;color:#e8c589}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}button{background:transparent;border:1px solid #91aaa5;color:inherit;padding:10px 18px;border-radius:24px;cursor:pointer}button:hover{background:#305253}.scene{display:flex;gap:10px;height:56vh;min-height:320px}.scene img,.scene #model{flex:1;min-width:0;background:#e5decf;border-radius:12px;overflow:hidden}.scene img{object-fit:contain}.scene #model{flex:2}.scene.mode-art #model{display:none}.scene.mode-3d img{display:none}.scene.mode-compare img,.scene.mode-compare #model{flex:1}#model>canvas,#model>svg{width:100%;height:100%;display:block;touch-action:none}a{color:#e8c589}p{max-width:800px}@media(max-width:700px){.scene.mode-compare{flex-direction:column;height:650px}.scene.mode-compare img,.scene.mode-compare #model{flex:1}}
+</style></head><body><main><small>BOSANSKA KRAJINA / DIGITALNA BAŠTINA</small><h1>Ključ na Sani · 1530.</h1><p>Interaktivni koncept rekonstrukcije srednjovjekovne tvrđave u njenom okruženju, inspirisan crtežom iz Kuripešićevog putopisa.</p><div class="actions"><button data-mode="art">Crtež</button><button data-mode="compare">Uporedi</button><button data-mode="3d">3D skica</button></div><section class="scene mode-compare" id="scene"><img src="https://upload.wikimedia.org/wikipedia/commons/2/2c/Klju%C4%8D_on_the_Sana_Donji_Kraji_Bosnia_Kupreskic_16c.png" alt="Prikaz Ključa na Sani iz Kuripešićevog putopisa"><div id="model" role="img" aria-label="Interaktivna idejna trodimenzionalna skica"></div></section><div class="actions"><button data-view="river">Od Sane</button><button data-view="top">Iz zraka</button><button data-view="walls">Bedemi</button></div><p><b>Napomena:</b> Ovo nije georeferencirana ni arheološki potvrđena rekonstrukcija. Reljef, visine bedema i položaji kuća su simbolične pretpostavke. Povuci za okretanje, točkićem ili gestom približi pogled.</p><details><summary>Izvori i dalji rad</summary><p><a href="https://commons.wikimedia.org/wiki/File:Klju%C4%8D_on_the_Sana_Donji_Kraji_Bosnia_Kupreskic_16c.png">Izvor historijskog crteža</a> · <a href="https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/">Muzej Bosanskog kraljevstva</a>. Sljedeći koraci su u dokumentu CLAUDE.md.</p></details></main>
+<script type="module">
+import * as T from 'https://esm.sh/three@0.170.0';
+import {OrbitControls} from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+import {SVGRenderer} from 'https://esm.sh/three@0.170.0/examples/jsm/renderers/SVGRenderer.js';
+const root=document.getElementById('model'),wrap=document.getElementById('scene');
+let renderer;try{renderer=new T.WebGLRenderer({antialias:true})}catch(error){console.warn('WebGL unavailable, using SVG',error);renderer=new SVGRenderer()}
+renderer.setPixelRatio?.(Math.min(window.devicePixelRatio||1,2));root.append(renderer.domElement);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(43,1,.1,800);scene.background=new T.Color(0xecdcbf);
+scene.add(new T.HemisphereLight(0xfff4df,0x857b70,1.9));const light=new T.DirectionalLight(0xffedcc,2.3);light.position.set(-60,80,45);scene.add(light);
+function mesh(g,color,x,y,z){const m=new T.Mesh(g,new T.MeshLambertMaterial({color,flatShading:true}));m.position.set(x,y,z);scene.add(m);return m}
+function box(x,y,z,w,h,d,color=0xd8bf97){return mesh(new T.BoxGeometry(w,h,d),color,x,y,z)}
+box(0,-2,0,420,4,350,0x568c88);box(0,0,-64,420,4,174,0x88905b);box(0,0,110,420,4,124,0x95a269);
+for(let i=-9;i<=9;i++){let h=37+21*Math.sin(i*4);mesh(new T.ConeGeometry(50,h,8),0x617969,i*24,h/2,-90+16*Math.sin(i))}
+for(let i=-16;i<=16;i++){let h=Math.abs(i)<6?32:Math.max(4,32-3*(Math.abs(i)-5));mesh(new T.CylinderGeometry(10,19,h,7),i%2?0x948572:0xa49780,i*4,2+h/2,-5)}
+for(const z of [-11,1]){box(0,37,z,34,6,1);for(let i=-16;i<=16;i+=2)box(i,40.5,z,1,1,1)}for(const x of [-16,16])box(x,37,-5,1,6,12);
+for(const x of [-16,0,16]){const h=x?11:16;mesh(new T.CylinderGeometry(3.6,4,h,x?12:4),0xe0c7a1,x,34+h/2,x?1:-6);mesh(new T.ConeGeometry(4.4,6,x?12:4),0x794736,x,37+h,x?1:-6)}
+for(let i=-6;i<=6;i++){const z=17+2*Math.sin(i*3.6);box(i*5,4,z,4,4,4);mesh(new T.ConeGeometry(3.6,3,4),0x98573d,i*5,7.5,z).rotation.y=.785}
+mesh(new T.ConeGeometry(6,8,8),0xffe4b4,14,6,55);
+const control=new OrbitControls(cam,renderer.domElement);control.enableDamping=true;control.minDistance=10;control.maxDistance=240;control.maxPolarAngle=1.56;
+function resize(){const w=root.clientWidth,h=root.clientHeight;if(!w||!h)return;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(root);
+function view(which){const p={river:[22,40,124],top:[0,156,14],walls:[-33,51,42]}[which];cam.position.set(...p);control.target.set(0,which==='walls'?39:22,0);control.update();resize()}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{wrap.className='scene mode-'+b.dataset.mode;resize()});document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(wrap.classList.contains('mode-art')){wrap.className='scene mode-3d'}view(b.dataset.view)});view('river');
+function draw(){requestAnimationFrame(draw);if(root.clientWidth){control.update();renderer.render(scene,cam)}}draw();
+</script></body></html>
