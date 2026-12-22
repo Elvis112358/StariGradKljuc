@@ -28,8 +28,24 @@ Landscape format, 16:9 if available, otherwise 3:2, at the highest resolution av
 ### AVOID (for every image)
 
 ```
-No text, letters, numbers, captions, signatures or watermarks. No coats of arms, emblems, crowns on flags, crosses on flags, or crescent-and-star flags: banners are plain cloth in one muted colour. No mosques, minarets or modern buildings. No fantasy armour, no horned helmets, no glowing effects. No blood, wounds or dead bodies. No extra towers or walls beyond those in the reference images. No modern roads, wires, vehicles or clothing. In scenes before 1600 no plants from the Americas: no maize, potatoes, tomatoes, peppers, pumpkins or tobacco.
+No text, letters, numbers, captions, signatures or watermarks. No coats of arms or emblems, except the Bosnian royal arms where the SCENE names them. No crowns on flags, crosses on flags, or crescent-and-star flags: every other banner is plain cloth in one muted colour. No mosques, minarets or modern buildings. No fantasy armour, no horned helmets, no glowing effects. No blood, wounds or dead bodies. No extra towers or walls beyond those in the reference images. No modern roads, wires, vehicles or clothing. In scenes before 1600 no plants from the Americas: no maize, potatoes, tomatoes, peppers, pumpkins or tobacco.
 ```
+
+### BOSNIAN ROYAL ARMS (only for A04, A05 and A06)
+
+Reference: `grb-kotromanica.png`. Add this text after the SCENE:
+
+```
+The Bosnian royal arms follow the attached reference exactly: a deep blue field, one white diagonal band from the upper left to the lower right (upper left is next to the pole on a banner), and six golden fleurs-de-lis, three on each side of the band. No crown, letters, eagle or other symbol. They appear once in the picture, on hand-painted, slightly worn cloth that follows the folds and the light of the scene. The banner is a detail and not the centre of the picture.
+```
+
+**Šta je poznato:** štit s kosom gredom i šest ljiljana je grb koji je Tvrtko I uzeo vjerovatno nakon krunidbe 1377. Na njegovom zlatniku stoji i na zastavi. U upotrebi ostaje do 1463, a koristio ga je i Stjepan Tomaš, uz grb s krunom.
+
+**Šta nije sigurno:** boje. Plavo polje, srebrena greda i zlatni ljiljani dolaze iz kasnijih, ilirskih grbovnika. Emir O. Filipović navodi da je polje moglo biti i crveno ili zlatno i pitanje ostavlja otvorenim. Nijedan izvor koji imamo ne kaže da je zastava s grbom stajala baš u Ključu, pa je to zamišljeno.
+
+**Gdje grb ne ide:** A01, A02 i A03 su prije 1377, a od A07 dalje grad više nije pod bosanskim kraljem.
+
+Izvori: E. O. Filipović, „Heraldički problem vladarskog i državnog grba Bosne prema koncepciji Pave Anđelića“, Zbornik o Pavlu Anđeliću, Sarajevo 2008 (https://zenodo.org/records/3895587); E. O. Filipović, „Pečat i nadgrobni natpis Marije, bosanske vojvotkinje i grofice od Helfensteina“, Godišnjak ANUBiH 44, 2015, str. 289–302 (https://doi.org/10.5644/Godisnjak.CBI.ANUBiH-44.66). Crtež u `reference/` je naš.
 
 ---
 
@@ -62,27 +78,27 @@ SCENE: 1363, a cool overcast morning at the arched castle gate from the referenc
 ```
 
 ### A04 · oko 1389. · Opet u Bosni
-Reference: `grad-izbliza.jpg`, `kapija.jpg`
+Reference: `grad-izbliza.jpg`, `kapija.jpg`, `grb-kotromanica.png`
 Poznato: Hrvoje Vukčić Hrvatinić vraća Ključ pod bosansku vlast; izvor kaže „vjerovatno“. Ne zna se je li bilo borbe, pa se borba ne prikazuje.
 
 ```
-SCENE: About 1389, late afternoon after rain. A powerful Bosnian lord of about forty, on a dark horse, rides up the winding stone path towards the open arched castle gate at the head of a small armed escort in mail, simple iron helmets and dark cloaks. Townspeople and two gate guards stand aside at the gate and watch him arrive. No fighting and no damage. The rider, with the lit gate above him, is the centre of the picture.
+SCENE: About 1389, late afternoon after rain. A powerful Bosnian lord of about forty, on a dark horse, rides up the winding stone path towards the open arched castle gate at the head of a small armed escort in mail, simple iron helmets and dark cloaks. Townspeople and two gate guards stand aside at the gate and watch him arrive. Beside the townspeople, one banner with the Bosnian royal arms hangs from a pole. No fighting and no damage. The rider, with the lit gate above him, is the centre of the picture.
 ```
 
 ### A05 · 1446. · Varoš pod zidinama
-Reference: `varos-1446.jpg` (kadar i mjesto kuća), `cijeli-grad.jpg` (isto mjesto odozgo)
+Reference: `varos-1446.jpg` (kadar i mjesto kuća), `cijeli-grad.jpg` (isto mjesto odozgo), `grb-kotromanica.png`
 Poznato: povelja kralja Stjepana Tomaša od 22. augusta spominje Podključ, varoš trgovaca i zanatlija. Mjesto slijedi drvorez iz 1530. i naš model: kuće su na padini ispred tvrđave, a put do kapije ide pored njih. Odluka o nacionalnom spomeniku lokalitet „Podgrađe“ smješta ispod južnih bedema, pa mjesto nije sigurno. Zamišljeno: kuće, tezge, zanati i ljudi.
 
 ```
-SCENE: August 1446, a busy market morning in the small town on the steep hillside below the castle. Keep the viewpoint of `varos-1446.jpg` and keep the castle, the cliff, the zigzag path, the slope and the houses where they are in it. The town is HIGH ON THE SLOPE, not in a valley and not on flat ground: the hillside rises to the right, the houses stand one above another on small levelled terraces, and to the left of the path the ground falls away steeply to the wooded river gorge. Houses have stone ground floors, timber upper floors and steep shingle roofs. On the widened earthen lane in the foreground, right of centre, a merchant weighs goods on a small hand balance for a woman with a basket; next to them a blacksmith works at an open forge and a potter sets out plain jugs. A loaded packhorse comes up the lane. The goods are wheat, onions, apples, plums, cloth and wool. Do not show a fortified yard with dark red roofs on the ridge, or a lone tower on the higher hill.
+SCENE: August 1446, a busy market morning in the small town on the steep hillside below the castle. Keep the viewpoint of `varos-1446.jpg` and keep the castle, the cliff, the zigzag path, the slope and the houses where they are in it. The town is HIGH ON THE SLOPE, not in a valley and not on flat ground: the hillside rises to the right, the houses stand one above another on small levelled terraces, and to the left of the path the ground falls away steeply to the wooded river gorge. Houses have stone ground floors, timber upper floors and steep shingle roofs. On the widened earthen lane in the foreground, right of centre, a merchant weighs goods on a small hand balance for a woman with a basket; next to them a blacksmith works at an open forge and a potter sets out plain jugs. A loaded packhorse comes up the lane. One banner with the Bosnian royal arms hangs from a pole at the edge of the market. The goods are wheat, onions, apples, plums, cloth and wool. Do not show a fortified yard with dark red roofs on the ridge, or a lone tower on the higher hill.
 ```
 
 ### A06 · 1463. · Posljednji kralj (GOTOVO, uzorak stila)
-Reference: `kapija.jpg`, `grad-izbliza.jpg`
+Reference: `kapija.jpg`, `grad-izbliza.jpg`, `grb-kotromanica.png`
 Poznato: Stjepan Tomašević predaje Ključ velikom veziru Mahmud-paši pod uslovom da slobodno ode; obećanje nije ispunjeno. Zamišljeno: izgled ljudi, susret pred kapijom, vojska na padini i svjetlo.
 
 ```
-SCENE: Early summer 1463, low evening light. The last king of Bosnia surrenders the castle of Ključ. He is a young man in his twenties with a short beard, bareheaded, in a fine but dusty dark blue cloak over a mail shirt, without a crown. He has just walked out of the arched castle gate from the reference with three tired companions behind him, and he stands on the rocky path facing the Ottoman grand vizier. The vizier is a composed man in his forties with a full beard, a large white turban and a long deep red kaftan; he stands on foot and holds out an open hand in a gesture of assurance. A few Ottoman soldiers in white felt caps and long coats wait behind him. At the lower right, past the edge of the path and far below, the tents and campfires of a large army are visible between the rocks. Nobody is fighting. The tension is in the distance between the two men. The king is the centre of the picture, lit by the last sun, while the open gate behind him is dark.
+SCENE: Early summer 1463, low evening light. The last king of Bosnia surrenders the castle of Ključ. He is a young man in his twenties with a short beard, bareheaded, in a fine but dusty dark blue cloak over a mail shirt, without a crown. He has just walked out of the arched castle gate from the reference with three tired companions behind him, one of them carrying the banner with the Bosnian royal arms lowered, so that only a part of the lilies and the white band is seen in the folds, and he stands on the rocky path facing the Ottoman grand vizier. The vizier is a composed man in his forties with a full beard, a large white turban and a long deep red kaftan; he stands on foot and holds out an open hand in a gesture of assurance. A few Ottoman soldiers in white felt caps and long coats wait behind him. At the lower right, past the edge of the path and far below, the tents and campfires of a large army are visible between the rocks. Nobody is fighting. The tension is in the distance between the two men. The king is the centre of the picture, lit by the last sun, while the open gate behind him is dark.
 ```
 
 ### A07 · 1463. · Mač za sina
@@ -245,7 +261,7 @@ SCENE: Two eighteenth-century bronze cannons side by side on simple wooden carri
 ## Provjera svake slike
 
 - Jasno se vidi da je naslikana, a ne fotografija.
-- Nema slova, brojeva, grbova, polumjeseca sa zvijezdom ni minareta.
+- Nema slova, brojeva, polumjeseca sa zvijezdom ni minareta. Grb je samo na A04, A05 i A06, i odgovara crtežu: jedna bijela greda i po tri ljiljana sa svake strane (na spuštenoj zastavi na A06 vidi se samo dio).
 - Tvrđava odgovara referentnoj slici: nema novih kula, a kapija, stijena i rijeka su na svom mjestu.
 - A: lijevih 40 % je mirno i tamnije, a glavni likovi su na oko 65 % širine.
 - Ruke, lica, konji i oružje su ispravni. Broj ljudi odgovara opisu (A10 ima tačno šest zatočenika).
