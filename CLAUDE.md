@@ -5,7 +5,7 @@ Korisnik želi zaseban javni GitHub/Railway projekt **Stari Grad Ključ**. Tema:
 
 ## Postojeće stanje
 - GitHub repozitorij `Elvis112358/StariGradKljuc`, javni, osnovna grana `main`. Pristup za pisanje odobren je 22.12.2026. i početni kod je objavljen.
-- Railway projekt `kljuc-1530` napravljen u prethodnoj sesiji; demo adresa: `https://kljuc-1530-production.up.railway.app/`. Prvobitna Railway funkcija je 22.12.2026. zamijenjena GitHub izvorom `Elvis112358/StariGradKljuc@main` na istom servisu. Prvi deployment je `SUCCESS`. Start komanda je `npm start`, healthcheck `/`. Domena je ostala ista.
+- Railway projekt `kljuc-1530` napravljen u prethodnoj sesiji; demo adresa: `https://kljuc-1530-production.up.railway.app/`. Prvobitna Railway funkcija je 22.12.2026. zamijenjena GitHub izvorom `Elvis112358/StariGradKljuc@main` na istom servisu. Prvi deployment je `SUCCESS`. Start komanda je `npm start`, healthcheck `/`. Domena je ostala ista. Spajanja PR-ova 1 i 2 nisu sama pokrenula objavu, pa je 22.12.2026. verzija objavljena ručno i repozitorij je ponovo povezan.
 - Sve što se objavljuje je u `public/`; `server.js` služi samo taj folder. Struktura je u `README.md`.
 - Frontend koristi Three.js preko `esm.sh` i SVG fallback (`?svg` ga prisilno uključuje). Glavni prikaz je prizor 1530. s osam pogleda, jutarnjim i večernjim svjetlom i preklapanjem drvoreza u pogledu „Logor“; „Danas“ prikazuje samo reljef i OSM tlocrte.
 - Model 1530. je proceduralan: `tools/layout_1530.json` → `tools/build_1530.sh` (Python, Blender 5.3, glTF Transform). GLB i teren se ne uređuju ručno. Porijeklo i pouzdanost svakog dijela: `docs/REKONSTRUKCIJA-1530.md`; dopuniti ga uz svaku promjenu modela.
@@ -33,7 +33,7 @@ Korisnik je istraživao historiju Ključa od srednjeg vijeka nadalje: povelja Vu
 5. Postepeno dodavati hipotetičku geometriju kula, zidova, krovova i naselja na osnovu izvora, s oznakama nesigurnosti i citatima.
 6. UX: usporedba starog crteža, današnjeg terena i rekonstruisanog sloja; memorisane pozicije kamere, informativni paneli, mobilna optimizacija, pristupačnost.
 7. Testirati desktop i mobilni WebGL, SVG fallback, učitavanje i performanse. Nove teksture ne smiju drastično usporiti aplikaciju.
-8. Održavati postojeću GitHub–Railway vezu. Nakon izmjene na `main` provjeriti deployment i javnu stranicu.
+8. Održavati postojeću GitHub–Railway vezu. Nakon izmjene na `main` provjeriti da Railway deployment nosi baš taj commit i da javna stranica služi nove datoteke; sam odgovor 200 nije dokaz. Ako objava izostane, provjeriti pristup Railway aplikacije ovom repozitoriju na GitHubu.
 
 ## Pravila za agenta
 - Oslanjati se na nezavisno provjerene izvore i evidentirati URL, godinu, autora i licencu.
