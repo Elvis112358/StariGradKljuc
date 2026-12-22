@@ -54,4 +54,4 @@ Nije nađeno: izmjera, tlocrt i debljine zidova; izvještaji I. Bojanovskog (*Ar
 Vrijedi za pojednostavljeni SVG prikaz. Prikaz 1530. opisuje `REKONSTRUKCIJA-1530.md`.
 - `confirmed`: položaj i tlocrt današnjih ostataka prema OSM-u (preciznost ucrtavanja nije provjerena na terenu).
 - `speculative`: zid 6 m, kule 12 i 17 m, krovovi 7 m, 16 kuća južno ispod bedema. Sve vrijednosti su izmišljene radi ilustracije.
-- Tabori još nisu modelirani: nemaju tlocrt u OSM-u.
+- Tabor u ovom pojednostavljenom prikazu nije modeliran. U prikazu 1530. stoji prema Derokovoj rekonstrukciji (`REKONSTRUKCIJA-1530.md`).
