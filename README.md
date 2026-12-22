@@ -15,11 +15,13 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 ## Struktura
 
 - `public/` — sve što server objavljuje:
-  - `index.html`, `app.js` — prizor, pogledi s ispisom porijekla („Šta je odakle?“), historija Ključa i kontrole; `scene1530.js` — teren, šuma, voda, nebo i svjetlo 1530.
+  - `index.html`, `app.js` — prizor, pogledi s ispisom porijekla („Šta je odakle?“) i kontrole; `scene1530.js` — teren, šuma, voda, nebo i svjetlo 1530.
   - `uvod.js`, `uvod/` — uvodni video (oko 15 sekundi) koji ide dok se prizor učitava i na kraju prelazi u početnu. Pušta se jednom po posjeti; `/?uvod` ga pušta uvijek. `uvod/*.webp` je njegov zadnji kadar, potamnjen osim starog grada i logorske vatre, i ostaje kao pozadina početne
   - `kamera.js`, `brzina.js` — mirna kamera i prilagođavanje oštrine i opterećenja grafici posjetioca
-  - `menu.js` — meni na telefonu, zajednički za prizor i knjigu. Na telefonu „Zakorači u 1530.“ otvara prizor preko cijelog ekrana (klasa `immersive`); „Nazad“ i „Izlaz“ vraćaju naslovnicu
+  - `menu.js` — meni na telefonu, zajednički za sve stranice. „Zakorači u 1530.“ otvara prizor preko cijelog ekrana (klasa `immersive`); „Nazad“ i „Izlaz“ vraćaju naslovnicu
   - `layers.js`, `geo.js` — prikaz „Danas“, SVG zamjena (`?svg`), koordinate i visine
+  - `hronologija.js`, `hronologija-tekst.js`, `hronologija-obrisi.js`, `sjaj.js`, `hronologija.css`, `hronologija/` — „Kroz vrijeme“: događaji na skrol ispod prizora, s timelineom lijevo; tekst i kadrovi, obrisi za klik, sjaj i slike. Opis: `docs/hronologija/README.md`
+  - `cinjenice.html` — činjenice s izvorima, predanja i licence
   - `knjiga.html`, `knjiga.js`, `knjiga-tekst.js` — knjiga iz 1531. i prijevod; `knjiga/` — skenovi
   - `data/`, `tex/` — generisani podaci i teksture, ne uređuju se ručno. Računar učitava punu verziju, a telefon `*-lako` i `tex/lako/`
 - `tools/build_1530.sh` — teren, proceduralne teksture i Blender model sa svjetlom za 1530, u dvije verzije; raspored je u `tools/layout_1530.json`, oblik stijene u `tools/stijena.py`
@@ -29,6 +31,8 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 - `tools/poredi.mjs`, `tools/poredi.html` — poređenje brzine i slike dvije verzije
 - `tools/uvod.mjs`, `tools/uvod.html`, `tools/uvod-let.js` — snimanje uvodnog videa; putanja, tempo i svjetlo su u `uvod-let.js`
 - `docs/REKONSTRUKCIJA-1530.md` — porijeklo i pouzdanost svakog dijela rekonstrukcije
+- `tools/ljiljan.py` — zlatni ljiljan za timeline (Blender)
+- `docs/hronologija/` — kako se mijenja hronologija i upute po kojima su slike napravljene
 - `docs/RESEARCH.md` — istraživanje i nalazi iz knjige
 - `docs/hronologija/` — upute, tekstovi i referentne slike za izradu slika nove hronologije u ChatGPT-u
 - `docs/GEODATA.md` — izvori, licence, koordinatni sistem i ograničenja

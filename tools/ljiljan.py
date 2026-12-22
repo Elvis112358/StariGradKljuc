@@ -1,5 +1,5 @@
 """Zlatni ljiljan za timeline, prema ljiljanu s našeg crteža grba Kotromanića.
-blender --background --factory-startup --python ljiljan.py -- izlaz.png
+blender --background --factory-startup --python tools/ljiljan.py -- izlaz.png
 Svaki dio je zasebno iskovan: visina raste od ruba prema sredini, pa se na hrptu lomi svjetlo."""
 import bpy, sys, math
 import numpy as np

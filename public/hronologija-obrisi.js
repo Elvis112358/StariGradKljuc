@@ -1,4 +1,4 @@
-/** Obrisi ljudi i predmeta koji imaju opis, u tačkama slike (x y x y …). Redoslijed je isti kao `people` u dogadjaji.js. */
+/** Obrisi ljudi i predmeta koji imaju opis, u tačkama slike (x y x y …). Redoslijed je isti kao `people` u hronologija-tekst.js. */
 export const SHAPES = {
   A01: [
     ['1110 254 1190 189 1205 188 1500 214 1502 256 1415 254 1268 245 1205 201 1188 200 1120 256'],

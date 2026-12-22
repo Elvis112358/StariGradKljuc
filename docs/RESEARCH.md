@@ -37,12 +37,13 @@ Vlastito čitanje gotice s cijelog skena (strane = strane skena). Provjeriti u k
 Cijela knjiga s radnim prijevodom je u `public/knjiga.html`. Prijevod je rađen uz pomoć vještačke inteligencije i nije upoređen s kritičkim izdanjem. Nesigurna tumačenja imena imaju upitnik u polju `m` u `public/knjiga-tekst.js`. Natpis „Janasta“ na str. 19 nije pouzdano pročitan i ostavljen je kako stoji.
 
 ### Historija Ključa na Sani
-Korišteno na stranici u dijelu „Ključ kroz vrijeme“. Tuđi tekstovi su prepričani.
+Korišteno u hronologiji i na stranici „Činjenice i izvori“ (`public/cinjenice.html`). Tuđi tekstovi su prepričani.
 
 - Muzej Bosanskog kraljevstva, [Ključ na Sani](https://muzejbosanskogkraljevstva.ba/kljuc-na-sani/): 1325, 1326, 1363, oko 1389, 1446, 1463, Korvin.
 - Zavod USK, [Graditeljska cjelina Stari grad Ključ](https://www.kulturnonaslijedjeusk.ba/bs/clanak/graditeljska-cjelina-stari-grad-kljuc/55), 18. 12. 2024: povelja 1325, opis ruševina, Sigismund i Katarina, posada u 18. stoljeću.
 - Hamdija Kreševljaković, „Stari bosanski gradovi“, *Naše starine* I, Sarajevo 1953, str. 27, [PDF](https://fmks.gov.ba/download/zzs/1953/1-1953.pdf): 1670, 1698, 1775, 1833, 1838, 1878.
 - N. Filipović, [Kraljevska gradina Ključ](http://bosanskipogledi.com/2019/03/03/kraljevska-gradina-kljuc/), 3. 3. 2019 (čitano preko web.archive.org): predanja prema V. Palavestri, datiranja Ljubice, i zapažanje da drvorez gleda s humićke i zgonske strane, dakle sa sjevera.
+- Husref Redžić, *Srednjovjekovni gradovi u Bosni i Hercegovini*: rimska opeka i crijep u srednjem dijelu grada i kod Ljubice, manje rimsko utvrđenje. Čitan je samo odlomak na [Radiosarajevo.ba](https://radiosarajevo.ba/metromahala/teme/neprocjenjivo-kulturno-blago-srednjovjekovni-utvrdeni-grad-kljuc-na-sani/362897); provjeriti u knjizi.
 
 Neslaganja: prvi pomen 1322 ili 1325; Ljubica 13. ili 15. stoljeće; visoka kula višeugaona (Zavod) ili četvrtasta (drvorez).
 

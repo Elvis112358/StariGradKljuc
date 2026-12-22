@@ -119,19 +119,18 @@ function setupFullscreen(phone) {
     if (on()) return;
     toTop(); // „Nazad“ pamti mjesto na stranici
     page.classList.add('immersive');
-    history.pushState({ prizor: true }, ''); // „Nazad“ na telefonu izlazi iz prizora, a ne sa stranice.
+    history.pushState({ prizor: true }, ''); // „Nazad“ izlazi iz prizora, a ne sa stranice.
     try { (page.requestFullscreen || page.webkitRequestFullscreen)?.call(page, { navigationUI: 'hide' })?.catch?.(() => {}); } catch { /* ostaje prikaz preko stranice */ }
   }
   function close() {
     if (!on()) return;
     page.classList.remove('immersive');
     if (real()) (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {});
-    if (phone.matches) { // Prizor na telefonu hvata dodir, pa se izvan njega vraća naslovnica koja se može listati.
-      $('intro').hidden = false;
-      document.body.classList.remove('entered');
-      toTop(); setTimeout(toTop, 60);
-      $('enter').focus({ preventScroll: true });
-    } else $('full').focus({ preventScroll: true });
+    // Izvan cijelog ekrana uvijek stoji početna s dugmetom, a ispod nje se lista hronologija.
+    $('intro').hidden = false;
+    document.body.classList.remove('entered');
+    toTop(); setTimeout(toTop, 60);
+    $('enter').focus({ preventScroll: true });
   }
   const leave = () => { if (history.state?.prizor) history.back(); else close(); };
   addEventListener('popstate', close);
@@ -139,9 +138,8 @@ function setupFullscreen(phone) {
   document.addEventListener('fullscreenchange', changed);
   document.addEventListener('webkitfullscreenchange', changed);
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && on() && !real()) leave(); });
-  $('full').onclick = enter;
   $('leave').onclick = leave;
-  return { enter, on };
+  return { enter };
 }
 
 async function start() {
@@ -392,7 +390,7 @@ async function start() {
   enter.textContent = simple ? 'Otvori prikaz' : 'Zakorači u 1530.';
   enter.onclick = () => {
     document.body.classList.add('entered');
-    if (phone.matches) screen.enter();
+    screen.enter();
     if (!simple && !calm) {
       const v = VIEWS.logor, back = place(v.from).add(new T.Vector3(9, 2.2, -9.5));
       setArt(100);

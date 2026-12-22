@@ -19,7 +19,7 @@ You are making illustrations for a public history website about the fortress of 
 Painted historical illustration in gouache and oil, with visible brushwork. The painting fills the whole frame to every edge: no paper border, no torn or rough edge, no frame. It must read as a painting at first glance and never be mistaken for a photograph or a 3D render. Natural human proportions, individual and restrained faces, believable worn clothing, no heroic posing. Calm cinematic composition with one clear moment. Palette: deep teal-green shadows, cool limestone greys, olive hills, warm amber light, small accents of muted red. Soft natural light, gentle haze in the distance.
 ```
 
-### LAYOUT (for every A and B image)
+### LAYOUT (for every image)
 
 ```
 Landscape format, 16:9 if available, otherwise 3:2, at the highest resolution available. The left 40% of the picture is quiet and darker (rock, wall, slope, shadow or sky), with no people and no important objects, because the website places text there. The main action is centred at about 65% of the width. Keep everything important inside the middle 70% of the height, and keep the main figures close together so that a tall narrow crop around them still tells the story on a phone.
@@ -49,7 +49,7 @@ Izvori: E. O. Filipović, „Heraldički problem vladarskog i državnog grba Bos
 
 ---
 
-## Dizajn 1: Prizori (A)
+## Prizori
 
 Svaki događaj je jedna velika slika. A06 je napravljena 22. 12. 2026. i prilaže se uz svaku sljedeću kao uzorak stila.
 
@@ -159,102 +159,6 @@ SCENE: 8 September 1878, morning haze and distant gun smoke. Local defenders she
 
 ### Danas
 **Ne pravi se u ChatGPT-u.** Za današnje stanje ide prava fotografija, jer bi izmišljena slika postojećeg mjesta zavarala posjetioca.
-
----
-
-## Dizajn 2: Isto mjesto kroz vrijeme (B)
-
-Isti pogled na svim slikama, a mijenja se samo ono što stoji na mjestu. Prvo se napravi **B05**, jer je najbliži referentnoj slici. Svaka sljedeća nastaje **izmjenom slike B05**, a ne iznova, da se stijena, rijeka i brda ne pomjere.
-
-Za ovaj niz vrijedi STYLE i AVOID. Umjesto LAYOUT ide:
-
-```
-Landscape format, 16:9 if available, otherwise 3:2. Keep exactly the viewpoint, framing, rock, river, hills and path of the reference image. The camera never moves between the images of this series.
-```
-
-### B05 · 1530. (osnova niza)
-Reference: `cijeli-grad.jpg`
-
-```
-SCENE: Repaint the reference view as a finished painting in our style. August 1530, soft daylight. Keep every building where it is: the castle on the cliff, the fortified yard with dark red roofs at the right end of the ridge, the lone tower on the higher hill, and the village with its small church on the slope. Add a small embassy camp with one tent and a thin line of smoke beside the river.
-```
-
-### B01 · Antika
-```
-SCENE: Edit the approved image B05 and change only what stands on the land. Late Roman period: remove the castle, the fortified yard, the lone tower, the village and the camp. On the ridge stands only a small plain fort with a low stone wall, a palisade and one long building with a clay tile roof. More forest on the slope.
-```
-
-### B02 · 1325.
-```
-SCENE: Edit the approved image B05 and change only what stands on the land. The year 1325: keep the castle on the cliff. Remove the fortified yard with dark red roofs, the lone tower on the higher hill, the village and the camp. A few farm huts and small fields on the slope.
-```
-
-### B03 · 1446.
-```
-SCENE: Edit the approved image B05 and change only what stands on the land. The year 1446: keep the castle and the village, with smoke from the chimneys, market stalls and people on the lane. Remove the fortified yard with dark red roofs, the lone tower on the higher hill and the camp.
-```
-
-### B04 · 1463.
-```
-SCENE: Edit the approved image B05 and change only what stands on the land. Early summer 1463, evening: the castle is surrounded. Many Ottoman army tents, campfires and small groups of soldiers and horses cover the slope and the river bank. The village is silent. Remove the fortified yard with dark red roofs. No fighting, no fire on the buildings.
-```
-
-### B06 · 18. stoljeće
-```
-SCENE: Edit the approved image B05 and change only what stands on the land. The year 1737, clear autumn day: a garrisoned Ottoman border fortress. Small cannons stand on the walls, soldiers are on watch, and carts with supplies climb the path. Remove the embassy camp and the small church.
-```
-
-### B07 · 1878.
-```
-SCENE: Edit the approved image B05 and change only what stands on the land. September 1878, morning haze: the castle has stood empty for forty years. Roofs have holes, wall tops are crumbling and bushes grow on the walls. Thin gun smoke drifts on the slope and small lines of soldiers in dark blue move through the valley. Remove the embassy camp and the small church.
-```
-
-Nesigurno u nizu B: na kojoj je strani bilo podgrađe (slike slijede drvorez i naš model, a odluka o nacionalnom spomeniku lokalitet smješta ispod južnih bedema), kad je građena Ljubica (13. ili 15. stoljeće), kad je građen Tabor i kako je grad izgledao prije i poslije 1530. Zato oblik grada na svim slikama slijedi istu rekonstrukciju. „Danas“ je i ovdje prava fotografija, po mogućnosti s iste strane.
-
----
-
-## Dizajn 3: Tragovi (C)
-
-Samo predmeti koje izvori zaista spominju. Drvorez iz 1531. već imamo i **ne crta se ponovo**. Sadržaj povelja i pisama se **ne ispisuje na slici**, jer bi izgledao kao pravi dokument; navod iz izvora ide u tekst stranice.
-
-Za ovaj niz vrijedi STYLE i AVOID. Umjesto LAYOUT ide:
-
-```
-Square format. One object, centred, filling about 70% of the picture, painted on a plain deep teal-green background with soft light from the upper left and a soft shadow under the object. Nothing else in the picture.
-```
-
-| Oznaka | Događaj | Zamišljeno |
-|---|---|---|
-| C02 | 1325, povelja kneza Vukoslava | izgled povelje i pečata |
-| C05 | 1446, povelja kralja Stjepana Tomaša | izgled povelje i pečata |
-| C07 | 1463, mač ukrašen srebrom | izgled mača |
-| C10 | oko 1670, sablja „zagrepkinja“ i pismo | izgled sablje i pisma |
-| C11 | pred rat 1737, veći i manji top | izgled topova |
-
-### C02
-```
-SCENE: A folded medieval parchment charter lying closed, with one round wax seal hanging from a plain cord. The seal is worn smooth and shows no design. No writing is visible.
-```
-
-### C05
-```
-SCENE: A rolled medieval parchment charter tied with a dark red silk cord, with a large wax seal beside it. The seal is worn smooth and shows no design. No writing is visible.
-```
-
-### C07
-```
-SCENE: A fifteenth-century European sword lying diagonally in its dark leather scabbard. The cross-guard, pommel and scabbard fittings are decorated with simple silver leaf ornament. No emblems and no inscriptions.
-```
-
-### C10
-```
-SCENE: A seventeenth-century curved sabre in a plain black scabbard with brass fittings, and next to it a small folded letter closed with a blank wax seal. No writing is visible.
-```
-
-### C11
-```
-SCENE: Two eighteenth-century bronze cannons side by side on simple wooden carriages, one large and one clearly smaller. No emblems and no inscriptions.
-```
 
 ---
 

@@ -15,7 +15,7 @@ const get = (path, headers = {}) => new Promise((done, fail) => {
 
 test('služi stranicu i podatke', async () => {
   for (const [path, type] of [['/', 'text/html'], ['/app.js', 'text/javascript'], ['/style.css', 'text/css'], ['/data/terrain.bin', 'application/octet-stream'],
-    ['/data/kljuc1530.glb', 'model/gltf-binary'], ['/data/kljuc1530-lako.glb', 'model/gltf-binary'], ['/tex/lako/bedem.webp', 'image/webp'], ['/data/mask1530.png', 'image/png'], ['/knjiga.html', 'text/html']]) {
+    ['/data/kljuc1530.glb', 'model/gltf-binary'], ['/data/kljuc1530-lako.glb', 'model/gltf-binary'], ['/tex/lako/bedem.webp', 'image/webp'], ['/data/mask1530.png', 'image/png'], ['/knjiga.html', 'text/html'], ['/cinjenice.html', 'text/html'], ['/hronologija/A01.webp', 'image/webp']]) {
     const r = await get(path);
     assert.equal(r.statusCode, 200, path);
     assert.match(r.headers['content-type'], new RegExp(type));

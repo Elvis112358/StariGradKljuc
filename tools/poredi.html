@@ -56,7 +56,7 @@ async function load(side) {
   const w = frame.contentWindow, d = w.document;
   for (let i = 0; !w.kljuc; i++) { if (i > 600) throw new Error(`Verzija „${side}“ se nije učitala.`); await wait(100); }
   const css = d.createElement('style');
-  css.textContent = 'header,.corner,.caption,.chip,.dock,.about,footer,#intro,#art,#status{display:none!important}';
+  css.textContent = 'header,.corner,.caption,.chip,.dock,.about,#vrijeme,footer,#intro,#art,#status{display:none!important}';
   d.head.append(css);
   d.body.onclick = null; // ranija verzija je na svaki klik vraćala kameru na početak
   d.documentElement.classList.add('immersive'); d.body.classList.add('entered', 'clean');

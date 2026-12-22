@@ -1,9 +1,7 @@
-/* Dizajn 1, Prizori. Slika drži cijeli ekran, timeline stoji lijevo, a tekst ide preko tamnog dijela slike. */
+/* Hronologija ispod prizora. Slika drži cijeli ekran, timeline stoji lijevo, a tekst ide preko tamnog dijela slike. */
 #vrijeme{position:relative;height:calc(var(--total)*100vh);height:calc(var(--total)*100lvh)}
-.film #vrijeme{visibility:hidden}
 .stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;background:var(--deep)}
-.picture{position:absolute;inset:0;overflow:hidden}.picture img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform}
-.missing{position:absolute;margin:0;left:58%;right:8%;top:24%;bottom:24%;display:grid;place-items:center;border:1px dashed var(--line);color:#a9bdb6}
+.picture{position:absolute;inset:0;overflow:hidden}.picture img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform;opacity:0;transition:opacity .6s}.picture.here img{opacity:1}
 .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,36,38,.94),rgba(13,36,38,.8) 24%,rgba(13,36,38,.42) 37%,transparent 50%)}
 .dusk{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),transparent 14vh,rgba(8,24,27,.86) 68vh)}
 
@@ -28,24 +26,23 @@
 .rail button::before{content:"";position:absolute;left:2px;width:10px;height:10px;border-radius:50%;background:var(--deep);box-shadow:inset 0 0 0 2px var(--line);transition:.25s}
 .rail b{font-weight:400}.rail .tiny{display:none}.rail button:hover{color:var(--ink)}
 .rail [aria-current] button{color:var(--gold);font-size:21px;font-family:Georgia,serif}.rail [aria-current] button::before{opacity:0}
-.lily{position:absolute;z-index:1;left:7px;top:calc(var(--at,0)*100%);width:38px;height:44px;transform:translate(-50%,-50%);background:url(slike/ljiljan.webp) center/contain no-repeat;filter:drop-shadow(0 0 3px var(--deep)) drop-shadow(0 0 2px var(--deep));pointer-events:none;transition:top .5s cubic-bezier(.3,.7,.3,1)}.pulled .lily{transition-duration:.15s}
+.lily{position:absolute;z-index:1;left:7px;top:calc(var(--at,0)*100%);width:38px;height:44px;transform:translate(-50%,-50%);background:url(hronologija/ljiljan.webp) center/contain no-repeat;filter:drop-shadow(0 0 3px var(--deep)) drop-shadow(0 0 2px var(--deep));pointer-events:none;transition:top .5s cubic-bezier(.3,.7,.3,1)}.pulled .lily{transition-duration:.15s}
 .rail em{position:absolute;left:100%;margin-left:8px;padding:6px 10px;border-radius:4px;background:var(--ink);color:var(--deep);font:15px system-ui,sans-serif;opacity:0;visibility:hidden;pointer-events:none}
 @media(hover:hover){.rail button:hover em{opacity:1;visibility:visible}}.rail button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:3px}.rail button:focus-visible em{opacity:1;visibility:visible}
 
-/* Uspravan ili uzak prozor: slika gore, tekst ispod nje. Isti uslov je u prizori.js. */
+/* Uspravan ili uzak prozor: slika gore, tekst ispod nje. Isti uslov je u hronologija.js. */
 @media(max-width:700px),(max-aspect-ratio:6/5){
-.missing{left:190px;right:5%;top:90px;bottom:56%}
 .shade{background:linear-gradient(90deg,rgba(13,36,38,.8),transparent 34%),linear-gradient(transparent 34%,rgba(13,36,38,.9) 56%,var(--deep) 68%)}
 .dusk{background:radial-gradient(circle at var(--x) var(--y),transparent 12vh,rgba(8,24,27,.86) 46vh)}
 .card,.who{right:5%;width:auto;max-width:600px;top:auto;bottom:calc(100lvh - 100svh + 28px)}.foot{position:static}
 .card h2 span{font-size:62px;margin-bottom:2px}.card .foot p{margin-top:4px}}
 @media(max-width:700px){
-.missing{left:88px;right:18px;top:80px}.card,.who{left:80px;right:16px;bottom:calc(100lvh - 100svh + 18px)}
+.card,.who{left:80px;right:16px;bottom:calc(100lvh - 100svh + 18px)}
 .card h2{font-size:23px;margin-bottom:8px}.card h2 span{font-size:46px}.card p,.who p{font-size:16px;line-height:1.42;margin-bottom:7px}.card .foot p{font-size:14px}.card .primary{width:auto}.who h3{font-size:25px}
 .rail{left:10px;top:78px;bottom:calc(100lvh - 100svh + 26px);width:64px}.rail button{font-size:12.5px;padding-left:20px;min-height:26px}.rail b{display:none}.rail .tiny{display:inline}.rail [aria-current] button{font-size:14px}
 .rail::before,.gone{left:4px}.rail button::before{left:1px;width:8px;height:8px}.lily{left:5px;width:28px;height:33px}}
 @media(max-height:560px) and (min-width:701px){.rail{top:72px;bottom:16px}.rail button{min-height:18px;font-size:12px}.rail [aria-current] button{font-size:15px}
 .card,.who{padding-top:54px;width:42vw}.foot{position:static}.foot p:not(:last-child){display:none}.card .foot p{font-size:13px;margin:0}.card h2{font-size:19px;margin-bottom:6px}.card h2 span{display:inline;font-size:30px;margin-right:6px}.card p,.who p{font-size:14px;line-height:1.35;margin-bottom:5px}.card .primary{padding:8px 16px;font-size:15px}
 .shade{background:linear-gradient(90deg,rgba(13,36,38,.94) 40%,rgba(13,36,38,.6) 60%,transparent 74%)}}
-@media(prefers-reduced-motion:reduce){.beat,.glow,.name,.lily,.rail button::before{transition:none}}
+@media(prefers-reduced-motion:reduce){.beat,.glow,.picture img,.name,.lily,.rail button::before{transition:none}}
 .rail [aria-current] em{display:none}

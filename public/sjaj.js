@@ -1,7 +1,7 @@
 /** Sjaj oko ljudi i predmeta koji imaju opis: topao rub i malo više svjetla na samom liku, nacrtano jednom po slici. */
 const GOLD = '#ffcf7a';
 
-/** Obris iz oblici.js kao glatka kriva. Što dodiruje rub slike produži se preko njega, da rub slike ne svijetli. */
+/** Obris iz hronologija-obrisi.js kao glatka kriva. Što dodiruje rub slike produži se preko njega, da rub slike ne svijetli. */
 export function outline(polys, w, h) {
   const path = new Path2D(); let x0 = w, y0 = h, x1 = 0, y1 = 0;
   for (const poly of polys) {

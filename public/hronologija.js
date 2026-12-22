@@ -1,5 +1,6 @@
-import { EVENTS } from './dogadjaji.js';
-import { SHAPES } from './oblici.js';
+/** Ključ kroz vrijeme: hronologija ispod prizora. Skrol vodi kroz događaje iz hronologija-tekst.js, a timeline lijevo pokazuje gdje smo. */
+import { EVENTS } from './hronologija-tekst.js';
+import { SHAPES } from './hronologija-obrisi.js';
 import { glow, outline } from './sjaj.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width:700px),(max-aspect-ratio:6/5)'), touch = matchMedia('(hover:none)').matches;
@@ -13,11 +14,10 @@ const start = beats.reduce((s, b) => [...s, s.at(-1) + b.length], [0]), total = 
 const root = document.getElementById('vrijeme');
 root.setAttribute('aria-label', 'Ključ kroz vrijeme');
 root.innerHTML = `<div class="stage">
-  ${EVENTS.map((e, i) => (e.image ? `<div class="picture" data-n="${i}"><img src="${e.image.src}" width="${e.image.width}" height="${e.image.height}" alt="${e.image.alt}" decoding="async" loading="lazy"></div>`
-    : `<p class="missing" data-n="${i}">${e.year === 'Danas' ? 'Ovdje dolazi fotografija' : `Ovdje dolazi slika A${String(i + 1).padStart(2, '0')}`}</p>`)).join('')}
+  ${EVENTS.map((e, i) => (e.image ? `<div class="picture" data-n="${i}"><img data-src="${e.image.src}" width="${e.image.width}" height="${e.image.height}" alt="${e.image.alt}" decoding="async"></div>` : '')).join('')}
   <div class="shade"></div><div class="dusk"></div>
   ${EVENTS.map((e, i) => `<article class="card" data-n="${i}"><h2><span>${e.year}</span> ${e.title}</h2>${beats[i].map((b) => `<p class="beat">${b.text}</p>`).join('')}
-    ${e.enter ? '<button type="button" class="primary" data-enter>Zakorači u 1530.</button>' : ''}
+    ${e.enter ? '<button type="button" class="primary" data-enter></button>' : ''}
     <div class="foot">${e.people ? `<p>${touch ? 'Dodirni' : 'Klikni na'} ono što na slici svijetli i saznaj više.</p>` : ''}
     <p>${e.image ? 'Prizor je zamišljen, a slika izrađena uz AI. ' : ''}<a href="${FACTS}${e.fact ? `#dogadjaj-${e.fact}` : ''}">${e.fact ? 'Šta kažu izvori' : 'Sve činjenice i izvori'}</a></p></div></article>`).join('')}
   ${EVENTS.map((e, i) => (e.people ?? []).map((p, k) => `<button type="button" class="name" data-n="${i}" data-k="${k}">${p.name}</button>`).join('')).join('')}
@@ -27,15 +27,21 @@ root.style.setProperty('--total', total);
 
 const stage = root.querySelector('.stage'), rail = root.querySelector('.rail'), who = root.querySelector('.who'), shade = root.querySelector('.dusk');
 const marks = [...rail.querySelectorAll('li')], cards = [...root.querySelectorAll('.card')], names = [...root.querySelectorAll('.name')];
-const views = EVENTS.map((_, i) => root.querySelector(`.picture[data-n="${i}"],.missing[data-n="${i}"]`));
+const views = EVENTS.map((_, i) => root.querySelector(`.picture[data-n="${i}"]`));
 
 // Ljudi i predmeti s opisom: obris za klik i platno sa sjajem, koje se nacrta kad se slika učita.
 const things = EVENTS.map((e) => (e.people ?? []).map((_, k) => ({ ...outline(SHAPES[e.image.src.match(/A\d\d/)[0]][k], e.image.width, e.image.height), glow: null })));
-EVENTS.forEach((e, i) => {
-  if (!e.people) return;
-  const img = views[i].firstChild, light = () => { for (const t of things[i]) views[i].append(t.glow = glow(img, t)); ask(); };
-  if (img.complete && img.naturalWidth) light(); else img.addEventListener('load', light, { once: true });
-});
+/** Slike se učitavaju kako im se posjetilac približava. Prva čeka da se učita 3D prizor ili da stranica krene: inače bi uzele internet videu i prizoru. */
+let free = false;
+function fetchNear() {
+  if (free) for (const i of [near, near + 1, near - 1]) {
+    const img = views[i]?.firstChild;
+    if (!img || img.src) continue;
+    img.onload = () => { views[i].classList.add('here'); for (const t of things[i]) views[i].append(t.glow = glow(img, t)); ask(); };
+    img.onerror = () => { img.removeAttribute('src'); }; // pokuša ponovo kad se posjetilac vrati na događaj
+    img.src = img.dataset.src;
+  }
+}
 
 let size = { w: 1, h: 1 }, want = 0, shown = 0, open = null, near = -1, frame = 0, last = 0, cam = null, seen = null, mouse = null, hover = null;
 const top = () => scrollY + root.getBoundingClientRect().top;
@@ -59,7 +65,7 @@ function draw(now) {
     const into = k ? smooth((p - start[k] + 0.3) / 0.22) : 1, out = k < n - 1 ? 1 - smooth((p - start[k + 1] + 0.55) / 0.22) : 1;
     const card = cards[k], on = calm ? Number(k === i) : Math.min(into, out), seen = calm ? on : Math.min(k ? smooth((p - start[k] + 0.45) / 0.35) : 1, k < n - 1 ? 1 - smooth((p - start[k + 1] + 0.45) / 0.35) : 1);
     card.style.opacity = open ? 0 : on; card.inert = on < 0.5 || Boolean(open);
-    views[k].style.opacity = seen; views[k].style.visibility = seen ? 'visible' : 'hidden';
+    if (views[k]) { views[k].style.opacity = seen; views[k].style.visibility = seen ? 'visible' : 'hidden'; }
     card.querySelectorAll('.beat').forEach((b, j) => b.classList.toggle('on', j === 0 || p >= start[k] + j - 0.35));
   });
 
@@ -86,7 +92,7 @@ function draw(now) {
 
   const j = Math.max(0, start.findLastIndex((s, k) => k < n && s <= p)), f = j + (j < n - 1 ? clamp((p - start[j]) / beats[j].length) : 0);
   rail.style.setProperty('--p', f / (n - 1));
-  if (i !== near) { near = i; rail.style.setProperty('--at', i / (n - 1)); marks.forEach((m, k) => { if (k === i) m.setAttribute('aria-current', 'step'); else m.removeAttribute('aria-current'); }); }
+  if (i !== near) { near = i; rail.style.setProperty('--at', i / (n - 1)); marks.forEach((m, k) => { if (k === i) m.setAttribute('aria-current', 'step'); else m.removeAttribute('aria-current'); }); fetchNear(); }
   if (moving || shown !== want) ask();
 }
 /** Dio lika koji se vidi pored teksta: gdje mu je sredina i vrh na ekranu. Ništa ako je premalo da se klikne. */
@@ -121,6 +127,8 @@ function point() {
 }
 const ask = () => { if (!frame) { if (performance.now() - last > 100) last = performance.now() - 16; frame = requestAnimationFrame(draw); } };
 function read() {
+  if (!size.h) return; // sakriveno, npr. u alatu za poređenje
+  if (!free && scrollY > 40) { free = true; fetchNear(); }
   want = clamp((scrollY - top()) / size.h, 0, total - 1);
   if (open && Math.abs(want - open.p) > 0.12) show(null);
   ask();
@@ -155,7 +163,11 @@ rail.addEventListener('pointerup', drop); rail.addEventListener('pointercancel',
 marks.forEach((m, i) => { m.firstChild.onclick = (e) => { if (e.detail === 0) go(start[i]); }; }); // tastatura; miš i dodir su iznad
 
 for (const a of document.querySelectorAll('a[href="#vrijeme"]')) a.onclick = (e) => { e.preventDefault(); go(0); };
-root.querySelector('[data-enter]').onclick = () => { const b = document.getElementById('enter'); if (!b.disabled) b.click(); };
+// Dugme uz 1530. radi isto što i ono na početnoj, pa ima i isti natpis: dok se prizor učitava, čeka.
+const enter = document.getElementById('enter'), twin = root.querySelector('[data-enter]');
+const mirror = () => { twin.disabled = enter.disabled; twin.textContent = enter.textContent; if (!enter.disabled) { free = true; fetchNear(); } };
+new MutationObserver(mirror).observe(enter, { attributes: true, childList: true });
+twin.onclick = () => enter.click();
 addEventListener('keydown', (e) => {
   if (document.documentElement.classList.contains('immersive')) return;
   if (e.key === 'Escape' && open) return show(null);
@@ -166,5 +178,6 @@ addEventListener('keydown', (e) => {
   e.preventDefault(); go(next);
 });
 addEventListener('scroll', read, { passive: true }); addEventListener('resize', measure); phone.addEventListener('change', measure);
-measure(); shown = want; ask();
-if (location.hash === '#vrijeme') go(0, 'instant');
+measure(); shown = want; ask(); mirror();
+const land = () => { if (location.hash === '#vrijeme' && !history.state?.prizor) go(0, 'instant'); };
+if (performance.getEntriesByType('navigation')[0]?.type === 'navigate') { land(); if (document.readyState !== 'complete') addEventListener('load', land, { once: true }); } // „Nazad“ i osvježavanje vraćaju mjesto na kojem je posjetilac bio
