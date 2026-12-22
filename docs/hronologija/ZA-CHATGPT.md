@@ -70,11 +70,11 @@ SCENE: About 1389, late afternoon after rain. A powerful Bosnian lord of about f
 ```
 
 ### A05 · 1446. · Varoš pod zidinama
-Reference: `podgradje-jug.jpg`, `grad-s-juga.jpg`
-Poznato: povelja kralja Stjepana Tomaša od 22. augusta spominje Podključ, varoš trgovaca i zanatlija. Odluka o nacionalnom spomeniku lokalitet „Podgrađe“ smješta ispod južnih bedema, pa se tvrđava gleda s juga. Zamišljeno: tačno mjesto na padini, kuće, tezge, zanati i ljudi.
+Reference: `varos-1446.jpg` (kadar i mjesto kuća), `cijeli-grad.jpg` (isto mjesto odozgo)
+Poznato: povelja kralja Stjepana Tomaša od 22. augusta spominje Podključ, varoš trgovaca i zanatlija. Mjesto slijedi drvorez iz 1530. i naš model: kuće su na padini ispred tvrđave, a put do kapije ide pored njih. Odluka o nacionalnom spomeniku lokalitet „Podgrađe“ smješta ispod južnih bedema, pa mjesto nije sigurno. Zamišljeno: kuće, tezge, zanati i ljudi.
 
 ```
-SCENE: August 1446, a busy market morning in the small town on the slope south of the castle, below its southern side. The castle and the hill are seen from the south, exactly as in the references: the tall eight-sided tower stands at the LEFT end of the castle, two big rocks rise between the walls, the small round turret stands on top of the right rock, the round tower stands at the RIGHT end above the sheer cliff, and the bare hill rises further left. Do not mirror this view. No gate and no path to the castle are visible on this side. Houses with stone ground floors, timber upper floors and steep shingle roofs stand along an earthen lane at the foot of the slope. In the foreground right of centre a merchant weighs goods on a small hand balance for a woman with a basket; next to them a blacksmith works at an open forge and a potter sets out plain jugs. A loaded packhorse comes up the lane. The goods are wheat, onions, apples, plums, cloth and wool. Do not show a fortified yard with dark red roofs on the ridge, or a lone tower on the higher hill.
+SCENE: August 1446, a busy market morning in the small town on the steep hillside below the castle. Keep the viewpoint of `varos-1446.jpg` and keep the castle, the cliff, the zigzag path, the slope and the houses where they are in it. The town is HIGH ON THE SLOPE, not in a valley and not on flat ground: the hillside rises to the right, the houses stand one above another on small levelled terraces, and to the left of the path the ground falls away steeply to the wooded river gorge. Houses have stone ground floors, timber upper floors and steep shingle roofs. On the widened earthen lane in the foreground, right of centre, a merchant weighs goods on a small hand balance for a woman with a basket; next to them a blacksmith works at an open forge and a potter sets out plain jugs. A loaded packhorse comes up the lane. The goods are wheat, onions, apples, plums, cloth and wool. Do not show a fortified yard with dark red roofs on the ridge, or a lone tower on the higher hill.
 ```
 
 ### A06 · 1463. · Posljednji kralj (GOTOVO, uzorak stila)
@@ -193,7 +193,7 @@ SCENE: Edit the approved image B05 and change only what stands on the land. The 
 SCENE: Edit the approved image B05 and change only what stands on the land. September 1878, morning haze: the castle has stood empty for forty years. Roofs have holes, wall tops are crumbling and bushes grow on the walls. Thin gun smoke drifts on the slope and small lines of soldiers in dark blue move through the valley. Remove the embassy camp and the small church.
 ```
 
-Nesigurno u nizu B: na kojoj je strani bilo podgrađe (drvorez ga crta s prednje strane, prema crtaču, a odluka o nacionalnom spomeniku lokalitet smješta ispod južnih bedema; prije slike B03 to treba riješiti), kad je građena Ljubica (13. ili 15. stoljeće), kad je građen Tabor i kako je grad izgledao prije i poslije 1530. Zato oblik grada na svim slikama slijedi istu rekonstrukciju. „Danas“ je i ovdje prava fotografija, po mogućnosti s iste strane.
+Nesigurno u nizu B: na kojoj je strani bilo podgrađe (slike slijede drvorez i naš model, a odluka o nacionalnom spomeniku lokalitet smješta ispod južnih bedema), kad je građena Ljubica (13. ili 15. stoljeće), kad je građen Tabor i kako je grad izgledao prije i poslije 1530. Zato oblik grada na svim slikama slijedi istu rekonstrukciju. „Danas“ je i ovdje prava fotografija, po mogućnosti s iste strane.
 
 ---
 
