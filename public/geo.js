@@ -68,3 +68,43 @@ export function distanceToLine([x, y], line) {
   }
   return best;
 }
+
+/**
+ * Ravno tlo crta većim poljima (do 4 × 4), a lomljenu stijenu punom mrežom. Polje se širi samo ako mu
+ * visina, nagib i svjetlo odstupaju neprimjetno. Rub polja prolazi kroz sve tačke koje koriste susjedi, pa nema pukotina.
+ */
+export function thin(g, cols, rows, tolerance, { bend = 0.05, hole = () => false } = {}) {
+  const w = cols - 1, h = rows - 1, { position, normal, lit } = g.attributes, corner = new Uint8Array(cols * rows), leaves = [], index = [];
+  const checks = [[position.array, 3, tolerance], [normal.array, 3, bend], [lit.array, 4, 14]];
+  const flat = (c, r, s) => {
+    // Uz ivicu mreže i uz rupu ostaje puna gustoća: tu se nastavlja druga mreža.
+    for (let y = r - 1; y <= r + s; y++) for (let x = c - 1; x <= c + s; x++) if (x < 0 || y < 0 || x >= w || y >= h || hole(x, y)) return false;
+    const q = [r * cols + c, r * cols + c + s, (r + s) * cols + c, (r + s) * cols + c + s];
+    for (const [a, n, limit] of checks) for (let y = 0; y <= s; y++) for (let x = 0; x <= s; x++) for (let k = 0; k < n; k++) {
+      const u = x / s, v = y / s;
+      const even = (a[q[0] * n + k] * (1 - u) + a[q[1] * n + k] * u) * (1 - v) + (a[q[2] * n + k] * (1 - u) + a[q[3] * n + k] * u) * v;
+      if (Math.abs(a[((r + y) * cols + c + x) * n + k] - even) > limit) return false;
+    }
+    return true;
+  };
+  const split = (c, r, s) => {
+    if (c >= w || r >= h) return;
+    if (s > 1 && !flat(c, r, s)) { const t = s / 2; split(c, r, t); split(c + t, r, t); split(c, r + t, t); split(c + t, r + t, t); return; }
+    if (s === 1 && hole(c, r)) return;
+    leaves.push([c, r, s]);
+    for (const [x, y] of [[c, r], [c + s, r], [c, r + s], [c + s, r + s]]) corner[y * cols + x] = 1;
+  };
+  for (let r = 0; r < h; r += 4) for (let c = 0; c < w; c += 4) split(c, r, 4);
+  for (const [c, r, s] of leaves) {
+    const a = r * cols + c, b = a + s * cols;
+    if (s === 1) { index.push(a, b, a + 1, b, b + 1, a + 1); continue; }
+    const ring = [], add = (i) => corner[i] && ring.push(i), mid = a + (s / 2) * cols + s / 2;
+    for (let k = 0; k < s; k++) add(a + k * cols);
+    for (let k = 0; k < s; k++) add(b + k);
+    for (let k = 0; k < s; k++) add(b + s - k * cols);
+    for (let k = 0; k < s; k++) add(a + s - k);
+    ring.forEach((i, k) => index.push(mid, i, ring[(k + 1) % ring.length]));
+  }
+  g.setIndex(index);
+  return g;
+}
