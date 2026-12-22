@@ -6,7 +6,7 @@ Interaktivni 3D prizor Ključa na Sani iz augusta 1530. prema drvorezu iz putopi
 
 - GitHub repozitorij: https://github.com/Elvis112358/StariGradKljuc
 - Zaseban Railway prototip: https://kljuc-1530-production.up.railway.app/
-- Railway servis je povezan s granom `main`. Prvi deployment iz GitHuba uspješno završen 22.12.2026.
+- Railway servis je povezan s granom `main`. Railway aplikaciji je 22.12.2026. dat pristup ovom repozitoriju na GitHubu; bez toga se objava ne pokreće sama.
 
 ## Pokretanje
 
@@ -28,7 +28,7 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 
 ## Railway
 
-Railway prati GitHub granu `main` i pokreće `npm start` (Node, port `PORT` iz Railway okruženja). Healthcheck je `/`. Izmjene na grani pokreću novi deployment. Postojeća domena ostaje ista.
+Railway prati GitHub granu `main` i pokreće `npm start` (Node, port `PORT` iz Railway okruženja). Healthcheck je `/`. Izmjene na grani trebaju same pokrenuti novi deployment; provjera je opisana u `CLAUDE.md`. Postojeća domena ostaje ista.
 
 ## Za nastavak u Claudeu
 
