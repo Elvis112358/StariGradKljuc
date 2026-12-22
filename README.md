@@ -1,8 +1,8 @@
 # Stari Grad Ključ — Ključ 1530
 
-Interaktivna edukativna 3D web-skica Ključa na Sani inspirisana crtežom iz putopisa Benedikta Kuripešića (1530).
+Interaktivni 3D prizor Ključa na Sani iz augusta 1530. prema drvorezu iz putopisa Benedikta Kuripešića, i cijela knjiga iz 1531. s bosanskim prijevodom.
 
-**Status:** rani prototip. Reljef i tok Sane su stvarni i georeferencirani; visine kula i zidova, krovovi i kuće su spekulativni.
+**Status:** prototip. Dolina, tok Sane i tlocrti ostataka su georeferencirani. Greben je u prikazu 1530. dorađen prema fotografijama, a visine, krovovi, kuće i logor su pretpostavka: `docs/REKONSTRUKCIJA-1530.md`. Prijevod knjige je radni.
 
 - GitHub repozitorij: https://github.com/Elvis112358/StariGradKljuc
 - Zaseban Railway prototip: https://kljuc-1530-production.up.railway.app/
@@ -14,8 +14,16 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 
 ## Struktura
 
-- `public/` — sve što server objavljuje: `index.html`, `app.js` (scena i kontrole), `layers.js` (teren i slojevi), `geo.js` (koordinate i visine), `data/` (generisani podaci)
+- `public/` — sve što server objavljuje:
+  - `index.html`, `app.js` — prizor, pogledi i kontrole; `scene1530.js` — teren, šuma, voda, nebo i svjetlo 1530.
+  - `layers.js`, `geo.js` — prikaz „Danas“, SVG zamjena (`?svg`), koordinate i visine
+  - `knjiga.html`, `knjiga.js`, `knjiga-tekst.js` — knjiga iz 1531. i prijevod; `knjiga/` — skenovi
+  - `data/`, `tex/` — generisani podaci i teksture, ne uređuju se ručno
+- `tools/build_1530.sh` — teren, teksture i Blender model za 1530; raspored je u `tools/layout_1530.json`
+- `tools/build_knjiga.py` — slike za knjigu iz skeniranih strana
 - `tools/build_geodata.py` — ponovo gradi `public/data/` iz otvorenih izvora
+- `docs/REKONSTRUKCIJA-1530.md` — porijeklo i pouzdanost svakog dijela rekonstrukcije
+- `docs/RESEARCH.md` — istraživanje i nalazi iz knjige
 - `docs/GEODATA.md` — izvori, licence, koordinatni sistem i ograničenja
 
 ## Railway
