@@ -3,8 +3,9 @@
   blender --background --factory-startup --python tools/build_1530_model.py -- izlaz.glb [izlaz.blend]
 
 Koordinate: X = istok, Y = sjever, Z = visina iznad h0, u metrima (docs/GEODATA.md).
-Tlocrti kula i bedema su iz OSM-a; oblik krovova i raspored iz drvoreza 1531; drvena
-galerija po današnjoj obnovljenoj kuli. Sve visine su pretpostavka.
+Oblik kula slijedi drvorez iz 1531. Mjesto i tlocrt su s karte, a višeugaona kula na
+stijeni, šiljato čelo kapije i palata s trijemom iz opisa Zavoda USK. Današnje obnovljene
+kule nisu uzor za izgled 1530. Sve visine zgrada su pretpostavka.
 """
 import json
 import math
@@ -23,7 +24,7 @@ P = json.loads((ROOT / "public/data/terrain1530.json").read_text("utf8"))
 H = np.fromfile(ROOT / "public/data/terrain1530.bin", "<i2").reshape(P["size"], -1) * P["scale"]
 rnd = random.Random(1530)
 # Koliko metara pokriva jedna pločica teksture
-METRES = {"kamen": 3.0, "sindra": 2.0, "daske": 2.0, "malter": 3.0}
+METRES = {"kamen": 4.0, "bedem": 4.0, "sindra": 2.0, "daske": 2.0, "malter": 3.0}
 
 
 def ground(e, n):
@@ -160,10 +161,11 @@ class Part:
     def cap(self, mat, pts, z):
         self.face(mat, [(*p, z) for p in pts])
 
-    def roof(self, pts, z, height, over=0.7, flare=0.0, tip=0.12, course=0.36, ridge=0.0, mat="sindra"):
+    def roof(self, pts, z, height, over=0.7, flare=0.0, tip=0.12, course=0.36, ridge=0.0, mat="sindra", split=False):
         """Krov u redovima šindre. flare > 0 daje konkavni (šiljati) profil kao na drvorezu.
 
         ridge: dužina sljemena duž duže ose za pravougaonu osnovu (četverovodni krov).
+        split: svaka šindra je zaseban komad, za kule koje se gledaju izbliza.
         """
         c = Vector((sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
         rel = [Vector(p[:2]) - c for p in pts]
@@ -188,6 +190,11 @@ class Part:
                 if nrm.length < 1e-7:
                     nrm = (b - a).cross(p - a)
                 nrm.normalize()
+                if split:
+                    self.shakes(a, b, p, q, nrm)
+                    under = nrm * .16  # dovoljno duboko da ne probije kroz šindru
+                    self.face("sjena", [a - under, b - under, p - under, q - under])
+                    continue
                 lift = nrm * 0.07
                 w, w2 = (b - a).length, (p - q).length
                 o = rnd.random() * 7
@@ -195,9 +202,48 @@ class Part:
                 # Red šindre se pri dnu odiže; vrh ulazi pod sljedeći red.
                 self.face(mat, [a + lift, b + lift, p, q], [(o, 0.02), (o + w / 2, 0.02), (o + (w + w2) / 4, .02 + h), (o + (w - w2) / 4, .02 + h)])
                 self.face("sjena", [a, b, b + lift, a + lift])
+        if split:  # daske preko grebena krova i rogovi pod strehom
+            for j in range(len(pts)):
+                line = [level(i / 8)[j] for i in range(9)]
+                for a, b in zip(line, line[1:]):
+                    self.beam(a + Vector((0, 0, .06)), b + Vector((0, 0, .06)), .2, .09, "simla")
+                a, b, lo, hi = rel[j], rel[(j + 1) % len(pts)], level(0)[j], level(0)[(j + 1) % len(pts)]
+                m = max(2, round((hi - lo).length / .75))
+                for k in range(1, m):
+                    q, e = a + (b - a) * (k / m), lo + (hi - lo) * (k / m)
+                    self.beam((c.x + q.x, c.y + q.y, z - .02), (e.x, e.y, z - .02), .12, .16)
         base = level(0)
-        self.face("daske", [base[i] for i in reversed(range(len(base)))])
+        self.face("sjena" if split else "daske", [base[i] for i in reversed(range(len(base)))])
         return Vector((c.x, c.y, z + height))
+
+    def shakes(self, a, b, p, q, nrm):
+        """Jedan red cijepane šindre: nejednaka širina, dužina i podignutost."""
+        w = (b - a).length
+        up, cuts, x = (q - a + p - b) / 2, [0.0], 0.0
+        while x < w - .3:
+            x += rnd.uniform(.17, .31)
+            cuts.append(min(x, w) if x < w - .14 else w)
+        if cuts[-1] < w:
+            cuts.append(w)
+        for s0, s1 in zip(cuts, cuts[1:]):
+            t0, t1, gap = s0 / max(w, 1e-6), s1 / max(w, 1e-6), min(.012, (s1 - s0) * .1) / max(w, 1e-6)
+            t0, t1 = t0 + gap, t1 - gap
+            slip, lift = up * rnd.uniform(-.16, .05), nrm * rnd.uniform(.045, .085)
+            l, r = a + (b - a) * t0 + slip, a + (b - a) * t1 + slip
+            tl, tr = q + (p - q) * t0 + up * .35, q + (p - q) * t1 + up * .35
+            k, v, h = rnd.randrange(8), rnd.random() * 5, (tl - l).length / 2
+            self.face("simla", [l + lift, r + lift * rnd.uniform(.8, 1.1), tr + nrm * .012, tl + nrm * .012], [((k + .1) / 8, v), ((k + .9) / 8, v), ((k + .9) / 8, v + h), ((k + .1) / 8, v + h)])
+            self.face("simla", [l - nrm * .01, r - nrm * .01, r + lift, l + lift], [((k + .1) / 8, v), ((k + .9) / 8, v), ((k + .9) / 8, v + .02), ((k + .1) / 8, v + .02)])
+
+    def talus(self, mat, pts, z0, z1, out):
+        """Zakošeno podnožje kule."""
+        c = Vector((sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
+        low = [Vector(p[:2]) + (Vector(p[:2]) - c).normalized() * out for p in pts]
+        for i in range(len(pts)):
+            j = (i + 1) % len(pts)
+            for k in range(3):
+                f = lambda a, b, t: (*(a + (Vector(b[:2]) - a) * t), z0 + (z1 - z0) * t)
+                self.face(mat, [f(low[i], pts[i], k / 3), f(low[j], pts[j], k / 3), f(low[j], pts[j], (k + 1) / 3), f(low[i], pts[i], (k + 1) / 3)])
 
     def gable(self, c, size, rot, z, height, over=0.6, wallmat="daske", course=0.36):
         """Dvovodni krov sa sljemenom duž x."""
@@ -256,63 +302,18 @@ class Part:
             v = (Vector(pts[i - 1][:2]) - p).normalized()
             z, k = z0, i
             while z < z1 - .3:
-                h = min(rnd.uniform(.38, .55), z1 - z)
-                la, lb = (.85, .5) if k % 2 else (.5, .85)
-                la, lb = la * rnd.uniform(.85, 1.1), lb * rnd.uniform(.85, 1.1)
-                o = -(u + v).normalized() * .05
-                base = [p + o, p + u * la + (-v) * .04, p + u * la + v * .05, p + v * .05 + u * .05, p + v * lb + u * .05, p + v * lb + (-u) * .04]
-                g = .025
+                h = min(rnd.uniform(.24, .4), z1 - z)
+                la, lb = (.62, .32) if k % 2 else (.32, .62)
+                la, lb = la * rnd.uniform(.7, 1.15), lb * rnd.uniform(.7, 1.15)
+                o = -(u + v).normalized() * .026
+                base = [p + o, p + u * la + (-v) * .018, p + u * la + v * .05, p + v * .05 + u * .05, p + v * lb + u * .05, p + v * lb + (-u) * .018]
+                g = .012
                 for a, b in ((0, 1), (5, 0), (1, 2), (4, 5)):
                     self.face("tesan", [(*base[a], z + g), (*base[b], z + g), (*base[b], z + h - g), (*base[a], z + h - g)])
                 for zz, order in ((z + h - g, (0, 1, 2, 3)), (z + h - g, (0, 3, 4, 5)), (z + g, (3, 2, 1, 0)), (z + g, (5, 4, 3, 0))):
                     self.face("tesan", [(*base[a], zz) for a in order])
                 z += h
                 k += 1
-
-    def gallery(self, pts, z, out=1.15, height=2.7, closed=False):
-        """Drvena galerija na konzolama oko vrha kule. Vraća vanjski obod i visinu krova."""
-        c = Vector((sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
-        n = len(pts)
-        edges = [(Vector(pts[(i + 1) % n][:2]) - Vector(pts[i][:2])).normalized() for i in range(n)]
-        normals = [Vector((d.y, -d.x)) for d in edges]
-        ring = []
-        for i in range(n):
-            a, b = normals[i - 1], normals[i]
-            ring.append(Vector(pts[i][:2]) + (a + b) * out / (1 + a.dot(b)))
-        for i in range(n):
-            p, q, d, nr = Vector(pts[i][:2]), Vector(pts[(i + 1) % n][:2]), edges[i], normals[i]
-            count = max(2, round((q - p).length / .95))
-            for k in range(count + 1):
-                s = p + (q - p) * (k / count)
-                self.beam((*(s - nr * .3), z - .13), (*(s + nr * (out + .18)), z - .13), .2, .24)
-                self.beam((*(s - nr * .02), z - 1.25), (*(s + nr * out * .92), z - .24), .16)
-            a, b = ring[i], ring[(i + 1) % n]
-            self.face("daske", [(*p, z), (*a, z), (*b, z), (*q, z)][::-1])
-            self.face("daske", [(*p, z - .02), (*a, z - .02), (*b, z - .02), (*q, z - .02)])
-            self.beam((*a, z + .06), (*b, z + .06), .22)
-            self.beam((*a, z + 1.12), (*b, z + 1.12), .16)
-            self.beam((*a, z + height), (*b, z + height), .22)
-            # Daščana ograda, pojedinačne daske nejednake visine
-            w = (b - a).length
-            m = int(w / .27)
-            for k in range(m):
-                s = a + (b - a) * ((k + .5) / m) + nr * .05
-                self.box("daske", (*s, z - .28 + rnd.uniform(-.05, .05)), (w / m - .025, .05, 1.42), math.atan2(d.y, d.x))
-            posts = max(2, round(w / 2.1))
-            for k in range(posts):
-                s = a + (b - a) * (k / posts)
-                self.beam((*s, z - .1), (*s, z + height + .1), .2)
-                if 0 < k:
-                    for sg in (-1, 1):
-                        self.beam((*(s + d * sg * .06), z + height - .75), (*(s + d * sg * .7), z + height - .05), .11)
-            if closed:
-                for k in range(m):
-                    if (k // 4) % 3 != 1:
-                        s = a + (b - a) * ((k + .5) / m)
-                        self.box("daske", (*s, z + 1.1), (w / m - .02, .05, height - 1.05), math.atan2(d.y, d.x))
-            # Unutrašnji zid iza galerije
-            self.wall("daske", p, q, z, z + height, cell=3)
-        return [tuple(v) for v in ring], z + height + .08
 
 
 def rect(c, size, rot):
@@ -330,139 +331,218 @@ def low(pts):
 
 
 # ---------------------------------------------------------------- tvrđava
+def outline(name):
+    """Tlocrt kule s karte, u pozitivnom smjeru."""
+    pts = [tuple(p) for p in next(t for t in OSM["towers"] if t["name"] == name)["en"]][:-1]
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))
+    return pts if area > 0 else pts[::-1]
+
+
+def shrink(pts, k):
+    c = [sum(p[i] for p in pts) / len(pts) for i in (0, 1)]
+    return [(c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k) for p in pts]
+
+
+def side(pts, i):
+    return math.dist(pts[i], pts[(i + 1) % len(pts)])
+
+
+def eave_windows(pts, z, gap, size, kind="win"):
+    """Red malih prozora pod krovom na svakoj strani, kao na drvorezu."""
+    out = {}
+    for i in range(len(pts)):
+        w = side(pts, i)
+        n = int((w - .7) / gap)
+        out[i] = [(w / 2 + (k - (n - 1) / 2) * gap, z, *size, kind) for k in range(n)]
+    return out
+
+
 def main_keep(part):
-    """Glavna kula u sredini drvoreza (OSM Kula 4): visoka, četvrtasta, strm krov."""
-    base = -16.0
-    pts = rect((131.4, -59.2), (9.4, 8.6), math.radians(-12))
-    z0, top = low(pts) - 5, base + 21
-    N = {2: [(3.0, base + 5, .22, 1.3, "slit"), (6.4, base + 9, .22, 1.3, "slit"), (4.7, base + 13.2, 1.0, 1.9, "win")],
-         1: [(4.3, base + 7, .22, 1.3, "slit"), (4.3, base + 13.2, 1.0, 1.9, "win")],
-         0: [(4.7, base + 4.2, 1.2, 2.3, "door"), (4.7, base + 13.2, 1.0, 1.9, "win")],
-         3: [(4.3, base + 10, .22, 1.3, "slit"), (4.3, base + 15, .8, 1.4, "win")]}
-    part.ring("kamen", pts, z0, top, N, trim="tesan")
-    part.quoins(pts, base - 3, top - .1)
-    # Kameni vijenac i red malih prozora pod krovom, kao na drvorezu
-    c = Vector((131.4, -59.2))
-    wide = [tuple(c + (Vector(p) - c) * 1.05) for p in pts]
-    part.ring("tesan", wide, top - .02, top + .32, cell=9)
-    part.cap("tesan", wide, top + .32)
+    """Najviša kula drvoreza: strm krov i red prozorčića pod strehom.
+
+    Stoji na stijeni usred grebena (OSM Kula 3); opis Zavoda USK tu navodi masivnu višeugaonu kulu.
+    """
+    pts = outline("Kula 3")
+    base = P["levels"].get("keep", 8.0)
+    top = base + 14.6
+    n = len(pts)
+    longest = sorted(range(n), key=lambda i: -side(pts, i))
+    slits = {i: [(side(pts, i) / 2, base + 4.2 + 2.6 * (k % 3), .2, 1.25, "slit")] for k, i in enumerate(longest)}
+    for i in longest[:4]:  # po jedan prozor na sredini zida
+        slits[i].append((side(pts, i) / 2, base + 11.2, .85, 1.5, "win"))
+    part.talus("kamen", pts, low(pts) - 5, base + 2.4, 1.0)
+    part.ring("kamen", pts, base + 2.4, top, slits, trim="tesan", cell=1.1)
+    part.quoins(pts, base + 2.4, top - .05)
+    wide = shrink(pts, 1.045)
+    part.ring("tesan", wide, top - .02, top + .26, cell=9)
+    part.cap("tesan", wide, top + .26)
     part.face("tesan", [(*p, top - .02) for p in reversed(wide)])
-    opn = {i: [(1.4 + k * 1.55, top + 1.1, .7, 1.1, "win") for k in range(5)] for i in range(4)}
-    part.ring("kamen", pts, top + .3, top + 3.1, opn, trim="tesan")
-    tip = part.roof(pts, top + 3.1, 12.5, over=.9, flare=.12, ridge=1.6)
-    part.finial(tip, 2.0)
-    part.flag((tip.x + .7, tip.y, tip.z - .3), 4.2, mat="crvena")
+    part.ring("kamen", pts, top + .24, top + 2.7, eave_windows(pts, top + .95, 1.05, (.5, .95)), trim="tesan", cell=1.1)
+    tip = part.roof(pts, top + 2.7, 10.4, over=.85, flare=.16, ridge=1.0, split=True)
+    part.finial(tip, 2.2)
 
 
 def west_tower(part):
-    """Današnja obnovljena velika kula (OSM Kula 1); krov i krst po drvorezu."""
-    pts = [(-1.6, 6.2), (9.6, 9.5), (6.4, 20.2), (-4.8, 16.9)]
-    base = -1.0
-    z0, top = low(pts) - 4, base + 12.5
-    part.ring("kamen", pts, z0, top, {
-        0: [(3.4, base + .2, 1.5, 2.7, "door"), (8.2, base + 5, .2, 1.2, "slit"), (3.4, base + 9.3, .7, .9, "win")],
-        1: [(3.2, base + 2.4, .2, 1.2, "slit"), (7.8, base + 4.6, .2, 1.2, "slit"), (5.6, base + 8.8, .8, 1.1, "win")],
-        2: [(3.0, base + 3, .2, 1.2, "slit"), (5.9, base + 6.3, 1.5, 2.6, "win"), (9.2, base + 5, .2, 1.2, "slit")],
-        3: [(4.0, base + 5, .2, 1.2, "slit"), (7.4, base + 8.8, .7, .9, "win")]}, trim="tesan")
-    part.quoins(pts, base - 1.5, top - .1)
-    ring, z = part.gallery(pts, top, 1.2, 2.6)
-    tip = part.roof(ring, z, 11, over=.95, flare=.55)
+    """Kula s krstom, desno na drvorezu: ravni kameni zidovi, ugnut krov.
+
+    Mjesto i tlocrt daje današnja kula (OSM Kula 1). Karta crta njen krov, zid je oko 0,68 toga.
+    Današnja galerija nije prikazana: nema je na drvorezu, a kula je obnovljena po kasnijem stanju.
+    """
+    pts = shrink(outline("Kula 1"), .70)
+    pts = [p for i, p in enumerate(pts) if math.dist(p, pts[i - 1]) > 2.5]
+    base, top = -1.0, 9.6
+    op = eave_windows(pts, top - 1.75, 1.5, (.62, 1.05))
+    for i in range(len(pts)):
+        w = side(pts, i)
+        op[i] += [(w * .3, base + 2.6, .2, 1.2, "slit"), (w * .7, base + 4.4, .2, 1.2, "slit")]
+        mid = ((pts[i][0] + pts[(i + 1) % len(pts)][0]) / 2, (pts[i][1] + pts[(i + 1) % len(pts)][1]) / 2)
+        if mid[1] < 11 and mid[0] < 9:  # vrata prema dvorištu
+            op[i] = [o for o in op[i] if o[4] != "slit"] + [(w * .62, base + .15, 1.35, 2.5, "door"), (w * .25, base + 4.2, .2, 1.2, "slit")]
+        elif mid[0] > 9:  # veliki otvor na strani okrenutoj crtaču
+            op[i] = [o for o in op[i] if o[4] != "slit"] + [(w * .66, base + 4.3, 1.25, 2.3, "win"), (w * .25, base + 4.5, .7, 1.2, "win"), (w * .4, base + 4.5, .7, 1.2, "win")]
+    part.talus("kamen", pts, low(pts) - 4, base + .1, .5)
+    part.ring("kamen", pts, base + .1, top, op, trim="tesan", cell=1.1)
+    part.quoins(pts, base, top - .05)
+    tip = part.roof(pts, top, 8.8, over=1.25, flare=.62, split=True)
     part.finial(tip, 2.6, cross=True)
 
 
 def small_tower(part):
-    """Mala kula u istom dvorištu (OSM Kula 2)."""
-    pts = [(12.4, -16.0), (17.0, -11.0), (12.2, -7.3), (7.7, -12.6)]
-    base = -1.0
-    part.ring("kamen", pts, low(pts) - 5, base + 7.6, {
-        2: [(2.9, base + .2, 1.1, 2.2, "door")], 1: [(3, base + 5, .5, .7, "win")],
-        0: [(3.4, base + 4.6, .5, .7, "win")], 3: [(3, base + 4.6, .5, .7, "win")]}, trim="tesan")
-    part.quoins(pts, base - 1, base + 7.5)
-    part.finial(part.roof(pts, base + 7.6, 6.2, over=.8, flare=.25), 1.3)
-
-
-def middle_tower(part):
-    """Niska kula između (OSM Kula 3); na drvorezu niski konkavni krov i dva vitka stuba."""
-    c = (70.4, -47.6)
-    pts = circle(c, 5.0, 10)
-    base = -11.0
-    part.ring("kamen", pts, low(pts) - 5, base + 8.5, {i: [(1.5, base + 5.4, .5, .8, "win")] for i in range(0, 10, 2)}, trim="tesan")
-    part.finial(part.roof(pts, base + 8.5, 6.5, over=.9, flare=.9), 1.6)
-    for dx in (1.7, 3.1):
-        part.box("kamen", (c[0] - dx, c[1] - .8, base + 9.5), (.75, .75, 6.2 + dx / 3))
-        part.box("tesan", (c[0] - dx, c[1] - .8, base + 15.7 + dx / 3), (.95, .95, .25))
+    """Niska zgrada s ugnutim krovom i dva vitka stuba između visoke i zapadne kule (OSM Kula 2)."""
+    pts = shrink(outline("Kula 2"), .86)
+    base, top = -1.0, 5.2
+    op = eave_windows(pts, top - 1.5, 1.5, (.5, .8))
+    k = min(range(4), key=lambda i: pts[i][0] + pts[(i + 1) % 4][0] - pts[i][1] - pts[(i + 1) % 4][1])
+    op[k].append((side(pts, k) / 2, base + .15, 1.1, 2.1, "door"))
+    part.talus("kamen", pts, low(pts) - 5, base + .1, .4)
+    part.ring("kamen", pts, base + .1, top, op, trim="tesan", cell=1.1)
+    part.quoins(pts, base, top - .05)
+    part.finial(part.roof(pts, top, 5.4, over=.95, flare=.8, split=True), 1.2)
+    c = [sum(p[i] for p in pts) / 4 for i in (0, 1)]
+    for dx, dy in ((-1.5, -.9), (1.3, 1.1)):
+        part.box("kamen", (c[0] + dx, c[1] + dy, top + .5), (.46, .46, 5.6), .7)
+        part.box("tesan", (c[0] + dx, c[1] + dy, top + 6.1), (.62, .62, .16), .7)
 
 
 def east_tower(part):
-    """Kula na ivici litice, lijevo na drvorezu: vrh je širi od tijela, krov konkavan."""
+    """Kula na ivici litice, lijevo na drvorezu: vrh širi od tijela, zvonast krov, visok šiljak."""
     c = (186.5, -75.8)
-    base, r = -23.0, 5.0
+    base, r = -14.5, 4.4
     pts = circle(c, r, 18)
-    top = base + 11.5
-    part.ring("kamen", pts, low(pts) - 7, top, {i: [(.88, base + 4 + (i % 3) * 1.6, .2, 1.2, "slit")] for i in (1, 4, 7, 10, 13, 16)}, trim="tesan")
-    # Kamene konzole i prošireni sprat
-    for i in range(18):
+    top = base + 9.5
+    part.talus("kamen", pts, low(pts) - 7, base + 1.6, .8)
+    part.ring("kamen", pts, base + 1.6, top, {i: [(.76, base + 3.4 + (i % 3) * 1.6, .2, 1.2, "slit")] for i in (1, 4, 7, 10, 13, 16)}, trim="tesan", cell=1.1)
+    for i in range(18):  # kamene konzole
         a = 2 * math.pi * i / 18
         for k in range(3):
-            q = r + .12 + k * .3
-            part.box("tesan", (c[0] + math.cos(a) * q, c[1] + math.sin(a) * q, top - 1.5 + k * .5), (.7, .36, .5), a)
-    wide = circle(c, r + 1.0, 18)
+            q = r + .12 + k * .27
+            part.box("tesan", (c[0] + math.cos(a) * q, c[1] + math.sin(a) * q, top - 1.35 + k * .45), (.6, .32, .45), a)
+    wide = circle(c, r + .85, 18)
     part.face("tesan", [(*p, top) for p in reversed(wide)])
-    part.ring("malter", wide, top, top + 3.4, {i: [(1.05, top + 1.25, .75, 1.05, "win")] for i in range(0, 18, 2)}, trim="greda", depth=.35)
-    for i, p in enumerate(wide):
-        part.beam((*p, top), (*p, top + 3.4), .2)
-        q = wide[(i + 1) % 18]
-        for z in (top + .1, top + 3.3):
-            part.beam((*p, z), (*q, z), .22)
-    part.finial(part.roof(wide, top + 3.4, 11, over=.8, flare=1.15), 3.0)
+    part.ring("kamen", wide, top, top + 3.2, {i: [(.92, top + 1.2, .62, 1.05, "win")] for i in range(0, 18, 2)}, trim="tesan", depth=.45, cell=1.1)
+    part.finial(part.roof(wide, top + 3.2, 9.6, over=.75, flare=1.25, split=True), 4.2)
 
 
 def palas(part):
-    """Palas uz glavnu kulu: dva reda prozora, četverovodni krov."""
-    c, rot, size = (152.5, -66.2), math.radians(-14), (20, 9.6)
-    base = -18.5
+    """Palata u istočnom dijelu: dva reda prozora i nizak krov s drvoreza, trijem po opisu Zavoda USK."""
+    c, rot, size = (147, -66.3), math.radians(-14), (18.5, 9.2)
+    base = P["levels"].get("palas", -12.0)
     pts = rect(c, size, rot)
-    top = base + 9.6
-    rows = [(s, z, .85, 1.5, "win") for z in (base + 2.3, base + 6.0) for s in (2.2, 4.9, 7.6, 12.2, 14.9, 17.6)]
+    top = base + 8.8
+    pairs = [m + d for m in (2.9, 7.1, 11.3, 15.5) for d in (-.55, .55)]
+    rows = [(s, base + 5.6, .7, 1.45, "win") for s in pairs]
     part.ring("kamen", pts, low(pts) - 6, top, {
-        2: rows, 0: [(4, base + .2, 1.4, 2.6, "door")] + [(s, base + 6, .85, 1.5, "win") for s in (4, 8, 12, 16)],
-        1: [(3, base + 6, .8, 1.4, "win"), (6.6, base + 6, .8, 1.4, "win")]}, trim="tesan")
-    part.quoins(pts, base - 2, top)
-    part.roof(pts, top, 6.0, over=.8, flare=.1, ridge=12)
+        2: rows + [(s, base + 1.4, .7, 1.4, "win") for s in pairs if not 6 < s < 8] + [(7.1, base + .1, 1.5, 2.6, "gate")],
+        0: [(s, base + 5.6, .7, 1.45, "win") for s in pairs], 1: [(s, base + 5.6, .7, 1.45, "win") for s in (2.6, 3.7, 6.4)],
+        3: [(4.6, base + 5.6, .7, 1.45, "win")]}, trim="tesan", cell=1.1)
+    part.quoins(pts, base - 1, top)
+    part.roof(pts, top, 4.6, over=.8, flare=.08, ridge=10.5, split=True)
+    t = Matrix.Translation((*c, 0)) @ Matrix.Rotation(rot, 4, "Z")
+    at = lambda x, y, z: t @ Vector((x, y, z))
+    n = 8
+    for i in range(n):  # trijem
+        x = -8.6 + 17.2 * i / (n - 1)
+        q = at(x, 7.7, 0)
+        part.box("tesan", (q.x, q.y, ground(q.x, q.y) - .5), (.5, .5, .75), rot)
+        part.beam((q.x, q.y, ground(q.x, q.y) + .2), at(x, 7.7, base + 3.1), .22)
+        part.beam(at(x, 4.6, base + 4.35), at(x, 8.3, base + 2.95), .14)
+        if i < n - 1:
+            for a, b in ((0, 1), (1, 0)):
+                part.beam(at(x + a * 2.457, 7.7, base + 2.35), at(x + a * 2.457 + (.6 if b else -.6), 7.7, base + 3.0), .11)
+    part.beam(at(-8.9, 7.7, base + 3.1), at(8.9, 7.7, base + 3.1), .24)
+    for i in range(9):
+        y0, y1 = 8.5 - 3.9 * i / 9, 8.5 - 3.9 * (i + 1) / 9
+        z0, z1 = base + 2.98 + 1.55 * i / 9, base + 2.98 + 1.55 * (i + 1) / 9
+        a, b, p, q = at(9.1, y0, z0), at(-9.1, y0, z0), at(-9.1, y1, z1), at(9.1, y1, z1)
+        part.shakes(a, b, p, q, (b - a).cross(q - a).normalized())
+        under = (b - a).cross(q - a).normalized() * .12
+        part.face("sjena", [a - under, b - under, p - under, q - under])
+        part.face("daske", [q, p, b, a])
     ch = Vector(c) + Vector((math.cos(rot), math.sin(rot))) * 5
-    part.box("kamen", (ch.x, ch.y, top + 2), (1.3, 1.1, 6), rot)
-    part.box("tesan", (ch.x, ch.y, top + 8), (1.6, 1.4, .3), rot)
-    return (ch.x, ch.y, top + 8.6)
+    part.box("kamen", (ch.x, ch.y, top + 1.5), (1.2, 1.0, 5), rot)
+    part.box("tesan", (ch.x, ch.y, top + 6.5), (1.45, 1.25, .25), rot)
+    # Manja kula uz palatu (OSM Kula 4); na drvorezu se ne razaznaje posebno
+    pts = outline("Kula 4")
+    part.ring("kamen", pts, low(pts) - 5, base + 8.2, eave_windows(pts, base + 6.3, 1.7, (.55, .95)), trim="tesan", cell=1.1)
+    part.quoins(pts, base - 1, base + 8.1)
+    part.roof(pts, base + 8.2, 3.6, over=.7, flare=.1, ridge=1.5, split=True)
+    # Vrt iza palate
+    for k in range(5):
+        x = 13.2 + k * 1.7
+        p, q = at(x, -3.2, 0), at(x, 2.4, 0)
+        for j in range(9):
+            m = p + (q - p) * (j / 8)
+            part.box("zemlja", (m.x, m.y, ground(m.x, m.y) - .3), (1.0, .75, .48), rot + 1.57)
+    return (ch.x, ch.y, top + 7.0)
 
 
-def bastion(part):
-    """Isturena kapija s kruništem ispod glavne kule (lučni prolaz stoji i danas)."""
-    c, rot = (128, -42), math.radians(-12)
-    pts = rect(c, (17, 11), rot)
-    base = -23.0
-    top = base + 8.6
-    part.ring("kamen", pts, low(pts) - 6, top, {
-        2: [(8.5, base - .1, 3.0, 4.3, "gate"), (3.2, base + 5, .9, 1.4, "win"), (6.2, base + 5.4, .9, 1.4, "win"),
-            (10.8, base + 5.4, .9, 1.4, "win"), (13.8, base + 5, .9, 1.4, "win")],
-        1: [(5.5, base + 4.6, .9, 1.4, "win"), (3, base + 1.6, .2, 1.2, "slit")],
-        3: [(5.5, base + 4.6, .9, 1.4, "win"), (8, base + 1.6, .2, 1.2, "slit")]}, trim="tesan", depth=1.3)
-    part.quoins(pts, base - 2, top)
+def gatehouse(part):
+    """Kapi-kula ispod grebena: krunište, luk i prozori s drvoreza, šiljato čelo po opisu Zavoda USK."""
+    c, rot = (115, -37), math.radians(-12)
+    t = Matrix.Translation((*c, 0)) @ Matrix.Rotation(rot, 4, "Z")
+    pts = [tuple((t @ Vector((*q, 0)))[:2]) for q in ((-6, -4), (6, -4), (6, 2.8), (0, 7), (-6, 2.8))]
+    base = P["levels"]["gate"] + .4
+    top = base + 9
+    part.talus("kamen", pts, low(pts) - 5, base - .1, .5)
+    pair = lambda m, z: [(m - .55, z, .7, 1.25, "win"), (m + .55, z, .7, 1.25, "win")]
+    part.ring("kamen", pts, base - .1, top, {
+        0: [(6, base, 2.4, 2.9, "gate"), (9.4, base + 5.4, .7, 1.0, "win")],
+        1: pair(3.4, base + 5.4) + [(3.4, base + 2, .2, 1.2, "slit")],
+        2: [(3.7, base, 2.5, 3.6, "gate")] + pair(1.9, base + 5.6) + pair(5.4, base + 5.6),
+        3: pair(1.9, base + 5.6) + pair(5.4, base + 5.6) + [(2, base + 2, .2, 1.2, "slit"), (5.2, base + 2, .2, 1.2, "slit")],
+        4: [(3.4, base + 5.4, .7, 1.0, "win")]}, trim="tesan", depth=1.2, cell=1.1)
+    part.quoins(pts, base, top)
     part.cap("tesan", pts, top)
-    crenels(part, pts + pts[:1], top, .75)
-    # Mašikula nad kapijom
-    g = Matrix.Translation((*c, 0)) @ Matrix.Rotation(rot, 4, "Z")
-    for dx in (-1.6, -.55, .55, 1.6):
-        p = g @ Vector((dx, 5.9, 0))
-        part.box("tesan", (p.x, p.y, top - 1.5), (.35, 1.0, .5), rot)
-    p = g @ Vector((0, 5.95, 0))
-    part.box("kamen", (p.x, p.y, top - 1), (4.2, 1.1, 2.4), rot)
-    # Kameni prilaz
-    for i in range(7):
-        q = g @ Vector((0, 6.4 + i * .8, 0))
-        part.box("tesan", (q.x, q.y, base - 1.6 - i * .22), (4.6 + i * .15, .95, 1.6), rot + rnd.uniform(-.02, .02))
+    crenels(part, pts + pts[:1], top, .7, w=1.3, gap=.85)
+    a, b = Vector(pts[2]), Vector(pts[3])
+    d = (b - a).normalized()
+    m, nr = a + d * 3.7, Vector((d.y, -d.x))
+    for i in range(4):  # kameni prag
+        q = m + nr * (.5 + i * .8)
+        part.box("tesan", (*q, base - .75 - i * .11), (3.4 + i * .1, .95, .75), math.atan2(d.y, d.x) + rnd.uniform(-.02, .02))
+    # Stepenište od kapije ka gornjem dvorištu
+    way = [(116.5, -42), (121, -47), (126, -52), (129, -55)]
+    for a, b in zip(way, way[1:]):
+        a, b = Vector(a), Vector(b)
+        k = round((b - a).length / .8)
+        for i in range(k):
+            q = a + (b - a) * (i / k)
+            part.box("tesan", (*q, ground(*q) - .7), (.95, 2.2 + rnd.uniform(-.2, .2), .9), math.atan2((b - a).y, (b - a).x) + rnd.uniform(-.06, .06))
 
 
-def crenels(part, line, z, thick, w=1.15, gap=.8, height=1.25, base=.65):
+def covered_walk(part, a, b):
+    """Natkriven hod po bedemu između istočne kule i palate, kao tamna traka na drvorezu."""
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    z = max(ground(*(a + (b - a) * (i / 6))) for i in range(7)) + 5.2
+    for i in range(8):
+        q = a + (b - a) * (i / 7)
+        for s in (-.7, .7):
+            part.beam((q.x - d.y * s, q.y + d.x * s, z - 1), (q.x - d.y * s, q.y + d.x * s, z + 2.2), .16)
+    part.gable(tuple((a + b) / 2), ((b - a).length + .4, 1.9), math.atan2(d.y, d.x), z + 2.2, 1.3, over=.45)
+
+
+def crenels(part, line, z, thick, w=1.15, gap=.8, height=1.25, base=.65, mat="kamen"):
     """Krunište s kapama duž izlomljene linije; z broj ili funkcija udaljenosti (za padine)."""
     for a, b in zip(line, line[1:]):
         a, b = Vector(a[:2]), Vector(b[:2])
@@ -478,9 +558,9 @@ def crenels(part, line, z, thick, w=1.15, gap=.8, height=1.25, base=.65):
         for k in range(m):
             s = (k + .5) * step
             p = a + d * s + inn
-            part.box("kamen", (*p, zz(p) - .3), (step + .02, thick, base + .3), ang)
-            part.box("kamen", (*p, zz(p) + base), (step - gap, thick, height), ang)
-            part.box("tesan", (*p, zz(p) + base + height), (step - gap + .14, thick + .16, .14), ang)
+            part.box(mat, (*p, zz(p) - .3), (step + .02, thick, base + .3), ang)
+            part.box(mat, (*p, zz(p) + base), (step - gap, thick, height), ang)
+            part.box("tesan", (*p, zz(p) + base + height), (step - gap + .06, thick + .06, .1), ang)
 
 
 def simplify(ring, tolerance):
@@ -501,7 +581,7 @@ def simplify(ring, tolerance):
     return rec(ring[:half + 1])[:-1] + rec(ring[half:])
 
 
-def curtain(part, line, height, thick=1.7, crown=True, piece=5.0, sink=3.5):
+def curtain(part, line, height, thick=1.7, crown=True, piece=5.0, sink=3.5, mat="bedem"):
     """Bedem koji prati teren stepenasto, sa stazom i kruništem."""
     for a, b in zip(line, line[1:]):
         a, b = Vector(a), Vector(b)
@@ -517,14 +597,14 @@ def curtain(part, line, height, thick=1.7, crown=True, piece=5.0, sink=3.5):
             gz = [ground(*(p + (q - p) * t)) for t in (0, .5, 1)]
             top, bot = round((max(gz) * .6 + sum(gz) / 3 * .4 + height) * 2) / 2, min(gz) - sink
             e, e2 = d * (thick * .48 if i == 0 else .05), d * (thick * .48 if i == k - 1 else .05)
-            part.wall("kamen", p + nr - e, q + nr + e2, bot, top, [((q - p).length / 2, top - 2.2, .18, 1.0, "slit")] if (q - p).length > 3 else ())
-            part.wall("kamen", q - nr + e2, p - nr - e, bot, top)
+            part.wall(mat, p + nr - e, q + nr + e2, bot, top, [((q - p).length / 2, top - 2.2, .18, 1.0, "slit")] if (q - p).length > 3 else ())
+            part.wall(mat, q - nr + e2, p - nr - e, bot, top)
             for s, u in ((p - e, -1), (q + e2, 1)):
                 f, g = s - nr * u, s + nr * u
-                part.wall("kamen", f, g, bot, top, cell=4)
+                part.wall(mat, f, g, bot, top, cell=4)
             part.face("tesan", [(*(p - e + nr), top), (*(q + e2 + nr), top), (*(q + e2 - nr), top), (*(p - e - nr), top)])
             if crown:
-                crenels(part, [p + nr, q + nr], top, .55)
+                crenels(part, [p + nr, q + nr], top, .55, mat=mat)
 
 
 def walls(part):
@@ -536,6 +616,9 @@ def walls(part):
     curtain(part, pts, 5.2)
     # Zid koji se od zapadne kule spušta ka podgrađu, desno na drvorezu
     curtain(part, [tuple(p) for p in L["descent"]], 4.2, 1.4)
+    # Zid donje terase od palate do kapije, po ostacima na fotografijama
+    curtain(part, [(156, -60), (146, -52.5), (133, -46.5), (122, -40)], 4.4, 1.5)
+    covered_walk(part, (161, -62.6), (180.5, -67.4))
     # Kapija uz zapadnu kulu (OSM Kapija)
     c, rot = (-14, 12.2), math.radians(16)
     pts = rect(c, (8.6, 4.2), rot)
@@ -547,7 +630,7 @@ def walls(part):
 
 def yard(part):
     """Dvorište: spremišta uz bedem, bunar, sanduci."""
-    for c, size, rot in (((-20, 3.5), (8, 4.5), -.55), ((36, -31), (9, 4.5), -.78), ((100, -61.5), (11, 4.5), -.16), ((171, -73), (8, 5), -.2)):
+    for c, size, rot in (((-20, 3.5), (8, 4.5), -.55), ((36, -31), (9, 4.5), -.78)):
         house(part, c, size, 1, rot, "gable", wood=True)
     well(part, (24, -19))
 
@@ -555,7 +638,7 @@ def yard(part):
 def ljubica(part):
     """Kula Ljubica: na drvorezu niska utvrda bez krova na brdu desno."""
     c = (-108.6, 121.8)
-    base = 60.0
+    base = P["levels"]["ljubica"]
     pts = circle(c, 4.7, 16)
     part.ring("kamen", pts, low(pts) - 6, base + 9.5, {i: [(.9, base + 3 + (i % 2) * 2.6, .2, 1.1, "slit")] for i in range(1, 16, 3)}, trim="tesan")
     inner = circle(c, 3.4, 16)
@@ -929,11 +1012,19 @@ def merge(dst, src):
 ROUND = {"likovi"}
 
 
+def uneven(p, amount=.055):
+    """Zid od lomljenog kamena nije ravan: isti pomak za istu tačku, pa spojevi ostaju zatvoreni."""
+    x, y, z = p
+    f = lambda a, b, c, k: math.sin(x * a + k) * math.sin(y * b + 2 * k) * math.cos(z * c + 3 * k)
+    g = lambda k: (f(1.3, 1.1, .9, k) + .6 * f(2.9, 3.3, 2.3, k + 1)) * amount
+    return (x + g(.7), y + g(2.9), z + g(5.1) * .35)
+
+
 def to_blender(part):
     out = []
     for mat, (verts, faces, uvs) in part.mats.items():
         me = bpy.data.meshes.new(f"{part.name}_{mat}")
-        me.from_pydata(verts, [], faces)
+        me.from_pydata([uneven(p) for p in verts] if part.name in ("tvrdjava", "ljubica") else verts, [], faces)
         layer = me.uv_layers.new(name="UVMap")
         # UV u [0, 1] radi kvantizacije; app.js vraća razmjeru (UV_SCALE)
         layer.data.foreach_set("uv", [x / 256 + 0.5 for uv in uvs for x in uv])
@@ -977,9 +1068,9 @@ def main():
     names = ("tvrdjava", "podgradje", "ljubica", "logor", "likovi")
     parts = {n: Part(n) for n in names}
     f = parts["tvrdjava"]
-    main_keep(f); west_tower(f); small_tower(f); middle_tower(f); east_tower(f)
+    main_keep(f); west_tower(f); small_tower(f); east_tower(f)
     chimney = palas(f)
-    bastion(f); walls(f); yard(f)
+    gatehouse(f); walls(f); yard(f)
     ljubica(parts["ljubica"])
     smoke = village(parts["podgradje"])
     church(parts["podgradje"])
@@ -1005,6 +1096,9 @@ def main():
         col.foreach_get("color", buf)
         buf = buf.reshape(-1, 4)
         buf[:, :3] = 0.42 + 0.58 * buf[:, :3]
+        if o.data.materials[0].name == "simla":  # svaka šindra svoj ton
+            tone = np.random.default_rng(7).uniform(.58, 1.0, len(buf) // 8 + 1)
+            buf[:, :3] *= tone[np.arange(len(buf)) // 8][:, None]
         col.foreach_set("color", buf.ravel())
 
     tris = sum(len(p.vertices) - 2 for o in objects for p in o.data.polygons)

@@ -127,7 +127,9 @@ function draw() {
 }
 let flip = false;
 
-function go(n) { now = Math.min(64, Math.max(1, n)); flip = false; draw(); }
+// Kad se lista s dna strane, nova strana se otvara od vrha.
+const top = () => { if (narrow.matches && book.getBoundingClientRect().top < 0) book.scrollIntoView({ block: 'start', behavior: 'instant' }); };
+function go(n) { now = Math.min(64, Math.max(1, n)); flip = false; draw(); top(); }
 function turn(dir) {
   if (step() === 2) return go(now - now % 2 + (dir > 0 ? 2 : -1));
   // na uskom ekranu „Uporedo“ prvo pokaže prijevod, pa original iste strane
@@ -148,9 +150,12 @@ addEventListener('keydown', (e) => {
   if (e.target.matches('select') || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'ArrowRight') turn(1); else if (e.key === 'ArrowLeft') turn(-1);
 });
-let x0 = null;
-book.addEventListener('touchstart', (e) => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
-book.addEventListener('touchend', (e) => { const d = x0 === null ? 0 : e.changedTouches[0].clientX - x0; if (Math.abs(d) > 50) turn(-Math.sign(d)); });
+let x0 = null, y0 = 0;
+book.addEventListener('touchstart', (e) => {
+  x0 = e.touches.length === 1 && (visualViewport?.scale ?? 1) < 1.05 ? e.touches[0].clientX : null; // uvećana strana se pomjera, ne lista
+  y0 = e.touches[0].clientY;
+}, { passive: true });
+book.addEventListener('touchend', (e) => { const t = e.changedTouches[0], d = x0 === null ? 0 : t.clientX - x0; if (Math.abs(d) > 50 && Math.abs(d) > 1.5 * Math.abs(t.clientY - y0)) turn(-Math.sign(d)); });
 addEventListener('hashchange', () => { if (fromHash()) scrollTo({ top: 0 }); });
 addEventListener('resize', draw);
 document.fonts?.ready.then(() => book.querySelectorAll('.page').forEach(fit));

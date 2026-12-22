@@ -35,7 +35,7 @@ function noise(x, y) {
 const step = T.MathUtils.smoothstep;
 
 function texture(loader, name, { repeat, color = true, aniso = 4 } = {}) {
-  const t = loader.load(`tex/${name}.jpg`);
+  const t = loader.load(`tex/${name}.webp`);
   t.wrapS = t.wrapT = T.RepeatWrapping;
   if (repeat) t.repeat.set(repeat, repeat);
   if (color) t.colorSpace = T.SRGBColorSpace;
@@ -52,11 +52,11 @@ function groundMaterial(tex, forest, mask, bounds) {
       tForest: { value: forest }, tMask: { value: mask }, uBounds: { value: bounds }, uMask: { value: mask ? 1 : 0 },
     });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vWN = normal;');
+      .replace('#include <common>', '#include <common>\nattribute float hollow; varying float vHollow; varying vec3 vW; varying vec3 vWN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vWN = normal; vHollow = hollow;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vW; varying vec3 vWN;
+        varying vec3 vW; varying vec3 vWN; varying float vHollow;
         uniform sampler2D tGrass, tEarth, tRock, tForest, tMask; uniform vec4 uBounds; uniform float uMask;
         float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -70,10 +70,13 @@ function groundMaterial(tex, forest, mask, bounds) {
         float dry = n2(p / 46.) * .6 + n2(p / 13.) * .4;
         grass *= mix(vec3(.82, .95, .72), vec3(1.38, 1.2, .86), dry);
         vec3 earth = texture2D(tEarth, p / 4.).rgb;
-        vec3 rock = texture2D(tRock, vW.zy / 11.).rgb * b.x + texture2D(tRock, vW.xy / 11.).rgb * b.z + texture2D(tRock, p / 11.).rgb * b.y;
-        vec3 rock2 = texture2D(tRock, vW.zy / 43.).rgb * b.x + texture2D(tRock, vW.xy / 43.).rgb * b.z + texture2D(tRock, p / 43.).rgb * b.y;
-        float stain = n2(vec2(p.x * .35 + p.y * .21, vW.y * .06)) * .6 + n2(p / 19. + vW.y * .05) * .4;
-        rock = rock * (.3 + .9 * rock2.g) * mix(vec3(.62, .63, .6), vec3(1.02, .99, .93), stain);
+        vec3 rock = texture2D(tRock, vW.zy / 9.).rgb * b.x + texture2D(tRock, vW.xy / 9.).rgb * b.z + texture2D(tRock, p / 9.).rgb * b.y;
+        vec3 rock2 = texture2D(tRock, vW.zy / 47. + .37).rgb * b.x + texture2D(tRock, vW.xy / 47. + .37).rgb * b.z + texture2D(tRock, p / 47.).rgb * b.y;
+        float stain = n2(vec2(p.x * .35 + p.y * .21, vW.y * .05)) * .6 + n2(p / 19. + vW.y * .05) * .4;
+        rock = mix(rock, rock2, .25 + .45 * far) * (.62 + .62 * rock2.g) * mix(vec3(.70, .71, .70), vec3(1.04, 1.01, .95), stain);
+        rock *= mix(1.12, .34, smoothstep(.42, .95, vHollow));
+        float moss = smoothstep(.45, .8, N.y + (n2(p / 1.7) - .5) * .7) * smoothstep(.45, .7, n2(p / 7. + 3.));
+        rock = mix(rock, vec3(.105, .12, .045) * (.6 + rock.g), moss * .7);
         vec4 k = uMask > .5 ? texture2D(tMask, uv) : vec4(0.);
         float slope = 1. - N.y, wob = (n2(p / 3.) - .5) * .35 + (n2(p / .7) - .5) * .2;
         float r = max(smoothstep(.35, .7, k.g + wob), smoothstep(.27, .4, slope + wob * .25));
@@ -88,7 +91,7 @@ function groundMaterial(tex, forest, mask, bounds) {
         c = mix(c, rock, r);
         c = mix(c, earth * vec3(1.18, 1.12, 1.04), smoothstep(.3, .75, k.r + wob * .6));
         diffuseColor.rgb = c;
-        gBump = dot(c, vec3(.33)) * mix(.9, 2.2, r) * (1. - far) * (1. - .8 * (1. - abs(2. * r - 1.)));`)
+        gBump = dot(c, vec3(.33)) * mix(.9, 1.15, r) * (1. - far) * (1. - .8 * (1. - abs(2. * r - 1.)));`)
       .replace('#include <normal_fragment_maps>', `
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
@@ -106,6 +109,32 @@ function gridGeometry(size, span, x0, z0, height) {
   for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), -p.getZ(i), i));
   g.computeVertexNormals();
   g.deleteAttribute('uv');
+  g.setAttribute('hollow', new T.BufferAttribute(new Float32Array(p.count).fill(0.5), 1));
+  return g;
+}
+
+/** Sitni reljef stijene (1 m) oko tvrđave i Ljubice; zapis opisuje tools/build_1530_terrain.py. */
+function insetGeometry({ west, north, cols, rows }, buffer) {
+  const d = new Int16Array(buffer), g = new T.PlaneGeometry(1, 1, cols - 1, rows - 1), p = g.attributes.position, hollow = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    p.setXYZ(i, west + (i % cols) + d[i * 4] / 100, d[i * 4 + 1] / 100, -north + ((i / cols) | 0) - d[i * 4 + 2] / 100);
+    hollow[i] = d[i * 4 + 3] / 1000;
+  }
+  g.computeVertexNormals();
+  g.deleteAttribute('uv');
+  g.setAttribute('hollow', new T.BufferAttribute(hollow, 1));
+  return g;
+}
+
+/** Iz grube mreže uklanja polja koja pokriva sitna. */
+function punch(g, meta, insets) {
+  const n = meta.size - 1, index = g.index.array, keep = [];
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const e = meta.west + (c + 0.5) * meta.step, s = meta.north - (r + 0.5) * meta.step, at = (r * n + c) * 6;
+    if (insets.some((q) => e > q.west && e < q.west + q.cols - 1 && s < q.north && s > q.north - q.rows + 1)) continue;
+    for (let k = 0; k < 6; k++) keep.push(index[at + k]);
+  }
+  g.setIndex(keep);
   return g;
 }
 
@@ -312,14 +341,14 @@ function modelMaterials(loader) {
     const m = new T.MeshStandardMaterial({ color, roughness: 0.93, vertexColors: true, ...extra });
     if (tex) {
       m.map = texture(loader, tex, { repeat: UV_SCALE, aniso: 8 });
-      m.normalMap = texture(loader, tex + '_n', { repeat: UV_SCALE, color: false });
+      if (tex !== 'zemlja') m.normalMap = texture(loader, tex + '_n', { repeat: UV_SCALE, color: false });
       m.normalScale.set(0.9, 0.9);
     }
     return [name, m];
   };
   const both = { side: T.DoubleSide };
   return Object.fromEntries([
-    make('kamen', 'kamen', 0xfffaf0, both), make('tesan', 'malter', 0xd8ceb8, both), make('malter', 'malter', 0xffffff, both),
+    make('kamen', 'kamen', 0xffffff, both), make('bedem', 'bedem', 0xffffff, both), make('simla', 'simla', 0xf4f1ea, both), make('zemlja', 'zemlja', 0x9a8468, both), make('tesan', 'malter', 0xc3c7cb, both), make('malter', 'malter', 0xffffff, both),
     make('sindra', 'sindra', 0xfff8ee, both), make('daske', 'daske', 0xe2ddd0, both), make('greda', 'daske', 0xc4b19c, both), make('vrata', 'daske', 0x9a7c5e, both),
     make('sjena', null, 0x2a231c, both), make('mrak', null, 0x0b0908, both), make('gvozdje', null, 0x33312f, { metalness: 0.6, roughness: 0.55 }),
     make('platno', 'malter', 0xfff6e0), make('platno2', 'malter', 0xc0a070), make('platnoin', 'malter', 0x9c8c70),
@@ -343,6 +372,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     if (!near3) return d;
     d *= step(distanceToLine([e, n], fort), 75, 150);
     d *= step(distanceToLine([e, n], near), 34, 70);
+    d *= step(distanceToLine([e, n], [[-104, 118], [-128, 136]]), 20, 60);
     for (const l of open) d *= step(distanceToLine([e, n], l), 38, 85);
     return d * step(Math.hypot(e - 470, n - 296), 45, 80);
   };
@@ -356,13 +386,21 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
   const forestP = dataTexture(151, (u, v) => density(patchMeta.west + u * pspan, patchMeta.north - v * pspan));
   const forestC = dataTexture(301, (u, v) => density(-half + u * 2 * half, half - v * 2 * half));
 
-  const patchMesh = new T.Mesh(gridGeometry(patchMeta.size, pspan, patchMeta.west, -patchMeta.north, (e, n, i) => patch.data[i]),
-    groundMaterial(tex, forestP, mask, new T.Vector4(patchMeta.west, patchMeta.north, pspan, -pspan)));
-  patchMesh.receiveShadow = patchMesh.castShadow = true;
+  const details = await Promise.all(patchMeta.insets.map((q) => fetch(`data/stijena-${q.name}.bin`).then((r) => {
+    if (!r.ok) throw new Error(`${r.url}: ${r.status}`);
+    return r.arrayBuffer();
+  })));
+  const nearGround = groundMaterial(tex, forestP, mask, new T.Vector4(patchMeta.west, patchMeta.north, pspan, -pspan));
+  for (const geometry of [punch(gridGeometry(patchMeta.size, pspan, patchMeta.west, -patchMeta.north, (e, n, i) => patch.data[i]), patchMeta, patchMeta.insets),
+    ...patchMeta.insets.map((q, i) => insetGeometry(q, details[i]))]) {
+    const mesh = new T.Mesh(geometry, nearGround);
+    mesh.receiveShadow = mesh.castShadow = true;
+    group.add(mesh);
+  }
   const inside = (e, n) => e > patchMeta.west + 1 && e < patch.east - 1 && n < patchMeta.north - 1 && n > patch.south + 1;
   const coarse = new T.Mesh(gridGeometry(grid.meta.size, 2 * half, -half, -half, (e, n) => grid.y(e, n) - (inside(e, n) ? 70 : 0)),
     groundMaterial(tex, forestC, null, new T.Vector4(-half, half, 2 * half, -2 * half)));
-  group.add(patchMesh, coarse);
+  group.add(coarse);
 
   // Brda iza ruba podataka: samo silueta u izmaglici, da horizont ne bude odsječen.
   const rim = new T.Mesh(new T.CylinderGeometry(6500, 4100, 1, 96, 1, true), new T.MeshStandardMaterial({ color: 0x55643f, roughness: 1, side: T.DoubleSide }));
