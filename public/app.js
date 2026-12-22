@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { HeightGrid, toScene } from './geo.js';
 import { nextRatio, restGap, stopwatch } from './brzina.js';
 import { steady } from './kamera.js';
+import { first } from './uvod.js';
 import { buildMapped, buildSpeculative, buildTerrain } from './layers.js';
 
 const $ = (id) => document.getElementById(id);
@@ -147,6 +148,7 @@ async function start() {
   const phone = matchMedia('(max-width:700px), (max-height:500px), (pointer:coarse)'), small = phone.matches;
   setupWindows();
   const screen = setupFullscreen(phone);
+  await first();
   const [meta, buffer, osm, { renderer, simple }] = await Promise.all([
     get('data/terrain.json', 'json'), get('data/terrain.bin', 'arrayBuffer'), get('data/osm.json', 'json'), createRenderer(small),
   ]);

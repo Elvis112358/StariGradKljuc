@@ -16,6 +16,7 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 
 - `public/` — sve što server objavljuje:
   - `index.html`, `app.js` — prizor, pogledi s ispisom porijekla („Šta je odakle?“), historija Ključa i kontrole; `scene1530.js` — teren, šuma, voda, nebo i svjetlo 1530.
+  - `uvod.js`, `uvod/` — uvodni video (oko 15 sekundi) koji ide dok se prizor učitava i na kraju prelazi u početnu. Pušta se jednom po posjeti; `/?uvod` ga pušta uvijek. `uvod/*.webp` je njegov zadnji kadar, potamnjen osim starog grada i logorske vatre, i ostaje kao pozadina početne
   - `kamera.js`, `brzina.js` — mirna kamera i prilagođavanje oštrine i opterećenja grafici posjetioca
   - `menu.js` — meni na telefonu, zajednički za prizor i knjigu. Na telefonu „Zakorači u 1530.“ otvara prizor preko cijelog ekrana (klasa `immersive`); „Nazad“ i „Izlaz“ vraćaju naslovnicu
   - `layers.js`, `geo.js` — prikaz „Danas“, SVG zamjena (`?svg`), koordinate i visine
@@ -26,6 +27,7 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 - `tools/build_knjiga.py` — slike za knjigu iz skeniranih strana
 - `tools/build_geodata.py` — ponovo gradi `public/data/` iz otvorenih izvora
 - `tools/poredi.mjs`, `tools/poredi.html` — poređenje brzine i slike dvije verzije
+- `tools/uvod.mjs`, `tools/uvod.html`, `tools/uvod-let.js` — snimanje uvodnog videa; putanja, tempo i svjetlo su u `uvod-let.js`
 - `docs/REKONSTRUKCIJA-1530.md` — porijeklo i pouzdanost svakog dijela rekonstrukcije
 - `docs/RESEARCH.md` — istraživanje i nalazi iz knjige
 - `docs/GEODATA.md` — izvori, licence, koordinatni sistem i ograničenja
@@ -38,6 +40,10 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 - **Izmjeri razliku** prolazi svih deset pogleda (oko dvije minute) i daje tabelu: rad grafike po slici, sličice u sekundi, oštrina u pokretu, opterećenje u mirovanju i razlika u slici, posebno za tvrđavu i okolinu.
 
 Alat radi samo lokalno i ne objavljuje se.
+
+## Snimanje uvodnog videa
+
+Potreban je [ffmpeg](https://ffmpeg.org). `npm run uvod`, zatim `http://localhost:3200`: klizač pokazuje kadar u odabranoj sekundi, a dugmad snimaju verziju za računar (1600 × 800) i za telefon (720 × 1320) u `public/uvod/`, zajedno s pozadinom početne. Jedno snimanje traje 5 do 10 minuta. „Samo pozadina početne“ za pola minute napravi samo te dvije slike; koliko je šta tamno ili svijetlo određuje `dusk()` u `uvod-let.js`. Video ponovo snimiti poslije svake izmjene modela, terena, svjetla ili pogleda „Logor“; ako alat javi drugo mjesto drvoreza, upisati ga u `ART` u `public/uvod.js`. Samo jače ili slabije pakovanje, bez novog snimanja: `npm run uvod -- kodiraj`.
 
 ## Railway
 

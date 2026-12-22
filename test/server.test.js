@@ -9,8 +9,8 @@ if (!server.listening) await once(server, 'listening');
 after(() => { server.closeAllConnections(); server.close(); });
 
 // Sirovi http jer fetch sam normalizuje "..".
-const get = (path) => new Promise((done, fail) => {
-  request({ port: 39417, path }, (r) => { r.resume(); r.on('end', () => done(r)); }).on('error', fail).end();
+const get = (path, headers = {}) => new Promise((done, fail) => {
+  request({ port: 39417, path, headers }, (r) => { r.size = 0; r.on('data', (b) => { r.size += b.length; }); r.on('end', () => done(r)); }).on('error', fail).end();
 });
 
 test('služi stranicu i podatke', async () => {
@@ -20,6 +20,18 @@ test('služi stranicu i podatke', async () => {
     assert.equal(r.statusCode, 200, path);
     assert.match(r.headers['content-type'], new RegExp(type));
   }
+});
+
+test('video šalje cijeli ili u dijelovima, kako traži Safari', async () => {
+  const all = await get('/uvod/racunar.mp4'), part = await get('/uvod/racunar.mp4', { Range: 'bytes=0-1' }), rest = await get('/uvod/racunar.mp4', { Range: 'bytes=1000-' });
+  assert.equal(all.statusCode, 200);
+  assert.equal(all.headers['content-type'], 'video/mp4');
+  assert.equal(Number(all.headers['content-length']), all.size);
+  assert.equal(part.statusCode, 206);
+  assert.equal(part.size, 2);
+  assert.equal(part.headers['content-range'], `bytes 0-1/${all.size}`);
+  assert.equal(rest.size, all.size - 1000);
+  assert.equal((await get('/uvod/racunar.mp4', { Range: `bytes=${all.size}-` })).statusCode, 416);
 });
 
 test('ne izlazi iz public/', async () => {

@@ -84,6 +84,10 @@ Tačno mjesto logora nije poznato. Šator, čovjek koji pokazuje i drugi u šato
 
 Šuma, raskrčena padina, boja vode i doba dana su `speculative`. Smjer sunca je biran da se vidi reljef i nije izračunat za 30. august. Tok Sane je današnji (`confirmed` za danas, za 1530. `inferred`).
 
+## Uvodni video
+
+Video od Ljubice do logora snimljen je iz istog modela kao i pogledi. Dodato je samo svjetlo, i sve je `speculative`: sumrak 30. augusta, osvijetljeni prozori i dvije baklje na ulazu. Nijedan izvor ne govori kako je grad te večeri bio osvijetljen. Putanja kamere je izbor autora prikaza i nije put kojim je poslanstvo išlo. Uz Tabor u videu piše da za 1530. nije potvrđen. Pozadina početne je zadnji kadar tog videa, pa za nju važi isto. Okolina je na njoj još potamnjena, a zidine i logorska vatra su ostavljene svijetle da se istaknu: to je izbor u oblikovanju stranice, a ne podatak o rasvjeti 1530.
+
 ## Reference i licence
 
 - Drvorez: sken Narodne in univerzitetne knjižnice, dLib.si, javno vlasništvo.
