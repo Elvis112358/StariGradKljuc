@@ -16,6 +16,7 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 
 - `public/` — sve što server objavljuje:
   - `index.html`, `app.js` — prizor, pogledi s ispisom porijekla („Šta je odakle?“), historija Ključa i kontrole; `scene1530.js` — teren, šuma, voda, nebo i svjetlo 1530.
+  - `kamera.js`, `brzina.js` — mirna kamera i prilagođavanje oštrine i opterećenja grafici posjetioca
   - `menu.js` — meni na telefonu, zajednički za prizor i knjigu. Na telefonu „Zakorači u 1530.“ otvara prizor preko cijelog ekrana (klasa `immersive`); „Nazad“ i „Izlaz“ vraćaju naslovnicu
   - `layers.js`, `geo.js` — prikaz „Danas“, SVG zamjena (`?svg`), koordinate i visine
   - `knjiga.html`, `knjiga.js`, `knjiga-tekst.js` — knjiga iz 1531. i prijevod; `knjiga/` — skenovi
@@ -24,9 +25,19 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 - `tools/build_1530_textures.py` — kamen, stijena i trava iz CC0 materijala s Poly Havena
 - `tools/build_knjiga.py` — slike za knjigu iz skeniranih strana
 - `tools/build_geodata.py` — ponovo gradi `public/data/` iz otvorenih izvora
+- `tools/poredi.mjs`, `tools/poredi.html` — poređenje brzine i slike dvije verzije
 - `docs/REKONSTRUKCIJA-1530.md` — porijeklo i pouzdanost svakog dijela rekonstrukcije
 - `docs/RESEARCH.md` — istraživanje i nalazi iz knjige
 - `docs/GEODATA.md` — izvori, licence, koordinatni sistem i ograničenja
+
+## Poređenje dvije verzije
+
+`npm run poredi`, zatim `http://localhost:3100`. „Prije“ je verzija objavljena 22.12.2026. (`c92a63d`), a „sada“ su datoteke u `public/`. Za drugu raniju verziju: `npm run poredi -- <commit ili grana>`.
+
+- **Klizač** prikazuje obje verzije u istom kadru, a **Prije** i **Sada** po jednu, sa sličicama u sekundi dok se kamera kreće.
+- **Izmjeri razliku** prolazi svih deset pogleda (oko dvije minute) i daje tabelu: rad grafike po slici, sličice u sekundi, oštrina u pokretu, opterećenje u mirovanju i razlika u slici, posebno za tvrđavu i okolinu.
+
+Alat radi samo lokalno i ne objavljuje se.
 
 ## Railway
 

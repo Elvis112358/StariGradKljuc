@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { distanceToLine, thin } from './geo.js';
+import { clusters, distanceToLine, pieces, thin } from './geo.js';
 
 const UV_SCALE = 256; // tools/build_1530_model.py dijeli UV istim brojem
 
@@ -58,19 +58,64 @@ export const LIGHT = {
   zalazak: { az: 296, el: 15, sun: 0xffa562, power: 3.9, top: 0x33507f, mid: 0xb9a3a0, low: 0xffc184, env: 1.0, fog: 0xd9b596, exposure: 0.98 },
 };
 
+/** Šum se čita iz gotove tabele: jedan uzorak umjesto četiri računanja sinusa. */
 const NOISE = `
-  float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-    return mix(mix(h1(i), h1(i+vec2(1,0)), f.x), mix(h1(i+vec2(0,1)), h1(i+vec2(1,1)), f.x), f.y); }`;
+  uniform sampler2D tNoise;
+  float n2(vec2 p){ vec2 i = floor(p), f = p - i; return textureLod(tNoise, (i + f*f*(3.-2.*f) + .5) / 256., 0.).r; }`;
 
 /** Sunce kao u Blenderu (SUNS u tools/build_1530_model.py): `uSun` je osvijetljenost, `uPhase` 0 jutro, 1 zalazak. */
-const baked = { uSun: { value: new T.Color() }, uPhase: { value: 0 } };
+const baked = { uSun: { value: new T.Color() }, uPhase: { value: 0 }, tNoise: { value: null }, tSky: { value: null } };
 /** Svjetlo izračunato u Blenderu: x je otvorenost prema nebu, y i z korijen sunca odbijenog od okoline ujutro i u zalazak. */
 const BAKED = (v) => `
   float bounce = mix(${v}.y * ${v}.y, ${v}.z * ${v}.z, uPhase);
   reflectedLight.indirectDiffuse *= ${v}.x;
   reflectedLight.indirectSpecular *= ${v}.x * ${v}.x;
   reflectedLight.indirectDiffuse += bounce * uSun * BRDF_Lambert(diffuseColor.rgb);`;
+
+/**
+ * Gruba površina vidi nebo potpuno zamućeno. Zato se ono jednom upiše u malu kocku i čita jednim uzorkom,
+ * umjesto da se za svaku tačku na ekranu miješa iz četiri.
+ */
+function softSky(s) {
+  s.uniforms.tSky = baked.tSky;
+  s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', `
+    #ifdef USE_ENVMAP
+    uniform samplerCube tSky;
+    vec3 softSky(vec3 n){ return textureLod(tSky, inverseTransformDirection(n, viewMatrix), 0.).rgb * envMapIntensity; }
+    vec3 getIBLIrradiance(const in vec3 normal){ return PI * softSky(normal); }
+    vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float roughness){ return softSky(normalize(mix(reflect(-viewDir, normal), normal, roughness * roughness))); }
+    #endif`);
+}
+
+/** Slike koje grafika izračuna jednom, a materijali poslije samo čitaju. */
+function prepared(renderer) {
+  const scene = new T.Scene(), eye = new T.Camera(), quad = new T.Mesh(new T.PlaneGeometry(2, 2));
+  quad.frustumCulled = false; scene.add(quad);
+  const table = new T.WebGLRenderTarget(256, 256, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, minFilter: T.LinearFilter, format: T.RedFormat, depthBuffer: false });
+  const random = new T.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `void main(){
+    vec2 p = floor(gl_FragCoord.xy); p -= 256. * step(128., p);
+    gl_FragColor = vec4(fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)); }` });
+  const cube = new T.WebGLCubeRenderTarget(16, { type: T.HalfFloatType, minFilter: T.LinearFilter, depthBuffer: false }), camera = new T.CubeCamera(0.1, 10, cube), room = new T.Scene();
+  const blur = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { envMap: { value: null } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 vD; uniform sampler2D envMap;
+      #include <common>
+      #include <cube_uv_reflection_fragment>
+      void main(){ gl_FragColor = vec4(textureCubeUV(envMap, normalize(vD), 1.).rgb, 1.); }` });
+  room.add(new T.Mesh(new T.BoxGeometry(2, 2, 2), blur));
+  baked.tNoise.value = table.texture; baked.tSky.value = cube.texture;
+  return {
+    noise() {
+      const was = renderer.getRenderTarget();
+      quad.material = random; renderer.setRenderTarget(table); renderer.render(scene, eye); renderer.setRenderTarget(was);
+    },
+    sky(env) { // iste mjere zapisa kao u WebGLProgram.js
+      const h = env.height, mip = Math.log2(h) - 2;
+      blur.defines = { ENVMAP_TYPE_CUBE_UV: 1, CUBEUV_TEXEL_WIDTH: 1 / (3 * Math.max(2 ** mip, 112)), CUBEUV_TEXEL_HEIGHT: 1 / h, CUBEUV_MAX_MIP: `${mip}.0` };
+      blur.uniforms.envMap.value = env.texture; camera.update(renderer, room);
+    },
+  };
+}
 
 const toSun = ({ az, el }) => {
   const a = az * T.MathUtils.DEG2RAD, h = el * T.MathUtils.DEG2RAD;
@@ -79,6 +124,8 @@ const toSun = ({ az, el }) => {
 
 /** Izmaglica je gušća u dolini i svjetlija prema suncu. Negativna gustina znači zalazak: tako se smjer sunca prenosi bez novih uniformi. */
 function valleyFog() {
+  // Vatra u logoru obasjava krug od 14 m; izvan njega se njeno svjetlo ne računa.
+  T.ShaderChunk.lights_fragment_begin = T.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\(/, 'if ( directLight.visible ) RE_Direct(');
   const v = (d) => `vec3(${d.toArray().map((x) => x.toFixed(4))})`;
   T.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogRay;\n#endif';
   T.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth = -mvPosition.z; vFogRay = mvPosition.xyz * mat3(viewMatrix);\n#endif';
@@ -107,6 +154,7 @@ function groundMaterial(tex, { forest = null, mask = null, bounds = new T.Vector
   const m = new T.MeshStandardMaterial({ roughness: 0.96, metalness: 0, vertexColors: crag, side: crag ? T.DoubleSide : T.FrontSide });
   m.defines = { ...m.defines, ...(small && { LAKO: 1 }), ...(crag && { LITICA: 1 }) }; // na telefonu manje uzoraka teksture: teren izdaleka ispuni cijeli ekran
   m.onBeforeCompile = (s) => {
+    softSky(s);
     Object.assign(s.uniforms, baked, {
       tGrass: { value: tex.grass }, tEarth: { value: tex.earth }, tRock: { value: tex.rock }, tRockN: { value: tex.rockN }, tGrassN: { value: tex.grassN },
       tForest: { value: forest }, tMask: { value: mask }, uBounds: { value: bounds }, uMask: { value: mask ? 1 : 0 },
@@ -347,6 +395,7 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 function foliage(map, alphaTest = 0.45) {
   const m = new T.MeshStandardMaterial({ map, alphaTest, side: T.DoubleSide, roughness: 1, vertexColors: true });
   m.onBeforeCompile = (s) => {
+    softSky(s);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
       T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0') + `
       diffuseColor.rgb *= mix(.24, 1., smoothstep(-.25, .45, dot(normal, normalize(vViewPosition)))); // osunčana druga strana krošnje se odavde ne vidi`)
@@ -355,37 +404,68 @@ function foliage(map, alphaTest = 0.45) {
   return m;
 }
 
-function treeKinds() {
-  const leaf = [], fir = [];
-  for (let i = 0; i < 30; i++) { // bukva, visina 1
-    const a = i * 2.4, h = (i + 0.5) / 30, r = 0.27 * Math.sin(Math.PI * Math.min(1, h * 0.86 + 0.12));
-    const o = V(Math.cos(a) * r, 0.3 + h * 0.56, Math.sin(a) * r), s = 0.15 + hash(i, 3) * 0.06;
+/** Krošnje od kartica. Izdaleka je dovoljno manje kartica, a svaka je veća. */
+function crowns(count, tiers, around) {
+  const leaf = [], fir = [], grow = Math.sqrt(30 / count) * 0.94, spread = 6 / around;
+  for (let i = 0; i < count; i++) { // bukva, visina 1
+    const a = i * 2.4, h = (i + 0.5) / count, r = 0.27 * Math.sin(Math.PI * Math.min(1, h * 0.86 + 0.12)) * (1.1 - grow * 0.1);
+    const o = V(Math.cos(a) * r, 0.3 + h * 0.56, Math.sin(a) * r), s = (0.15 + hash(i, 3) * 0.06) * grow;
     const u = V(-Math.sin(a), (hash(i, 1) - 0.5) * 0.8, Math.cos(a)).normalize().multiplyScalar(s);
     const v = V(-Math.cos(a) * 0.45, 0.8, -Math.sin(a) * 0.45).normalize().multiplyScalar(s * 2);
     leaf.push({ o: o.addScaledVector(v, -0.5), u, v });
   }
-  for (let t = 0; t < 8; t++) { // smrča
-    const y = 0.16 + t * 0.105, r = 0.24 * (1 - t / 8.6);
-    for (let k = 0; k < 6; k++) {
-      const a = (k + (t % 2) / 2) * (Math.PI / 3) + hash(t, k) * 0.3, d = V(Math.cos(a), 0, Math.sin(a));
-      fir.push({ o: V(0, y + 0.1, 0), u: V(-d.z, 0, d.x).multiplyScalar(r * 0.62), v: d.clone().multiplyScalar(r).add(V(0, -0.1 - r * 0.12, 0)), n: d.clone().add(V(0, 0.9, 0)).normalize() });
+  for (let t = 0; t < tiers; t++) { // smrča
+    const y = 0.16 + (t * 0.84) / tiers, r = 0.24 * (1 - t / (tiers * 1.075));
+    for (let k = 0; k < around; k++) {
+      const a = (k + (t % 2) / 2) * ((Math.PI * 2) / around) + hash(t, k) * 0.3, d = V(Math.cos(a), 0, Math.sin(a));
+      fir.push({ o: V(0, y + 0.1, 0), u: V(-d.z, 0, d.x).multiplyScalar(r * 0.62 * spread), v: d.clone().multiplyScalar(r).add(V(0, -0.1 * (8 / tiers) - r * 0.12, 0)), n: d.clone().add(V(0, 0.9, 0)).normalize() });
     }
   }
-  const quad = [0, 1].map((k) => ({ o: V(0, 0, 0), u: k ? V(0, 0, 0.42) : V(0.42, 0, 0), v: V(0, 1, 0) }));
-  const tuft = [0, 1, 2].map((k) => ({ o: V(0, -0.05, 0), u: V(Math.cos(k * 1.05), 0, Math.sin(k * 1.05)).multiplyScalar(0.5), v: V(0, 1, 0), n: V(0, 1, 0) }));
-  const trunk = new T.CylinderGeometry(0.012, 0.024, 0.55, 6).translate(0, 0.2, 0);
-  return { leaf: cards(leaf, V(0, 0.5, 0)), fir: cards(fir, V(0, 0.3, 0)), quad: cards(quad, V(0, 0.2, 0)), tuft: cards(tuft, V(0, 0, 0), true), trunk };
+  return { leaf: cards(leaf, V(0, 0.5, 0)), fir: cards(fir, V(0, 0.3, 0)) };
 }
 
-function scatter(points, geometry, material, tint) {
-  const mesh = new T.InstancedMesh(geometry, material, points.length), o = new T.Object3D(), c = new T.Color();
-  points.forEach(([e, n, y, w, h, a], i) => {
-    o.position.set(e, y, -n); o.rotation.y = a; o.scale.set(w, h, w); o.updateMatrix();
-    mesh.setMatrixAt(i, o.matrix);
-    if (tint) mesh.setColorAt(i, tint(c, hash(e, n), hash(n, e)));
+function treeKinds() {
+  const quad = [0, 1].map((k) => ({ o: V(0, 0, 0), u: k ? V(0, 0, 0.42) : V(0.42, 0, 0), v: V(0, 1, 0) }));
+  const tuft = [0, 1, 2].map((k) => ({ o: V(0, -0.05, 0), u: V(Math.cos(k * 1.05), 0, Math.sin(k * 1.05)).multiplyScalar(0.5), v: V(0, 1, 0), n: V(0, 1, 0) }));
+  const trunk = new T.CylinderGeometry(0.012, 0.024, 0.55, 6, 1, true).translate(0, 0.2, 0);
+  return { ...crowns(30, 8, 6), away: crowns(14, 6, 4), quad: cards(quad, V(0, 0.2, 0)), tuft: cards(tuft, V(0, 0, 0), true), trunk };
+}
+
+/** Drveće i trava u grupama po mjestu: grupa iza kamere se ne crta. */
+function scatter(points, geometry, material, tint, { limit = 300, order = 2 } = {}) {
+  const o = new T.Object3D(), c = new T.Color();
+  return clusters(Float32Array.from(points.flatMap(([e, n]) => [e, 0, n])), limit).map((list) => {
+    const mesh = new T.InstancedMesh(geometry, material, list.length);
+    list.forEach((p, i) => {
+      const [e, n, y, w, h, a] = points[p];
+      o.position.set(e, y, -n); o.rotation.y = a; o.scale.set(w, h, w); o.updateMatrix();
+      mesh.setMatrixAt(i, o.matrix);
+      if (tint) mesh.setColorAt(i, tint(c, hash(e, n), hash(n, e)));
+    });
+    mesh.renderOrder = order;
+    return mesh;
   });
-  mesh.frustumCulled = false;
-  return mesh;
+}
+
+const inTwo = (meshes, away, distance) => meshes.map((m) => { m.userData.detail = { full: m.geometry, away, distance }; return m; });
+
+/** Velika mreža u dijelovima koji dijele iste tačke; crtaju se samo oni u kadru. */
+function divide(geometry, limit = 9000) {
+  const p = geometry.attributes.position;
+  if (!geometry.index || geometry.index.count / 3 <= limit) return [geometry];
+  let xyz = p.array;
+  if (p.isInterleavedBufferAttribute || p.normalized) { // model iz Blendera ima sažete koordinate
+    xyz = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { xyz[i * 3] = p.getX(i); xyz[i * 3 + 1] = p.getY(i); xyz[i * 3 + 2] = p.getZ(i); }
+  }
+  return pieces(geometry.index.array, xyz, limit).map(({ index, low, high }) => {
+    const g = new T.BufferGeometry();
+    for (const [name, a] of Object.entries(geometry.attributes)) g.setAttribute(name, a);
+    g.setIndex(new T.BufferAttribute(p.count > 65535 ? index : new Uint16Array(index), 1));
+    g.boundingBox = new T.Box3(new T.Vector3(...low), new T.Vector3(...high));
+    g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere());
+    return g;
+  });
 }
 
 // ---------- nebo ----------
@@ -393,11 +473,10 @@ function scatter(points, geometry, material, tint) {
 function skyDome() {
   const m = new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { uTop: { value: new T.Color() }, uMid: { value: new T.Color() }, uLow: { value: new T.Color() }, uSun: { value: new T.Color() }, uDir: { value: new T.Vector3() }, uTime: { value: 0 } },
+    uniforms: { uTop: { value: new T.Color() }, uMid: { value: new T.Color() }, uLow: { value: new T.Color() }, uSun: { value: new T.Color() }, uDir: { value: new T.Vector3() }, uTime: { value: 0 }, tNoise: baked.tNoise },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec3 vD; uniform vec3 uTop, uMid, uLow, uSun, uDir; uniform float uTime;
-      float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h1(i), h1(i+vec2(1,0)), f.x), mix(h1(i+vec2(0,1)), h1(i+vec2(1,1)), f.x), f.y); }
+      ${NOISE}
       float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 6; i++) { s += a * n2(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
       void main(){
         vec3 d = normalize(vD); float y = max(d.y, 0.), s = max(dot(d, uDir), 0.);
@@ -413,7 +492,7 @@ function skyDome() {
       }`,
   });
   const mesh = new T.Mesh(new T.SphereGeometry(9000, 48, 24), m);
-  mesh.renderOrder = -1;
+  mesh.renderOrder = 9; // zadnje: računa se samo gdje se nebo stvarno vidi
   return mesh;
 }
 
@@ -467,6 +546,7 @@ function smokeTexture() {
 /** Zid nije svuda jednake boje: pjege, kišni tragovi i svjetlo iz Blendera. `wear` je koliko se to vidi. */
 function weathered(m, wear) {
   m.onBeforeCompile = (s) => {
+    if (m.roughness > 0.9) softSky(s);
     Object.assign(s.uniforms, baked, { uWear: { value: wear } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz;');
@@ -554,15 +634,22 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
   const nearGround = groundMaterial(tex, { forest: forestP, mask, bounds: new T.Vector4(patchMeta.west, patchMeta.north, pspan, -pspan), small });
   for (const geometry of [thin(gridGeometry(patchMeta.size, pspan, patchMeta.west, -patchMeta.north, (e, n, i) => patch.data[i]), patchMeta.size, patchMeta.size, 0.12, { hole: punch(patchMeta, fine) }),
     ...fine.map((q) => thin(insetGeometry(q, q.light), q.cols, q.rows, 0.04))]) {
-    const mesh = new T.Mesh(geometry, nearGround);
-    mesh.receiveShadow = mesh.castShadow = true;
-    group.add(mesh);
+    for (const part of divide(geometry)) {
+      const mesh = new T.Mesh(part, nearGround);
+      mesh.receiveShadow = mesh.castShadow = true;
+      mesh.renderOrder = 1;
+      group.add(mesh);
+    }
   }
   // Gruba mreža se spušta ispod fine tek jedno polje unutar ruba, inače uz rub ostane pukotina.
   const cell = (2 * half) / (grid.meta.size - 1), inside = (e, n, d) => e > patchMeta.west + d && e < patch.east - d && n < patchMeta.north - d && n > patch.south + d;
-  const coarse = new T.Mesh(thin(gridGeometry(grid.meta.size, 2 * half, -half, -half, (e, n) => grid.y(e, n) - (inside(e, n, cell) ? 70 : inside(e, n, 0) ? 2.5 : 0)), grid.meta.size, grid.meta.size, 2, { bend: 0.12 }),
-    groundMaterial(tex, { forest: forestC, bounds: new T.Vector4(-half, half, 2 * half, -2 * half), small }));
-  group.add(coarse);
+  const coarse = divide(thin(gridGeometry(grid.meta.size, 2 * half, -half, -half, (e, n) => grid.y(e, n) - (inside(e, n, cell) ? 70 : inside(e, n, 0) ? 2.5 : 0)), grid.meta.size, grid.meta.size, 2, { bend: 0.12 }));
+  const farGround = groundMaterial(tex, { forest: forestC, bounds: new T.Vector4(-half, half, 2 * half, -2 * half), small });
+  for (const part of coarse) {
+    const mesh = new T.Mesh(part, farGround);
+    mesh.renderOrder = 3;
+    group.add(mesh);
+  }
 
   // Brda iza ruba podataka: samo silueta u izmaglici, da horizont ne bude odsječen.
   const rim = new T.Mesh(new T.CylinderGeometry(6500, 4100, 1, 96, 1, true), new T.MeshStandardMaterial({ color: 0x55643f, roughness: 1, side: T.DoubleSide }));
@@ -572,6 +659,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     rp.setY(i, i < rp.count / 2 ? 120 + 190 * noise(Math.cos(a) * 4 + 9, Math.sin(a) * 4 + 9) + 60 * noise(Math.cos(a) * 14 + 40, Math.sin(a) * 14 + 40) : -160);
   }
   rim.geometry.computeVertexNormals();
+  rim.renderOrder = 4;
   group.add(rim);
 
   const sana = water(river, patch);
@@ -616,23 +704,30 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
   const green = (c, a, b) => c.setHSL(0.17 + a * 0.09, 0.2 + b * 0.14, 0.42 + b * 0.2);
   const dark = (c, a, b) => c.setHSL(0.22 + a * 0.06, 0.12, 0.5 + b * 0.2);
   const trunkMat = new T.MeshStandardMaterial({ color: 0x4b3b2b, roughness: 1 });
-  const trees = [scatter(leafy, kinds.leaf, leafMat, green), scatter(firs, kinds.fir, firMat, dark), scatter([...leafy, ...firs], kinds.trunk, trunkMat),
-    scatter(bushes, kinds.leaf, leafMat, green)];
+  const trees = [...inTwo(scatter(leafy, kinds.leaf, leafMat, green), kinds.away.leaf, 170), ...inTwo(scatter(firs, kinds.fir, firMat, dark), kinds.away.fir, 170), ...scatter([...leafy, ...firs], kinds.trunk, trunkMat),
+    ...inTwo(scatter(bushes, kinds.leaf, leafMat, green), kinds.away.leaf, 60)];
   for (const m of trees) m.castShadow = m.receiveShadow = true;
-  group.add(...trees, scatter(farLeaf, kinds.quad, foliage(leafTexture('krosnja'), 0.4), green), scatter(farFir, kinds.quad, foliage(leafTexture('jela'), 0.4), dark));
-  const grass = scatter(tufts, kinds.tuft, foliage(leafTexture('trava'), 0.35), (c, a, b) => c.setHSL(0.13 + a * 0.06, 0.26, 0.62 + b * 0.24));
-  grass.receiveShadow = true;
-  group.add(grass);
+  const farAway = { limit: 1500, order: 5 };
+  group.add(...trees, ...scatter(farLeaf, kinds.quad, foliage(leafTexture('krosnja'), 0.4), green, farAway), ...scatter(farFir, kinds.quad, foliage(leafTexture('jela'), 0.4), dark, farAway));
+  const grass = scatter(tufts, kinds.tuft, foliage(leafTexture('trava'), 0.35), (c, a, b) => c.setHSL(0.13 + a * 0.06, 0.26, 0.62 + b * 0.24), { limit: 1500 });
+  for (const m of grass) m.receiveShadow = true;
+  group.add(...grass);
 
   // Model iz Blendera
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`data/kljuc1530${small ? '-lako' : ''}.glb`);
-  const mats = modelMaterials(loader, small, tex), missing = new Set();
+  const mats = modelMaterials(loader, small, tex), missing = new Set(), large = [];
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
     const m = mats[o.material.name];
     if (m) o.material = m; else missing.add(o.material.name);
     o.castShadow = o.receiveShadow = true;
+    large.push(o);
   });
+  for (const o of large) {
+    const [first, ...rest] = divide(o.geometry);
+    o.geometry = first;
+    for (const part of rest) { const copy = o.clone(false); copy.geometry = part; o.parent.add(copy); }
+  }
   if (missing.size) console.warn('Materijali bez postavki:', [...missing]);
   group.add(gltf.scene);
 
@@ -662,7 +757,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
   // Nebo i svjetlo
   const sky = skyDome(), sun = new T.DirectionalLight(), envScene = new T.Scene(), envSky = skyDome();
   envScene.add(envSky);
-  const pmrem = new T.PMREMGenerator(renderer);
+  const pmrem = new T.PMREMGenerator(renderer), ready = prepared(renderer);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(small ? 2048 : 4096);
   sun.shadow.bias = -0.0004;
@@ -693,10 +788,22 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     fog.color.set(l.fog); fog.density = Math.abs(fog.density) * (name === 'jutro' ? 1 : -1);
     renderer.toneMappingExposure = l.exposure;
     env?.dispose();
+    ready.noise();
     env = pmrem.fromScene(envScene, 0.02, 1, 20000);
+    ready.sky(env);
     scene.environment = env.texture;
     scene.environmentIntensity = l.env;
     shade();
+  }
+
+  /** Daleko drveće ima manje, a većih kartica. Razmak od 8 % sprečava da se na granici stalno mijenja. */
+  const changing = trees.filter((m) => m.userData.detail);
+  function detail(camera) {
+    for (const m of changing) {
+      if (!m.boundingSphere) m.computeBoundingSphere();
+      const { full, away, distance } = m.userData.detail, { center, radius } = m.boundingSphere;
+      m.geometry = camera.position.distanceTo(center) - radius > distance * (m.geometry === away ? 0.92 : 1) ? away : full;
+    }
   }
 
   function animate(t) {
@@ -719,5 +826,5 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     });
   }
   animate(0);
-  return { group, patch, ground, light, shade, animate, fog, model: gltf.scene };
+  return { group, patch, ground, light, shade, animate, detail, fog, model: gltf.scene };
 }

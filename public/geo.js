@@ -108,3 +108,40 @@ export function thin(g, cols, rows, tolerance, { bend = 0.05, hole = () => false
   g.setIndex(index);
   return g;
 }
+
+/** Dijeli tačke (x, y, z redom u `mid`) na prostorne grupe od najviše `limit`; vraća redne brojeve po grupi, poredane kao na ulazu. */
+export function clusters(mid, limit) {
+  const n = mid.length / 3, order = new Uint32Array(n), spare = new Uint32Array(n), out = [];
+  for (let i = 0; i < n; i++) order[i] = i;
+  const cut = (from, to) => {
+    let axis = 0, size = -1, at = 0;
+    for (let k = 0; k < 3; k++) {
+      let low = Infinity, high = -Infinity, sum = 0;
+      for (let i = from; i < to; i++) { const v = mid[order[i] * 3 + k]; if (v < low) low = v; if (v > high) high = v; sum += v; }
+      if (high - low > size) { size = high - low; axis = k; at = sum / (to - from); }
+    }
+    if (to - from > limit && size > 0) {
+      let a = from, b = 0;
+      for (let i = from; i < to; i++) { const t = order[i]; if (mid[t * 3 + axis] < at) order[a++] = t; else spare[b++] = t; }
+      order.set(spare.subarray(0, b), a);
+      if (a > from && b) { cut(from, a); cut(a, to); return; }
+    }
+    out.push(order.slice(from, to));
+  };
+  if (n) cut(0, n);
+  return out;
+}
+
+/** Trouglovi mreže podijeljeni po prostoru, da se ne crta ono što je iza kamere; `xyz` su koordinate tačaka. Uz svaki dio ide i njegov okvir. */
+export function pieces(index, xyz, limit) {
+  const mid = new Float32Array(index.length);
+  for (let t = 0; t < index.length; t += 3) for (let k = 0; k < 3; k++) mid[t + k] = (xyz[index[t] * 3 + k] + xyz[index[t + 1] * 3 + k] + xyz[index[t + 2] * 3 + k]) / 3;
+  return clusters(mid, limit).map((list) => {
+    const part = new Uint32Array(list.length * 3), low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < part.length; i++) {
+      const p = part[i] = index[list[(i / 3) | 0] * 3 + (i % 3)];
+      for (let k = 0; k < 3; k++) { const v = xyz[p * 3 + k]; if (v < low[k]) low[k] = v; if (v > high[k]) high[k] = v; }
+    }
+    return { index: part, low, high };
+  });
+}

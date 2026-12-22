@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="bs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prije / sada</title>
+<style>
+:root{--ink:#f3ead8;--deep:#12292c;--gold:#e8c78e}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template-rows:auto 1fr;background:var(--deep);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 14px}
+.bar>span{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+button{font:inherit;color:var(--ink);background:#1d3c40;border:1px solid #45666a;border-radius:3px;padding:6px 11px;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);color:#221a0c;border-color:var(--gold)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,#wipe:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#stage{position:relative;overflow:hidden;min-height:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#24383b}
+#stage[data-mode=klizac] #sada{clip-path:inset(0 0 0 var(--cut,50%))}
+#stage[data-mode=prije] #sada,#stage[data-mode=sada] #prije{display:none}
+#wipe{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:34px;margin-left:-17px;cursor:ew-resize;touch-action:none;background:linear-gradient(90deg,transparent 16px,var(--gold) 16px 18px,transparent 18px)}
+#wipe::after{content:"◂ ▸";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--gold);color:#221a0c;border-radius:20px;padding:4px 9px;white-space:nowrap;font-size:13px}
+#stage:not([data-mode=klizac]) #wipe{display:none}
+.tag{position:absolute;top:12px;background:#12292ce0;padding:5px 11px;border-radius:3px;pointer-events:none}
+#ta{left:12px}#tb{right:12px;text-align:right}
+#stage[data-mode=prije] #tb,#stage[data-mode=sada] #ta{display:none}
+#note{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#12292cd9;font-size:19px;padding:20px}
+#report{position:absolute;inset:0;overflow:auto;background:#12292cf7;padding:18px 22px}
+#report[hidden],#note[hidden]{display:none}
+table{border-collapse:collapse;margin:12px 0;font-variant-numeric:tabular-nums}
+th,td{padding:5px 14px 5px 0;text-align:right;border-bottom:1px solid #31494c}
+th:first-child,td:first-child{text-align:left}
+tr.sum td{font-weight:600;border-top:2px solid var(--gold)}
+.good{color:#a7dc9b}.bad{color:#ffab91}
+p{max-width:78ch;margin:.5em 0}
+</style></head><body>
+<div class="bar">
+  <span role="group" aria-label="Način"><button data-mode="klizac" aria-pressed="true">Klizač</button><button data-mode="prije">Prije</button><button data-mode="sada">Sada</button></span>
+  <span role="group" aria-label="Pogled" id="views"></span>
+  <span role="group" aria-label="Svjetlo"><button data-light="jutro" aria-pressed="true">Jutro</button><button data-light="zalazak">Zalazak</button></span>
+  <span><button id="measure" disabled>Izmjeri razliku</button></span>
+</div>
+<div id="stage" data-mode="klizac">
+  <iframe id="prije" title="Ranija verzija"></iframe><iframe id="sada" title="Sadašnja verzija"></iframe>
+  <div id="wipe" role="slider" tabindex="0" aria-label="Granica između verzija" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+  <div class="tag" id="ta">Prije <small>({{ranija}})</small> <b id="fa"></b></div><div class="tag" id="tb">Sada <b id="fb"></b></div>
+  <div id="report" hidden></div>
+  <div id="note">Učitavam obje verzije…</div>
+</div>
+<script type="module">
+const $ = (id) => document.getElementById(id), stage = $('stage'), sides = ['prije', 'sada'], K = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const FORT = /^(tvrdjava|tabor|ljubica|doksat|stijena2|gromade)/;
+let master = 'sada', busy = false;
+
+// Verzije se učitavaju jedna za drugom, da se ne takmiče za grafiku.
+async function load(side) {
+  const frame = $(side);
+  frame.src = `/${side}/index.html`;
+  await new Promise((r) => { frame.onload = r; });
+  const w = frame.contentWindow, d = w.document;
+  for (let i = 0; !w.kljuc; i++) { if (i > 600) throw new Error(`Verzija „${side}“ se nije učitala.`); await wait(100); }
+  const css = d.createElement('style');
+  css.textContent = 'header,.corner,.caption,.chip,.dock,.about,footer,#intro,#art,#status{display:none!important}';
+  d.head.append(css);
+  d.body.onclick = null; // ranija verzija je na svaki klik vraćala kameru na početak
+  d.documentElement.classList.add('immersive'); d.body.classList.add('entered', 'clean');
+  K[side] = w.kljuc;
+  w.kljuc.mb = w.performance.getEntriesByType('resource').filter((e) => e.name.includes(`/${side}/`)).reduce((a, e) => a + e.encodedBodySize, 0) / 1e6;
+  w.kljuc.control.addEventListener('start', () => { master = side; });
+  meter(side, w);
+}
+/** Sličice u sekundi dok se kamera kreće; u mirovanju nema šta da se mjeri. */
+function meter(side, w) {
+  const out = side === 'prije' ? $('fa') : $('fb'), k = K[side]; let n = 0, from = 0, key = '', movedAt = 0;
+  (function tick(now) {
+    w.requestAnimationFrame(tick);
+    const p = k.camera.position, at = `${p.x},${p.y},${p.z}`;
+    if (at !== key) { key = at; if (now - movedAt > 400) { n = 0; from = now; } movedAt = now; }
+    n++;
+    if (now - movedAt < 400) { if (now - from > 500) { out.textContent = `${Math.round((n * 1000) / (now - from))} sl/s`; n = 0; from = now; } } else out.textContent = '';
+  })(0);
+}
+function follow() {
+  requestAnimationFrame(follow);
+  if (busy || stage.dataset.mode !== 'klizac') return;
+  const a = K[master], b = K[master === 'sada' ? 'prije' : 'sada'];
+  b.camera.position.copy(a.camera.position); b.control.target.copy(a.control.target);
+}
+const press = (sel, on) => document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', on(b)));
+let view = 'zrak', light = 'jutro';
+function show(v) { view = v; for (const s of sides) K[s].view(v, true); press('[data-view]', (b) => b.dataset.view === v); }
+function setLight(l) { light = l; for (const s of sides) { const k = K[s], d = $(s).contentDocument; d.querySelector(`button[data-light=${l}]`).click(); k.camera.position.copy(K[master].camera.position); k.control.target.copy(K[master].control.target); } press('[data-light]', (b) => b.dataset.light === l); }
+function mode(m) {
+  const now = stage.dataset.mode;
+  if (now !== m && now !== 'klizac') master = now;
+  if (m !== 'klizac' && master !== m) { K[m].camera.position.copy(K[master].camera.position); K[m].control.target.copy(K[master].control.target); master = m; }
+  stage.dataset.mode = m; press('[data-mode]', (b) => b.dataset.mode === m); $('report').hidden = true;
+}
+
+function cut(x) { const p = Math.max(0, Math.min(100, x)); stage.style.setProperty('--cut', `${p}%`); $('wipe').setAttribute('aria-valuenow', Math.round(p)); }
+$('wipe').onpointerdown = (e) => { $('wipe').setPointerCapture(e.pointerId); };
+$('wipe').onpointermove = (e) => { if (e.buttons) cut(((e.clientX - stage.getBoundingClientRect().left) / stage.clientWidth) * 100); };
+$('wipe').onkeydown = (e) => { const d = { ArrowLeft: -2, ArrowRight: 2 }[e.key]; if (d) cut(Number($('wipe').getAttribute('aria-valuenow')) + d); };
+
+/** Čeka da kamera stane i da slika bude u punoj oštrini; tek tada se verzije smiju mjeriti. */
+async function settled(side) {
+  const k = K[side], w = $(side).contentWindow, end = performance.now() + 4000; let same = 0, key = '';
+  while (same < 8 && performance.now() < end) {
+    await new Promise((r) => w.requestAnimationFrame(r));
+    const c = k.camera, at = [...c.position.toArray(), ...c.quaternion.toArray(), ...k.ratio.slice(1)].join();
+    same = at === key && Math.abs(k.ratio[1] - k.ratio[2]) < 0.001 ? same + 1 : 0; key = at;
+  }
+  if (same < 8) throw new Error('Prizor se nije smirio, mjerenje nije pouzdano.');
+}
+const median = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+/** Jedna slika u punoj oštrini, do kraja nacrtana (čitanje jedne tačke čeka grafiku). */
+function draw(k) {
+  const gl = k.renderer.getContext(), t = performance.now();
+  k.past.detail?.(k.camera); k.renderer.render(k.scene, k.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  return performance.now() - t;
+}
+/** Vrijeme grafike po slici. Mjerač u grafici ne broji druge prozore; gdje ga nema, mjeri se obično vrijeme. */
+async function costs(k, count) {
+  const gl = k.renderer.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), out = [], asked = [];
+  for (let i = 0; i <= count; i++) {
+    const q = ext && gl.createQuery();
+    if (q) gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+    k.past.detail?.(k.camera); k.renderer.render(k.scene, k.camera);
+    if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); asked.push(q); }
+    const t = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    if (!q) out.push(performance.now() - t);
+  }
+  for (const q of asked) {
+    for (let i = 0; i < 200 && !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE); i++) await wait(10);
+    out.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q);
+  }
+  return out.slice(1); // prva slika još puni memoriju
+}
+/** Koliko se slika crta kad se ništa ne dira. */
+async function resting(side, ms) {
+  $(side).contentWindow.focus();
+  const info = K[side].renderer.info.render, from = info.frame, t = performance.now();
+  await wait(ms);
+  return ((info.frame - from) * 1000) / (performance.now() - t);
+}
+function pixels(k) {
+  k.past.animate(100); draw(k);
+  const src = k.renderer.domElement, c = Object.assign(document.createElement('canvas'), { width: Math.min(960, src.width) });
+  c.height = Math.round((src.height * c.width) / src.width);
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, c.width, c.height);
+  return x.getImageData(0, 0, c.width, c.height).data;
+}
+/** Sličice u sekundi dok kamera kruži, kao kad je okreće posjetilac. */
+async function orbit(side, ms) {
+  const k = K[side], w = $(side).contentWindow, c = k.camera.position, t = k.control.target, home = c.clone(); let n = 0, t0 = 0, warm = 0;
+  await new Promise((done) => (function step(now) {
+    const x = c.x - t.x, z = c.z - t.z, a = 0.006;
+    c.x = t.x + x * Math.cos(a) - z * Math.sin(a); c.z = t.z + x * Math.sin(a) + z * Math.cos(a);
+    if (warm < 12) { warm++; t0 = now; } else n++;
+    if (warm >= 12 && now - t0 > ms) { t0 = now - t0; done(); } else w.requestAnimationFrame(step);
+  })(0));
+  const sharp = k.ratio[1] / k.ratio[2]; c.copy(home);
+  return [(n * 1000) / t0, sharp];
+}
+async function measure() {
+  busy = true; $('note').hidden = false; $('report').hidden = true; $('measure').disabled = true;
+  const names = Object.keys(K.sada.VIEWS).filter((v) => K.prije.VIEWS[v]), rows = [], before = stage.dataset.mode, seen = view;
+  for (const [i, v] of names.entries()) {
+    $('note').textContent = `Mjerim: ${K.sada.VIEWS[v].title} (${i + 1} od ${names.length}). Ne diraj miš.`;
+    const r = { v, ms: { prije: [], sada: [] }, tri: {}, fps: {}, sharp: {}, rest: {} }, img = {}; let mask;
+    for (let round = 0; round < 2; round++) for (const s of round ? ['sada', 'prije'] : sides) {
+      stage.dataset.mode = s; K[s].view(v, true); await settled(s);
+      r.ms[s].push(...await costs(K[s], 6));
+      r.tri[s] = K[s].renderer.info.render.triangles;
+      if (!round) {
+        img[s] = pixels(K[s]);
+        if (s === 'prije') { // Tvrđava su tačke koje se promijene kad se ona sakrije.
+          const fort = []; K[s].past.group.traverse((o) => { if (o.visible && FORT.test(o.name)) fort.push(o); });
+          fort.forEach((o) => { o.visible = false; }); mask = pixels(K[s]); fort.forEach((o) => { o.visible = true; });
+        }
+      } else { r.rest[s] = await resting(s, 1000); [r.fps[s], r.sharp[s]] = await orbit(s, 1100); }
+    }
+    const sum = [0, 0], count = [0, 0];
+    for (let p = 0; p < img.prije.length; p += 4) {
+      const d = (a, b) => (Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2])) / 7.65, f = d(img.prije, mask) > 1 ? 0 : 1;
+      sum[f] += d(img.prije, img.sada); count[f]++;
+    }
+    r.diff = sum.map((x, f) => (count[f] > 500 ? x / count[f] : null));
+    for (const s of sides) { r.ms[s] = median(r.ms[s]); r.rest[s] = Math.min(100, (r.rest[s] * r.ms[s]) / 10); }
+    rows.push(r);
+  }
+  busy = false; mode(before); show(seen); $('note').hidden = true; $('measure').disabled = false;
+  report(rows); window.rezultat = rows;
+}
+function report(rows) {
+  const n = (x, d = 0) => (x == null ? '–' : x.toFixed(d).replace('.', ',')), avg = (f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
+  const gain = (a, b) => { const g = (1 - b / a) * 100; return `<span class="${g > 2 ? 'good' : g < -2 ? 'bad' : ''}">${g >= 0 ? '−' : '+'}${n(Math.abs(g))} %</span>`; };
+  const line = (r, name, cls = '') => `<tr class="${cls}"><td>${name}</td><td>${n(r.ms.prije, 1)}</td><td>${n(r.ms.sada, 1)}</td><td>${gain(r.ms.prije, r.ms.sada)}</td><td>${n(r.fps.prije)}</td><td>${n(r.fps.sada)}</td><td>${n(r.sharp.prije * 100)} %</td><td>${n(r.sharp.sada * 100)} %</td><td>${n(r.rest.prije)} %</td><td>${n(r.rest.sada)} %</td><td>${n(r.tri.prije / 1000)}</td><td>${n(r.tri.sada / 1000)}</td><td>${n(r.diff[0], 1)} %</td><td>${n(r.diff[1], 1)} %</td></tr>`;
+  const both = (k) => ({ prije: avg((r) => r[k].prije), sada: avg((r) => r[k].sada) });
+  $('report').innerHTML = `<button id="done">Zatvori tabelu</button><table><tr><th></th><th colspan="3">Rad grafike po slici, ms</th><th colspan="2">Sličica u sekundi</th><th colspan="2">Oštrina u pokretu</th><th colspan="2">Grafika u mirovanju</th><th colspan="2">Trouglova, hiljada</th><th colspan="2">Razlika u slici</th></tr>
+  <tr><th>Pogled</th><th>prije</th><th>sada</th><th>razlika</th><th>prije</th><th>sada</th><th>prije</th><th>sada</th><th>prije</th><th>sada</th><th>prije</th><th>sada</th><th>tvrđava</th><th>okolina</th></tr>
+  ${rows.map((r) => line(r, K.sada.VIEWS[r.v].title)).join('')}${line({ ms: both('ms'), fps: both('fps'), sharp: both('sharp'), rest: both('rest'), tri: both('tri'), diff: [0, 1].map((f) => { const a = rows.map((r) => r.diff[f]).filter((x) => x != null); return a.reduce((x, y) => x + y, 0) / a.length; }) }, 'Prosjek', 'sum')}</table>
+  <p><b>Rad grafike po slici</b> je najpouzdaniji broj: ista slika u punoj oštrini, naizmjenično u obje verzije. Manje je bolje.</p>
+  <p><b>Sličica u sekundi</b> pada i zbog drugih prozora koji troše grafiku; prije mjerenja ih zatvori, posebno druge kartice s ovom stranicom.</p>
+  <p><b>Grafika u mirovanju</b>: koliko je zauzeta dok niko ništa ne dira, zbog vode, dima i ptica.</p>
+  <p><b>Oštrina u pokretu</b>: na sporijem računaru stranica smanjuje rezoluciju dok se kamera kreće. 100 % znači da nije morala.</p>
+  <p><b>Razlika u slici</b> je prosječno odstupanje boje po tački: 0 % je ista slika. Do oko 2 % se teško primijeti.</p>
+  <p>Preuzimanje: prije ${n(K.prije.mb, 1)} MB, sada ${n(K.sada.mb, 1)} MB. Prozor ${stage.clientWidth} × ${stage.clientHeight}.</p>`;
+  $('report').hidden = false; $('done').onclick = () => { $('report').hidden = true; };
+}
+
+try {
+  for (const s of sides) await load(s);
+  for (const [v, { title }] of Object.entries(K.sada.VIEWS)) $('views').append(Object.assign(document.createElement('button'), { textContent: title, onclick: () => show(v) }));
+  [...$('views').children].forEach((b, i) => { b.dataset.view = Object.keys(K.sada.VIEWS)[i]; });
+  document.querySelectorAll('[data-mode]').forEach((b) => { if (b !== stage) b.onclick = () => mode(b.dataset.mode); });
+  document.querySelectorAll('[data-light]').forEach((b) => { b.onclick = () => setLight(b.dataset.light); });
+  $('measure').onclick = () => measure().catch((e) => { busy = false; $('measure').disabled = false; $('note').textContent = e.message; }); $('measure').disabled = false;
+  show(view); $('note').hidden = true; follow();
+  window.K = K; window.measure = measure;
+} catch (e) { $('note').textContent = e.message; }
+</script></body></html>
