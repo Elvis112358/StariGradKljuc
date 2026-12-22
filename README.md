@@ -30,6 +30,7 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 - `tools/uvod.mjs`, `tools/uvod.html`, `tools/uvod-let.js` — snimanje uvodnog videa; putanja, tempo i svjetlo su u `uvod-let.js`
 - `docs/REKONSTRUKCIJA-1530.md` — porijeklo i pouzdanost svakog dijela rekonstrukcije
 - `docs/RESEARCH.md` — istraživanje i nalazi iz knjige
+- `docs/hronologija/` — upute, tekstovi i referentne slike za izradu slika nove hronologije u ChatGPT-u
 - `docs/GEODATA.md` — izvori, licence, koordinatni sistem i ograničenja
 
 ## Poređenje dvije verzije
