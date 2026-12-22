@@ -8,18 +8,18 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (x) => 
 const FACTS = 'cinjenice.html';
 
 // Jedan korak skrola je jedna visina ekrana. Događaj ima onoliko koraka koliko i rečenica.
-const beats = EVENTS.map((e) => e.beats ?? e.story.map((text) => ({ at: [0.5, 0.5, 1], text })));
+const beats = EVENTS.map((e) => e.beats);
 const start = beats.reduce((s, b) => [...s, s.at(-1) + b.length], [0]), total = start.at(-1), n = EVENTS.length;
 
 const root = document.getElementById('vrijeme');
 root.setAttribute('aria-label', 'Ključ kroz vrijeme');
 root.innerHTML = `<div class="stage">
-  ${EVENTS.map((e, i) => (e.image ? `<div class="picture" data-n="${i}"><img data-src="${e.image.src}" width="${e.image.width}" height="${e.image.height}" alt="${e.image.alt}" decoding="async"></div>` : '')).join('')}
+  ${EVENTS.map((e, i) => `<div class="picture${e.image.credit ? ' photo' : ''}" data-n="${i}"><img data-src="${e.image.src}" width="${e.image.width}" height="${e.image.height}" alt="${e.image.alt}" decoding="async"></div>`).join('')}
   <div class="shade"></div><div class="dusk"></div>
   ${EVENTS.map((e, i) => `<article class="card" data-n="${i}"><h2><span>${e.year}</span> ${e.title}</h2>${beats[i].map((b) => `<p class="beat">${b.text}</p>`).join('')}
     ${e.enter ? '<button type="button" class="primary" data-enter></button>' : ''}
     <div class="foot">${e.people ? `<p>${touch ? 'Dodirni' : 'Klikni na'} ono što na slici svijetli i saznaj više.</p>` : ''}
-    <p>${e.image ? 'Prizor je zamišljen, a slika izrađena uz AI. ' : ''}<a href="${FACTS}${e.fact ? `#dogadjaj-${e.fact}` : ''}">${e.fact ? 'Šta kažu izvori' : 'Sve činjenice i izvori'}</a></p></div></article>`).join('')}
+    <p>${e.image.credit ?? 'Prizor je zamišljen, a slika izrađena uz AI.'} <a href="${FACTS}#dogadjaj-${e.fact}">Šta kažu izvori</a></p></div></article>`).join('')}
   ${EVENTS.map((e, i) => (e.people ?? []).map((p, k) => `<button type="button" class="name" data-n="${i}" data-k="${k}">${p.name}</button>`).join('')).join('')}
   <aside class="who" aria-live="polite" hidden><h3></h3><p></p><button type="button">Zatvori</button></aside>
   <nav class="rail" aria-label="Hronologija"><i class="gone"></i><i class="lily"></i><ol>${EVENTS.map((e, i) => `<li style="top:${(i / (n - 1)) * 100}%"><button type="button" aria-label="${e.year} ${e.title}"><b>${e.year}</b><b class="tiny">${e.tiny ?? e.year}</b><em>${e.title}</em></button></li>`).join('')}</ol></nav></div>`;
@@ -65,30 +65,28 @@ function draw(now) {
     const into = k ? smooth((p - start[k] + 0.3) / 0.22) : 1, out = k < n - 1 ? 1 - smooth((p - start[k + 1] + 0.55) / 0.22) : 1;
     const card = cards[k], on = calm ? Number(k === i) : Math.min(into, out), seen = calm ? on : Math.min(k ? smooth((p - start[k] + 0.45) / 0.35) : 1, k < n - 1 ? 1 - smooth((p - start[k + 1] + 0.45) / 0.35) : 1);
     card.style.opacity = open ? 0 : on; card.inert = on < 0.5 || Boolean(open);
-    if (views[k]) { views[k].style.opacity = seen; views[k].style.visibility = seen ? 'visible' : 'hidden'; }
+    views[k].style.opacity = seen; views[k].style.visibility = seen ? 'visible' : 'hidden';
     card.querySelectorAll('.beat').forEach((b, j) => b.classList.toggle('on', j === 0 || p >= start[k] + j - 0.35));
   });
 
   const e = EVENTS[i];
   let moving = false;
-  if (e.image) {
-    const base = look(i, p), goal = open ? { at: e.people[open.k].at, dusk: 0.8 } : base, small = phone.matches;
-    // Klik na osobu primakne kameru postepeno; skrol je već postepen sam po sebi.
-    if (!cam || cam.i !== i || calm) cam = { i, at: [...goal.at], dusk: goal.dusk, free: 0 };
-    else if (cam.free > 0) { const s = 1 - Math.exp(-dt / 170); cam.at = cam.at.map((v, j) => mix(v, goal.at[j], s)); cam.dusk = mix(cam.dusk, goal.dusk, s); cam.free -= dt; moving = true; } else { cam.at = [...goal.at]; cam.dusk = goal.dusk; }
-    const [fx, fy, z] = cam.at, field = small ? h * 0.74 : h, s = Math.max(w / e.image.width, field / e.image.height) * z, iw = e.image.width * s, ih = e.image.height * s, tx = small ? 0.58 : 0.67, ty = small ? 0.42 : 0.48;
-    const x = clamp(w * tx - fx * iw, w - iw, 0), y = clamp(field * ty - fy * ih, field - ih, 0); // na telefonu donji dio ekrana pripada tekstu
-    views[i].firstChild.style.transform = `translate3d(${x}px,${y}px,0) scale(${s})`;
-    shade.style.opacity = cam.dusk; shade.style.setProperty('--x', `${x + fx * iw}px`); shade.style.setProperty('--y', `${y + fy * ih}px`);
-    const edge = small ? rail.offsetWidth + 14 : cards[i].getBoundingClientRect().right + 12, floor = small ? (open ? who : cards[i]).offsetTop - 10 : h - 20;
-    seen = { i, x, y, s, box: [edge, 64, w - 8, floor], on: Number(cards[i].style.opacity) + Number(Boolean(open)) >= 0.5 };
-    for (const t of things[i]) { t.part = part(t); if (t.glow) { t.glow.style.transform = `translate3d(${x + t.glow.at[0] * s}px,${y + t.glow.at[1] * s}px,0) scale(${s})`; t.glow.classList.toggle('off', !t.part); } }
-    for (const d of names) {
-      const k = Number(d.dataset.k), v = Number(d.dataset.n) === i && things[i][k].part;
-      d.hidden = !v; if (v) { const half = d.offsetWidth / 2 + 6; d.style.transform = `translate(${clamp(v.x, seen.box[0] + half, w - half)}px,${Math.max(v.top - 12, 104)}px) translate(-50%,-100%)`; d.setAttribute('aria-pressed', open?.k === k); }
-    }
-    point();
-  } else { shade.style.opacity = 0; seen = null; for (const d of names) d.hidden = true; point(); }
+  const base = look(i, p), goal = open ? { at: e.people[open.k].at, dusk: 0.8 } : base, small = phone.matches;
+  // Klik na osobu primakne kameru postepeno; skrol je već postepen sam po sebi.
+  if (!cam || cam.i !== i || calm) cam = { i, at: [...goal.at], dusk: goal.dusk, free: 0 };
+  else if (cam.free > 0) { const s = 1 - Math.exp(-dt / 170); cam.at = cam.at.map((v, j) => mix(v, goal.at[j], s)); cam.dusk = mix(cam.dusk, goal.dusk, s); cam.free -= dt; moving = true; } else { cam.at = [...goal.at]; cam.dusk = goal.dusk; }
+  const [fx, fy, z] = cam.at, field = small ? h * 0.74 : h, s = Math.max(w / e.image.width, field / e.image.height) * z, iw = e.image.width * s, ih = e.image.height * s, tx = small ? 0.58 : 0.67, ty = small ? 0.42 : 0.48;
+  const x = clamp(w * tx - fx * iw, w - iw, 0), y = clamp(field * ty - fy * ih, field - ih, 0); // na telefonu donji dio ekrana pripada tekstu
+  views[i].firstChild.style.transform = `translate3d(${x}px,${y}px,0) scale(${s})`;
+  shade.style.opacity = cam.dusk; shade.style.setProperty('--x', `${x + fx * iw}px`); shade.style.setProperty('--y', `${y + fy * ih}px`);
+  const edge = small ? rail.offsetWidth + 14 : cards[i].getBoundingClientRect().right + 12, floor = small ? (open ? who : cards[i]).offsetTop - 10 : h - 20;
+  seen = { i, x, y, s, box: [edge, 64, w - 8, floor], on: Number(cards[i].style.opacity) + Number(Boolean(open)) >= 0.5 };
+  for (const t of things[i]) { t.part = part(t); if (t.glow) { t.glow.style.transform = `translate3d(${x + t.glow.at[0] * s}px,${y + t.glow.at[1] * s}px,0) scale(${s})`; t.glow.classList.toggle('off', !t.part); } }
+  for (const d of names) {
+    const k = Number(d.dataset.k), v = Number(d.dataset.n) === i && things[i][k].part;
+    d.hidden = !v; if (v) { const half = d.offsetWidth / 2 + 6; d.style.transform = `translate(${clamp(v.x, seen.box[0] + half, w - half)}px,${Math.max(v.top - 12, 104)}px) translate(-50%,-100%)`; d.setAttribute('aria-pressed', open?.k === k); }
+  }
+  point();
 
   const j = Math.max(0, start.findLastIndex((s, k) => k < n && s <= p)), f = j + (j < n - 1 ? clamp((p - start[j]) / beats[j].length) : 0);
   rail.style.setProperty('--p', f / (n - 1));

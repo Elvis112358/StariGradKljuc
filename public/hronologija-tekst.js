@@ -2,7 +2,8 @@
  * Događaji za hronologiju. Svaki podatak odavde mora stajati i u cinjenice.html, s izvorom; `fact` je broj tog događaja tamo.
  *
  * Svaki korak skrola (`beats`) ima jednu rečenicu i mjesto na slici: `at` je [x, y, uvećanje], u dijelovima slike, a `small` isto to za telefon kad treba drugačije.
- * `people` su ljudi i predmeti na koje se može kliknuti; obrisi su im u hronologija-obrisi.js, istim redom. Događaj bez slike ima samo `story`, po jednu rečenicu za svaki korak.
+ * `people` su ljudi i predmeti na koje se može kliknuti; obrisi su im u hronologija-obrisi.js, istim redom.
+ * Prava fotografija u `image` ima i `credit`, s autorom i licencom; ostalo su zamišljeni prizori.
  */
 export const EVENTS = [
   { year: 'Antika', title: 'Prvo utvrđenje', fact: 1,
@@ -154,5 +155,11 @@ export const EVENTS = [
       { name: 'Austrougarska vojska', at: [0.92, 0.55, 2.2], text: 'Među mrtvima i ranjenima bilo je 12 časnika.' },
       { name: 'Tvrđava', at: [0.58, 0.17, 2], text: 'Posada ju je napustila četrdeset godina ranije. Kako je tada izgledala i koliko je bila oštećena, izvori koje imamo ne kažu.' },
     ] },
-  { year: 'Danas', title: 'Šta je ostalo', story: ['Na stijeni i danas stoje četiri kule, bedemi i Ljubica.'] },
+  { year: 'Danas', title: 'Šta je ostalo', fact: 15,
+    image: { src: 'hronologija/danas.webp', width: 1672, height: 1114, alt: 'Fotografija iz 2024: stijena s ostacima zidova, niže bedem i obnovljena kula sa šiljatim krovom, a iza njih strmo šumovito brdo.',
+      credit: 'Fotografija: <a href="https://commons.wikimedia.org/wiki/File:Klju%C4%8D_%E2%80%93_tvr%C4%91ava_(2024)_01.jpg">Julian Nyča</a>, 2024, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.bs">CC BY-SA 4.0</a>, smanjena i zatamnjena.' },
+    beats: [
+      { at: [0.5, 0.45, 1], small: [0.5, 0.45, 1], text: 'Na stijeni i danas stoje četiri kule, bedemi i Ljubica.' },
+      { at: [0.56, 0.48, 1.4], small: [0.55, 0.48, 1.2], text: 'Kule su obnovljene, a stari grad je nacionalni spomenik Bosne i Hercegovine.' },
+    ] },
 ];

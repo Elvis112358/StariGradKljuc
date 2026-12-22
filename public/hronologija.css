@@ -3,6 +3,7 @@
 .stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;background:var(--deep)}
 .picture{position:absolute;inset:0;overflow:hidden}.picture img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform;opacity:0;transition:opacity .6s}.picture.here img{opacity:1}
 .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,36,38,.94),rgba(13,36,38,.8) 24%,rgba(13,36,38,.42) 37%,transparent 50%)}
+.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,36,38,.72) 34%,transparent 54%)} /* dnevna fotografija je svjetlija od naslikanih prizora */
 .dusk{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),transparent 14vh,rgba(8,24,27,.86) 68vh)}
 
 .card,.who{position:absolute;left:190px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:clamp(290px,calc(38vw - 190px),430px)}
@@ -33,6 +34,7 @@
 /* Uspravan ili uzak prozor: slika gore, tekst ispod nje. Isti uslov je u hronologija.js. */
 @media(max-width:700px),(max-aspect-ratio:6/5){
 .shade{background:linear-gradient(90deg,rgba(13,36,38,.8),transparent 34%),linear-gradient(transparent 34%,rgba(13,36,38,.9) 56%,var(--deep) 68%)}
+.photo::after{background:linear-gradient(90deg,rgba(13,36,38,.6),transparent 34%)}
 .dusk{background:radial-gradient(circle at var(--x) var(--y),transparent 12vh,rgba(8,24,27,.86) 46vh)}
 .card,.who{right:5%;width:auto;max-width:600px;top:auto;bottom:calc(100lvh - 100svh + 28px)}.foot{position:static}
 .card h2 span{font-size:62px;margin-bottom:2px}.card .foot p{margin-top:4px}}

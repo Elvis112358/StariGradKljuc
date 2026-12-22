@@ -16,27 +16,26 @@ function dimensions(b) {
 }
 
 test('svaki događaj ima sliku navedene veličine i obris za sve što se može kliknuti', async () => {
-  for (const { year, image, people = [], beats, story } of EVENTS) {
-    assert.ok((beats ?? story).length, year);
-    if (!image) continue;
-    const file = await read(image.src, null), name = image.src.match(/A\d\d/)[0];
+  for (const { year, image, people = [], beats } of EVENTS) {
+    assert.ok(beats.length, year);
+    const file = await read(image.src, null), name = image.src.match(/(\w+)\.webp/)[1];
     assert.deepEqual(dimensions(file), [image.width, image.height], image.src);
     assert.ok(file.length < 500e3 && image.alt.length > 40, image.src);
-    assert.equal(SHAPES[name].length, people.length, name);
+    assert.equal((SHAPES[name] ?? []).length, people.length, name);
+    if (!/^A\d\d$/.test(name)) assert.match(image.credit, /creativecommons|javno vlasništvo/, `${name}: fotografija ima autora i licencu`);
     for (const { at, small = at } of [...beats, ...people]) for (const v of [at, small]) assert.ok(v.length === 3 && v[0] > 0 && v[0] < 1 && v[1] > 0 && v[1] < 1 && v[2] >= 1, `${name}: ${v}`);
   }
 });
 
 test('svaki događaj vodi na isti događaj među činjenicama, a tamo svaki ima izvor', () => {
   const items = [...facts.matchAll(/<li id="dogadjaj-(\d+)"><b>(.*?)<\/b>([\s\S]*?)<\/li>/g)];
-  assert.equal(items.length, 14);
+  assert.equal(items.length, 15);
   for (const [, n, year, text] of items) assert.match(text, /<small>[\s\S]*<a href=/, `${n}. ${year}`);
-  for (const e of EVENTS.filter((x) => x.fact)) assert.equal(items[e.fact - 1][2].toLowerCase(), e.year.toLowerCase());
+  for (const e of EVENTS) assert.equal(items[e.fact - 1][2].toLowerCase(), e.year.toLowerCase());
 });
 
 test('imena, brojevi i godine iz hronologije stoje i među činjenicama', () => {
-  for (const { year, title, fact, beats = [], people = [] } of EVENTS) {
-    if (!fact) continue;
+  for (const { year, title, beats, people = [] } of EVENTS) {
     const said = [...beats, ...people].map((x) => x.text).join(' ');
     for (const [n] of said.matchAll(/\d{2,4}/g)) assert.ok(facts.includes(n), `${year} ${title}: ${n}`);
   }
