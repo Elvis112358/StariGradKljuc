@@ -6,9 +6,10 @@ Korisnik želi zaseban javni GitHub/Railway projekt **Stari Grad Ključ**. Tema:
 ## Postojeće stanje
 - GitHub repozitorij `Elvis112358/StariGradKljuc`, javni, osnovna grana `main`. Pristup za pisanje odobren je 22.12.2026. i početni kod je objavljen.
 - Railway projekt `kljuc-1530` napravljen u prethodnoj sesiji; demo adresa: `https://kljuc-1530-production.up.railway.app/`. Prvobitna Railway funkcija je 22.12.2026. zamijenjena GitHub izvorom `Elvis112358/StariGradKljuc@main` na istom servisu. Prvi deployment je `SUCCESS`. Start komanda je `npm start`, healthcheck `/`. Domena je ostala ista.
-- Ovaj paket sadrži `index.html`, `server.js`, `package.json`, `README.md` i ovo uputstvo.
-- Frontend koristi Three.js preko `esm.sh`, WebGL renderer i SVG fallback, OrbitControls, crtež s Wikimedia Commons. Prikazi: crtež, poređenje, 3D skica; kamera od Sane, iz zraka, kod bedema.
-- Trenutna geometrija (ravna rijeka, umjetni greben, stilizovane kule/kuće) **nije georeferencirana**, niti validirana s arheološkim podacima; ne predstavljati je kao stvaran izgled 1530.
+- Sve što se objavljuje je u `public/`; `server.js` služi samo taj folder. Struktura je u `README.md`.
+- Frontend koristi Three.js preko `esm.sh`, WebGL renderer i SVG fallback (`?svg` ga prisilno uključuje), OrbitControls i drvorez iz izdanja 1531. Prikazi: crtež, poređenje, 3D teren; kamera od Sane, iz zraka, kod bedema, šira okolina.
+- Teren je georeferenciran (Copernicus GLO-30 i OpenStreetMap), u lokalnom sistemu u metrima s ishodištem na tvrđavi: `docs/GEODATA.md`. `public/data/` se ne uređuje ručno nego skriptom `tools/build_geodata.py`.
+- Sloj `mapped` su današnji tlocrti iz OSM-a. Sloj `speculative` (visine zidova i kula, krovovi, kuće) **nema potvrdu u izvorima**; ne predstavljati ga kao stvaran izgled 1530.
 
 ## Kontekst prethodnog razgovora
 Korisnik je istraživao historiju Ključa od srednjeg vijeka nadalje: povelja Vukoslava Hrvatinića, ugarski pohod iz 1363, povrat tvrđave pod bosansku vlast oko 1389. i prikaz tvrđave iz Kuripešićevog putopisa 1530. Primarni interes je da se ovaj prikaz smjesti u današnje geografsko okruženje; široj javnosti ponuditi uvjerljivu i historiografski odgovornu 3D vizualizaciju. Privatno porodično istraživanje je izvan opsega javnog projekta.
