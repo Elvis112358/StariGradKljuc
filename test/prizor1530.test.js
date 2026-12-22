@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { thin } from '../public/geo.js';
+import { clusters, pieces, thin } from '../public/geo.js';
 
 const file = (path) => new URL(`../public/${path}`, import.meta.url);
 const meta = JSON.parse(await readFile(file('data/terrain1530.json')));
@@ -74,4 +74,20 @@ test('prorijeđena mreža tla nema rupa ni pukotina, a stijena ostaje puna', () 
   // Ivica bez para smije biti samo na rubu mreže i oko rupe, i to duga jedno polje.
   const open = [...edges.keys()].filter((e) => !edges.has(e.split('>').reverse().join('>')));
   assert.equal(open.length, 2 * (42 + 30) + 2 * (6 + 5));
+});
+
+test('mreža podijeljena na dijelove ima iste trouglove, a dijelovi su mali i odvojeni', () => {
+  const cols = 41, rows = 31, index = [];
+  for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) { const a = r * cols + c; index.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1); }
+  const xyz = Float32Array.from({ length: cols * rows * 3 }, (_, j) => { const i = Math.floor(j / 3); return [i % cols, 0, Math.floor(i / cols)][j % 3]; });
+  const parts = pieces(index, xyz, 300), key = (list) => { const out = []; for (let i = 0; i < list.length; i += 3) out.push([list[i], list[i + 1], list[i + 2]].join()); return out; };
+  assert.deepEqual(parts.flatMap((p) => key(p.index)).sort(), key(index).sort());
+  assert.ok(parts.length >= 8);
+  for (const { index: p, low, high } of parts) {
+    assert.ok(p.length / 3 <= 300);
+    for (const k of [0, 1, 2]) { const v = [...p].map((i) => xyz[i * 3 + k]); assert.deepEqual([low[k], high[k]], [Math.min(...v), Math.max(...v)]); }
+    assert.ok((high[0] - low[0]) * (high[2] - low[2]) < 40 * 30 * 0.35);
+  }
+  assert.deepEqual(clusters(new Float32Array([5, 5, 5, 5, 5, 5]), 1).map((l) => [...l]), [[0, 1]], 'iste tačke se ne mogu dijeliti u nedogled');
+  assert.deepEqual(clusters(new Float32Array(), 5), []);
 });

@@ -1,1 +1,1 @@
-{"name":"stari-grad-kljuc","version":"0.2.0","private":true,"type":"module","scripts":{"start":"node server.js","test":"node --test"}}
+{"name":"stari-grad-kljuc","version":"0.2.0","private":true,"type":"module","scripts":{"start":"node server.js","test":"node --test","poredi":"node tools/poredi.mjs"}}

@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { HeightGrid, toScene } from './geo.js';
+import { nextRatio, restGap, stopwatch } from './brzina.js';
+import { steady } from './kamera.js';
 import { buildMapped, buildSpeculative, buildTerrain } from './layers.js';
 
 const $ = (id) => document.getElementById(id);
@@ -172,14 +174,14 @@ async function start() {
 
   const camera = new T.PerspectiveCamera(45, 1, 0.3, 14000);
   const control = new OrbitControls(camera, renderer.domElement);
-  control.enableDamping = true;
+  const follow = steady(control);
   control.minDistance = 4;
   control.maxDistance = 1600;
   control.maxPolarAngle = 2.1;
   const ground = (e, n) => (era === '1530' && past ? past.ground(e, n) : grid.y(e, n));
   const place = ([e, n, up], abs) => new T.Vector3(e, abs ? up : ground(e, n) + up, -n);
 
-  let dirty = true, flight = null, fov = 45, current = 'logor';
+  let dirty = true, flight = null, fov = 45, current = 'logor', intro = false;
   const redraw = () => { dirty = true; };
 
   /** Vidni ugao je zadan za položen ekran; uspravnom treba širi da kadar stane. */
@@ -212,8 +214,8 @@ async function start() {
 
   function view(name, instant) {
     const v = simple ? SIMPLE : era === 'today' ? TODAY : VIEWS[name];
-    current = name;
-    for (const b of document.querySelectorAll('[data-view]')) {
+    current = name; intro = false;
+    for (const b of document.querySelectorAll('button[data-view]')) {
       const chosen = era === '1530' && b.dataset.view === name;
       b.setAttribute('aria-pressed', chosen);
       if (chosen) { const views = b.parentElement, row = views.scrollWidth > views.clientWidth + 1 ? views : views.parentElement, x = b.getBoundingClientRect(), y = row.getBoundingClientRect();
@@ -221,7 +223,7 @@ async function start() {
     }
     caption(v);
     go(v, instant);
-    if (name !== 'logor') setArt(0);
+    if (name !== 'logor' || era !== '1530') setArt(0);
     $('blend-box').hidden = era !== '1530' || name !== 'logor';
   }
 
@@ -232,7 +234,11 @@ async function start() {
     lens(); redraw();
   }
 
+  /** Kadar koji je posjetilac namjestio čeka ga kad se vrati iz „Danas“ u 1530. i obrnuto. */
+  const kept = {};
   function setEra(name) {
+    const again = name === era ? null : kept[name];
+    kept[era] = { from: camera.position.clone(), to: control.target.clone(), fov, camp };
     era = name;
     if (era === 'today' && !todayBuilt) {
       today.add(buildTerrain(grid, osm, { simple: false, textureSize: small ? 2048 : 4096 }));
@@ -243,12 +249,13 @@ async function start() {
       past.group.visible = era === '1530';
       scene.fog = era === '1530' ? past.fog : new T.Fog(0xdfe5df, 2500, 7500);
       scene.background = era === '1530' ? null : new T.Color(0xdfe5df);
-      if (era === '1530') past.light(document.querySelector('[data-light][aria-pressed=true]').dataset.light, scene);
+      if (era === '1530') past.light(document.querySelector('button[data-light][aria-pressed=true]').dataset.light, scene);
       else { scene.environment = null; renderer.toneMappingExposure = 1; }
     }
-    for (const b of document.querySelectorAll('[data-era]')) b.setAttribute('aria-pressed', b.dataset.era === era);
+    for (const b of document.querySelectorAll('button[data-era]')) b.setAttribute('aria-pressed', b.dataset.era === era);
     document.body.dataset.era = era;
     view(current, true);
+    if (again) { camera.position.copy(again.from); control.target.copy(again.to); ({ fov, camp } = again); lens(); redraw(); }
   }
 
   let width = 0, height = 0, share = 1, settle = 0;
@@ -274,11 +281,13 @@ async function start() {
   control.addEventListener('start', () => { flight = null; });
   control.addEventListener('change', redraw);
 
-  for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => { if (era !== '1530') setEra('1530'); view(b.dataset.view); };
-  for (const b of document.querySelectorAll('[data-era]')) b.onclick = () => setEra(b.dataset.era);
-  for (const b of document.querySelectorAll('[data-light]')) {
+  for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => { if (era !== '1530') setEra('1530'); view(b.dataset.view); };
+  // Ko odmah krene okretati ili zumirati, ne čeka kraj uvoda: drvorez nestaje, a kamera sluša ruku.
+  for (const n of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(n, () => { if (intro) { intro = false; flight = null; setArt(0); } }, { capture: true, passive: true });
+  for (const b of document.querySelectorAll('button[data-era]')) b.onclick = () => setEra(b.dataset.era);
+  for (const b of document.querySelectorAll('button[data-light]')) {
     b.onclick = () => {
-      for (const o of document.querySelectorAll('[data-light]')) o.setAttribute('aria-pressed', o === b);
+      for (const o of document.querySelectorAll('button[data-light]')) o.setAttribute('aria-pressed', o === b);
       past?.light(b.dataset.light, scene); redraw();
     };
   }
@@ -295,7 +304,8 @@ async function start() {
 
   // Slabija grafika ne stigne punu rezoluciju: u pokretu se smanjuje dok ne bude tečno, a u mirovanju je slika opet oštra.
   const full = simple ? 1 : renderer.getPixelRatio(), least = Math.min(full, 0.6);
-  let ratio = full, used = full, pace = 0, movedAt = -1e9;
+  const clock = stopwatch(simple ? null : renderer.getContext());
+  let ratio = full, used = full, pace = 0, movedAt = -1e9, triedAt = 0;
   const pose = new T.Vector3(), aim = new T.Quaternion();
   function sharpness(now, ms) {
     const moved = !pose.equals(camera.position) || !aim.equals(camera.quaternion);
@@ -304,8 +314,8 @@ async function start() {
     const moving = now - movedAt < 180;
     if (moving && moved && ms < 400) {
       pace = pace ? pace * 0.8 + ms * 0.2 : ms;
-      if (pace > 36 && ratio > least) { ratio = Math.max(least, ratio * 0.85); pace = 28; }
-      else if (pace < 19 && ratio < full) { ratio = Math.min(full, ratio * 1.04); pace = 24; }
+      const cost = clock.cost(), next = now - triedAt > 90 ? nextRatio(ratio, cost ?? pace, { least, full, measured: cost !== null }) : ratio;
+      if (next !== ratio) { ratio = next; triedAt = now; pace = 26; } // novi trošak se zna tek za koju sliku
     }
     const want = moving ? ratio : full;
     if (Math.abs(want - used) < 0.02) return;
@@ -335,9 +345,9 @@ async function start() {
   });
   renderer.domElement.addEventListener('webglcontextrestored', () => {
     clearTimeout(giveUp);
-    lost = false; renderer.domElement.style.visibility = '';
+    lost = false; clock.reset(); renderer.domElement.style.visibility = '';
     status.hidden = true;
-    if (era === '1530') past?.light(document.querySelector('[data-light][aria-pressed=true]').dataset.light, scene);
+    if (era === '1530') past?.light(document.querySelector('button[data-light][aria-pressed=true]').dataset.light, scene);
     part(share); redraw();
   });
   (function frame(now = performance.now()) {
@@ -358,17 +368,18 @@ async function start() {
       if (flight.t === 1) flight = null;
       dirty = true;
     }
-    control.update();
+    follow(dt);
     // Kamera ne smije pod teren.
     const floor = ground(camera.position.x, -camera.position.z) + 1.5;
     if (camera.position.y < floor) { camera.position.y = floor; camera.lookAt(control.target); }
     if (!simple) sharpness(now, ms);
     // Voda, dim i ptice traže stalno crtanje; na mobitelu i slabijoj grafici rjeđe.
     const alive = era === '1530' && past && !calm;
-    if (dirty || (alive && now - drawn > (ratio < full * 0.9 ? 80 : small ? 32 : 15))) {
+    if (dirty || (alive && now - drawn > restGap(clock.cost(), { small, weak: ratio < full * 0.9, away: !document.hasFocus(), covered: !document.body.classList.contains('entered') }))) {
       if (alive) past.animate(now / 1000);
       dirty = false; drawn = now;
-      renderer.render(scene, camera);
+      if (era === '1530') past?.detail(camera);
+      clock.start(); renderer.render(scene, camera); clock.stop();
     }
   })();
 
@@ -385,18 +396,19 @@ async function start() {
       setArt(100);
       camera.position.copy(back);
       go(v);
-      flight.time = 5; flight.lift = 0;
+      flight.time = 5; flight.lift = 0; intro = true;
       const t0 = performance.now();
       (function fade(now = performance.now()) {
+        if (!intro) return;
         const k = Math.min(1, (now - t0) / 3200);
         setArt(100 * (1 - ease(k)));
-        if (k < 1) requestAnimationFrame(fade);
+        if (k < 1) requestAnimationFrame(fade); else intro = false;
       })();
     }
-    setTimeout(() => { if (!document.body.classList.contains('entered')) return; $('intro').hidden = true; document.querySelector('[data-view=logor]').focus({ preventScroll: true }); }, calm ? 0 : 900);
+    setTimeout(() => { if (!document.body.classList.contains('entered')) return; $('intro').hidden = true; document.querySelector('button[data-view=logor]').focus({ preventScroll: true }); }, calm ? 0 : 900);
   };
   // Za provjeru iz konzole.
-  window.kljuc = { get ratio() { return [ratio, used, full]; }, scene, camera, control, renderer, grid, view, setEra, setArt, past, today, VIEWS };
+  window.kljuc = { get ratio() { return [ratio, used, full]; }, get cost() { return clock.cost(); }, scene, camera, control, renderer, grid, view, setEra, setArt, past, today, VIEWS };
 }
 
 start().catch((error) => {
