@@ -42,7 +42,7 @@
 @media(max-width:700px){
 .missing{left:88px;right:18px;top:80px}.card,.who{left:80px;right:16px;bottom:calc(100lvh - 100svh + 18px)}
 .card h2{font-size:23px;margin-bottom:8px}.card h2 span{font-size:46px}.card p,.who p{font-size:16px;line-height:1.42;margin-bottom:7px}.card .foot p{font-size:14px}.card .primary{width:auto}.who h3{font-size:25px}
-.rail{left:10px;top:78px;bottom:calc(100lvh - 100svh + 26px);width:64px}.rail button{font-size:12.5px;padding-left:20px;min-height:26px}.rail b{display:none}.rail .tiny{display:inline}.rail [aria-current] button{font-size:16px}
+.rail{left:10px;top:78px;bottom:calc(100lvh - 100svh + 26px);width:64px}.rail button{font-size:12.5px;padding-left:20px;min-height:26px}.rail b{display:none}.rail .tiny{display:inline}.rail [aria-current] button{font-size:14px}
 .rail::before,.gone{left:4px}.rail button::before{left:1px;width:8px;height:8px}.lily{left:5px;width:28px;height:33px}}
 @media(max-height:560px) and (min-width:701px){.rail{top:72px;bottom:16px}.rail button{min-height:18px;font-size:12px}.rail [aria-current] button{font-size:15px}
 .card,.who{padding-top:54px;width:42vw}.foot{position:static}.foot p:not(:last-child){display:none}.card .foot p{font-size:13px;margin:0}.card h2{font-size:19px;margin-bottom:6px}.card h2 span{display:inline;font-size:30px;margin-right:6px}.card p,.who p{font-size:14px;line-height:1.35;margin-bottom:5px}.card .primary{padding:8px 16px;font-size:15px}

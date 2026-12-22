@@ -25,7 +25,7 @@ A06 (kralj, 1463) je napravljena 22. 12. 2026. i određuje stil svih ostalih.
 4. Ako nešto ne valja, traži ispravku iste slike, a ne novu.
 5. Preuzmi je u najvećoj veličini i nazovi po oznaci, npr. `A05.png`.
 
-Red: slike A po hronologiji. A01 do A07 su gotove (ChatGPT, 22. 12. 2026), slijede A08 do A13, zatim B (počinje od B05), pa C. Kao uzorak stila bolje je priložiti A03 nego A06, jer A06 ima papirni rub koji ChatGPT ponavlja.
+Red: slike A po hronologiji. A01 do A13 su gotove (ChatGPT, 22. 12. 2026) i sve su na probnoj stranici. Slijedi B (počinje od B05), pa C. „Danas“ čeka pravu fotografiju. Kao uzorak stila bolje je priložiti A03 nego A06, jer A06 ima papirni rub koji ChatGPT ponavlja.
 
 ## Kako pogledati hronologiju
 
@@ -41,7 +41,7 @@ Ljudi i predmeti s opisom stalno blago svijetle, a jače pod mišem (odluka vlas
 
 Zlatni ljiljan na timelineu je `mockupi/slike/ljiljan.webp`, render iz `mockupi/ljiljan.py` (Blender 5.3) po našem crtežu grba.
 
-Prije objave na stranicu s činjenicama treba dodati, s izvorima: nalaz rimske opeke i crijepa (H. Redžić, *Srednjovjekovni gradovi u Bosni i Hercegovini*, zasad čitan samo preko novinskog članka), pobunu Vlatka Vukoslavića 1354. (Zavod USK) i kome je kraljica Katarina na kraju namijenila mač (Zavod USK).
+Prije objave na stranicu s činjenicama treba dodati, s izvorima: nalaz rimske opeke i crijepa (H. Redžić, *Srednjovjekovni gradovi u Bosni i Hercegovini*, zasad čitan samo preko novinskog članka), pobunu Vlatka Vukoslavića 1354. (Zavod USK) kome je kraljica Katarina na kraju namijenila mač (Zavod USK), imena šest Karlovčana i da pišu hrvatskom vicebanu u Turopolje, pet topova iz 1833, dizdara na čelu posade i 12 časnika iz 1878. (Kreševljaković 1953, str. 27), sastav posade: tobdžije, azebi i farisi (Zavod USK) i doček subaše Bahade 30. augusta 1530. (knjiga iz 1531).
 
 ## Folderi
 
