@@ -17,9 +17,9 @@ const big = (y) => (/\d/.test(y) ? y.replace(/\p{L}+\s?|\s\p{L}+/gu, '<small>$&<
 const root = document.getElementById('vrijeme');
 root.setAttribute('aria-label', 'Ključ kroz vrijeme');
 root.innerHTML = `<div class="stage">
-  ${EVENTS.map((e, i) => `<div class="picture${e.image.credit ? ' photo' : ''}" data-n="${i}"><img data-src="${e.image.src}" width="${e.image.width}" height="${e.image.height}" alt="${e.image.alt}" decoding="async"></div>`).join('')}
+  ${EVENTS.map((e, i) => `<div class="picture${e.image.credit ? ' photo' : ''}" data-n="${i}"><img class="soft" data-src="${e.image.src.replace('/', '/mali/')}" width="${e.image.width}" height="${e.image.height}" alt=""><img data-src="${e.image.src}" width="${e.image.width}" height="${e.image.height}" alt="${e.image.alt}" decoding="async"></div>`).join('')}
   <div class="shade"></div><div class="dusk"></div>
-  ${EVENTS.map((e, i) => `<article class="card" data-n="${i}"><h2><span>${big(e.year)}</span> ${e.title}</h2>${beats[i].map((b) => `<p class="beat">${b.text}</p>`).join('')}
+  ${EVENTS.map((e, i) => `<article class="card" data-n="${i}"><h2><span>${big(e.year)}</span> ${e.title}</h2><div class="story">${beats[i].map((b) => `<p class="beat">${b.text}</p>`).join('')}</div>
     ${e.enter ? '<button type="button" class="primary" data-enter></button>' : ''}${e.image.credit ? `<p class="credit">${e.image.credit}</p>` : ''}</article>`).join('')}
   ${EVENTS.map((e, i) => (e.people ?? []).map((p, k) => `<button type="button" class="name" data-n="${i}" data-k="${k}">${p.name}</button>`).join('')).join('')}
   <a class="info" title="Izvori za ovaj događaj"><span aria-hidden="true">i</span></a>
@@ -34,35 +34,47 @@ const views = EVENTS.map((_, i) => root.querySelector(`.picture[data-n="${i}"]`)
 
 // Ljudi i predmeti s opisom: obris za klik i platno sa sjajem, koje se nacrta kad se slika učita.
 const things = EVENTS.map((e) => (e.people ?? []).map((_, k) => ({ ...outline(SHAPES[e.image.src.match(/A\d\d/)[0]][k], e.image.width, e.image.height), glow: null })));
-/** Slike se učitavaju kako im se posjetilac približava. Prva čeka da se učita 3D prizor ili da stranica krene: inače bi uzele internet videu i prizoru. */
+/** Slike se učitavaju kako im se posjetilac približava. Prva čeka da se učita 3D prizor ili da stranica krene: inače bi uzele internet videu i prizoru. Male kopije (sve zajedno oko 100 KB) dođu odmah, pa ni brz skrol ne naiđe na prazno. */
 let free = false;
+const soft = views.map((v) => v.firstChild), full = views.map((v) => v.lastChild);
 function fetchNear() {
+  if (free) for (const s of soft) if (!s.src) s.src = s.dataset.src;
   if (free) for (const i of [near, near + 1, near - 1]) {
-    const img = views[i]?.firstChild;
+    const img = full[i];
     if (!img || img.src) continue;
-    img.onload = () => { views[i].classList.add('here'); for (const t of things[i]) views[i].append(t.glow = glow(img, t)); ask(); };
+    img.onload = () => img.decode().catch(() => {}).then(() => { views[i].classList.add('here'); setTimeout(() => soft[i].remove(), 900); rest(); });
     img.onerror = () => { img.removeAttribute('src'); }; // pokuša ponovo kad se posjetilac vrati na događaj
     img.src = img.dataset.src;
   }
 }
 
-let size = { w: 1, h: 1 }, want = 0, shown = 0, come = 0, here = 0, open = null, near = -1, frame = 0, last = 0, seen = null, hover = null, later = 0;
+/** Sjaj se crta tek kad se skrol smiri, jedan po jedan: crtanje traje i inače bi zakočilo skrolanje. */
+function rest(ms = 200) { clearTimeout(quiet); quiet = setTimeout(gleam, ms); }
+function gleam() {
+  const t = things[near]?.find((x) => !x.glow);
+  if (!t || !views[near].classList.contains('here')) return;
+  views[near].append(t.glow = glow(full[near], t)); void t.glow.offsetWidth; ask(); rest(60);
+}
+
+let size = { w: 1, h: 1, bar: 0, floor: [] }, want = 0, shown = 0, come = 0, here = 0, open = null, near = -1, frame = 0, last = 0, seen = null, hover = null, later = 0, finger = false, quiet = 0, turn = 0;
 const top = () => scrollY + root.getBoundingClientRect().top;
 const go = (p, behavior = calm ? 'instant' : 'smooth') => scrollTo({ top: top() + p * size.h + 1, behavior });
+/** S timelinea se ide pravo na događaj: slika se pretopi u izabranu, a one između se ne listaju. */
+const jump = (i) => { go(start[i], 'instant'); read(); shown = want; ask(); };
 
-/** Gdje kamera gleda: stoji na jednom mjestu slike, pa pred kraj koraka pređe na sljedeće. */
+/** Gdje kamera gleda: stoji na jednom mjestu slike, pa između dva koraka pređe na sljedeće. */
 function look(i, p) {
-  const list = beats[i], q = clamp(p - start[i], 0, list.length - 1), k = Math.floor(q), t = calm ? Math.round(q - k) : smooth((q - k - 0.35) / 0.65), a = list[k], b = list[k + 1] ?? a;
+  const list = beats[i], q = clamp(p - start[i], 0, list.length - 1), k = Math.floor(q), t = calm ? Math.round(q - k) : smooth((q - k - 0.2) / 0.6), a = list[k], b = list[k + 1] ?? a;
   const at = (x) => (phone.matches && x.small) || x.at;
   return { at: at(a).map((v, j) => mix(v, at(b)[j], t)), dusk: mix(a.dusk ?? 0, b.dusk ?? 0, t) };
 }
 
 /** Gdje slika stoji na ekranu. Kroz cijeli događaj kamera polako ide naprijed, pa se skrol osjeti i kad događaj ima samo jedan korak. */
 function place(k, p, at) {
-  const { w, h } = size, { image } = EVENTS[k], small = phone.matches, bar = !small && h <= 500 ? 56 : 0, field = small ? h * 0.74 : h; // na telefonu donji dio ekrana pripada tekstu, a položenom gore stoji traka s menijem
-  const push = calm ? 1 : 1 + 0.045 * clamp(p - start[k] + 0.35, 0, beats[k].length + 0.35), s = Math.max(w / image.width, field / image.height) * at[2] * push;
-  const iw = image.width * s, ih = image.height * s, x = clamp(w * (small ? 0.58 : 0.67) - at[0] * iw, w - iw, 0), y = clamp(bar + (field - bar) * (small ? 0.42 : 0.48) - at[1] * ih, field - ih, bar);
-  views[k].firstChild.style.transform = `translate3d(${x}px,${y}px,0) scale(${s})`;
+  const { w, h, bar, floor } = size, { image } = EVENTS[k], small = phone.matches, field = small ? floor[k] + 0.02 * h : h; // na uskom ekranu slika stoji između trake s menijem i teksta, a ne ispod njih
+  const push = calm ? 1 : 1 + 0.045 * clamp(p - start[k] + 0.5, 0, beats[k].length), s = Math.max(w / image.width, (field - bar) / image.height) * at[2] * push;
+  const iw = image.width * s, ih = image.height * s, x = clamp(w * (small ? 0.58 : 0.67) - at[0] * iw, w - iw, 0), y = clamp(bar + (field - bar) * (small ? 0.44 : 0.48) - at[1] * ih, field - ih, bar);
+  soft[k].style.transform = full[k].style.transform = `translate3d(${x}px,${y}px,0) scale(${s})`;
   for (const { glow: g } of things[k]) if (g) g.style.transform = `translate3d(${x + g.at[0] * s}px,${y + g.at[1] * s}px,0) scale(${s})`;
   return { x, y, s };
 }
@@ -75,28 +87,19 @@ function draw(now) {
   here = calm || Math.abs(come - here) > 0.9 ? come : here + (come - here) * ease;
   if (Math.abs(come - here) < 0.0005) here = come;
   const p = shown, { w, h } = size, small = phone.matches;
-  let i = n - 1; while (i > 0 && p < start[i] - 0.3) i--;
+  let i = n - 1; while (i > 0 && p < start[i] - 0.5 - (i > near ? -0.03 : 0.03)) i--; // malo zadrške, da slike ne trepere kad prst stoji na granici
   if (i !== near) arrive(i);
 
-  // Početna prelazi u hronologiju kroz mrak: dok se vidi oboje, prva slika tek sviće.
-  stage.style.setProperty('--dawn', smooth((here - 0.45) / 0.5)); stage.style.setProperty('--here', here); stage.classList.toggle('in', here > 0.4);
+  // Prva slika sviće ispod početne: rub između njih je mrak, ali ni na pola puta nije prazno.
+  stage.style.setProperty('--dawn', smooth((here - 0.15) / 0.4)); stage.style.setProperty('--here', here); stage.classList.toggle('in', here > 0.4);
 
-  // Između dva događaja jedna slika potone u mrak, pa iz njega izađe druga. Dvije se ne miješaju.
-  let spot = null;
-  EVENTS.forEach((e, k) => {
-    const q = p - start[k], left = start[k + 1] - p, first = !k, end = k === n - 1, only = Number(k === i);
-    const pic = calm ? only : Math.min(first ? 1 : smooth((q + 0.32) / 0.32), end ? 1 : smooth((left - 0.25) / 0.3));
-    const into = calm ? only : first ? 1 : smooth((q + 0.3) / 0.24), out = calm ? only : end ? 1 : smooth((left - 0.33) / 0.22), on = Math.min(into, out), card = cards[k], told = Boolean(open) && small;
-    views[k].style.opacity = pic; views[k].style.visibility = pic ? 'visible' : 'hidden';
-    card.style.opacity = told ? 0 : on; card.inert = on < 0.5 || told;
-    if (!calm) card.style.transform = `translateY(${(1 - into) * 18 - (1 - out) * 18}px)`;
-    if (pic || k === i) { const at = place(k, p, look(k, p).at); if (k === i) spot = { ...at, on: on >= 0.5 && here > 0.8 }; }
-    views[k].classList.toggle('set', k === i && here > 0.9 && q > -0.06 && (end || left > 0.55));
-    card.querySelectorAll('.beat').forEach((b, j) => b.classList.toggle('on', j === 0 || q >= j - 0.35));
-  });
+  // Skrol bira događaj, a smjena slika i teksta ide sama (arrive, u CSS-u): gdje god da stranica stane, jedna slika se vidi cijela.
+  const spot = { ...place(i, p, look(i, p).at), on: here > 0.8 }, beat = Math.round(clamp(p - start[i], 0, beats[i].length - 1));
+  views[i].classList.toggle('set', here > 0.9); cards[i].inert = Boolean(open) && small;
+  cards[i].querySelectorAll('.beat').forEach((b, j) => { b.classList.toggle('on', j <= beat); b.classList.toggle('now', j === beat); });
 
   const edge = small ? rail.offsetWidth + 14 : cards[i].offsetLeft + cards[i].offsetWidth + 12;
-  seen = { i, ...spot, box: [edge, 64, w - 8, small ? cards[i].offsetTop - 10 : h - 20] };
+  seen = { i, ...spot, box: [edge, 64, w - 8, small ? size.floor[i] - 10 : h - 20] };
   for (const t of things[i]) { t.part = part(t); t.glow?.classList.toggle('off', !t.part); }
   for (const d of names) { const t = things[i][d.dataset.k], v = Number(d.dataset.n) === i && t.part; d.hidden = !v; if (v) d.style.transform = `translate(${v.x}px,${v.t}px)`; }
 
@@ -111,8 +114,14 @@ function draw(now) {
   rail.style.setProperty('--p', f / (n - 1));
   if (shown !== want || here !== come) ask();
 }
-/** Novi događaj: ljiljan na timelineu, link na izvore i slike za susjedne događaje. */
+/** Novi događaj: smjena slike i teksta, ljiljan na timelineu, link na izvore i slike za susjedne događaje. */
+const FADE = 500; // isto trajanje je u hronologija.css
 function arrive(i) {
+  // Nova slika se pretopi preko stare. Stara ostaje ispod dok je nova ne pokrije, pa ni pri brzom skrolu nije prazno.
+  const now = performance.now(), v = views[i];
+  if (near >= 0) { views[near].left = now; views[near].classList.remove('on', 'set'); if (!calm && !(now - v.left < FADE)) v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE, easing: 'ease' }); }
+  v.classList.add('on'); v.style.zIndex = ++turn - 1e6;
+  cards.forEach((c, k) => { c.classList.toggle('on', k === i); c.inert = k !== i; });
   near = i; rail.style.setProperty('--at', i / (n - 1));
   marks.forEach((m, k) => { if (k === i) m.setAttribute('aria-current', 'step'); else m.removeAttribute('aria-current'); });
   info.href = `${FACTS}#dogadjaj-${EVENTS[i].fact}`; info.setAttribute('aria-label', `Izvori za ovaj događaj: ${EVENTS[i].year} ${EVENTS[i].title}`);
@@ -156,16 +165,21 @@ const ask = () => { if (!frame) { if (performance.now() - last > 100) last = per
 function read() {
   if (!size.h) return; // sakriveno, npr. u alatu za poređenje
   if (!free && scrollY > 40) { free = true; fetchNear(); }
-  want = clamp((scrollY - top()) / size.h, 0, total - 1); come = clamp(1 - root.getBoundingClientRect().top / size.h);
+  rest(); want = clamp((scrollY - top()) / size.h, 0, total - 1); come = clamp(1 - root.getBoundingClientRect().top / size.h);
   if (open && Math.abs(want - open.p) > 0.12) { hover = null; show(null); }
   ask();
 }
-function measure() { size = { w: stage.clientWidth, h: stage.clientHeight }; read(); }
+function measure() {
+  const head = document.querySelector('.top');
+  size = { w: stage.clientWidth, h: stage.clientHeight, bar: getComputedStyle(head).position === 'fixed' ? head.offsetHeight : 0, floor: cards.map((c) => c.offsetTop) };
+  views.forEach((v, k) => v.style.setProperty('--floor', `${size.floor[k]}px`)); read();
+}
 
 /**
  * Bilješka o onome što svijetli. Mišu se otvori čim zastane iznad i zatvori kad ode, bez klika.
- * Na dodir se otvori dodirom, a zatvori sama kad prođe dovoljno vremena za čitanje, na skrol ili dodir sa strane. Dodir na bilješku je zadrži.
+ * Na dodir se otvori dodirom, a zatvori sama: sekunda i po za svaki red teksta (36 slova). Zatvara je i skrol i svaki sljedeći dodir.
  */
+const LINE = 36, reading = (text) => 1500 * Math.max(2, Math.ceil(text.length / LINE));
 function show(k, by) {
   clearTimeout(later);
   if (k !== null && k === open?.k) return;
@@ -175,7 +189,7 @@ function show(k, by) {
   if (open) {
     const { name, text } = EVENTS[near].people[k];
     who.children[0].textContent = name; who.children[1].textContent = text;
-    if (by === 'touch') { const ms = 4000 + 75 * text.length; who.style.setProperty('--read', `${ms}ms`); void who.offsetWidth; who.classList.add('timed'); later = setTimeout(() => show(null), ms); }
+    if (by === 'touch') { const ms = reading(text); who.style.setProperty('--read', `${ms}ms`); void who.offsetWidth; who.classList.add('timed'); later = setTimeout(() => show(null), ms); }
   }
   ask();
 }
@@ -186,17 +200,19 @@ function aim(k) {
   light();
 }
 const own = (e) => e.target.closest('a,button,.rail,.who');
+// Šta je dodirnulo ekran pamti se ovdje: iPhone uz sam `click` i za prst javi „mouse“ (WebKit 282988), pa se bilješka ne bi zatvorila.
+stage.addEventListener('pointerdown', (e) => { finger = e.pointerType !== 'mouse'; });
 stage.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch') return;
+  if (e.pointerType !== 'mouse') return;
   if (e.target.closest('.who')) { hover = null; clearTimeout(later); return; } // s predmeta se smije preći na bilješku
   if (open?.by === 'mouse' && hover === null) hover = open.k;
   aim(own(e) ? null : hit(e.clientX, e.clientY, 5));
 });
-stage.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') aim(null); });
+stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') aim(null); });
 stage.addEventListener('click', (e) => {
-  if (e.target.closest('.who')) { clearTimeout(later); who.classList.remove('timed'); return; }
+  if (finger && e.target.closest('.who')) return show(null);
   if (own(e)) return;
-  const finger = e.pointerType === 'touch', k = hit(e.clientX, e.clientY, finger ? 16 : 5);
+  const k = hit(e.clientX, e.clientY, finger ? 16 : 5);
   show(finger && k === open?.k ? null : k, finger ? 'touch' : 'mouse');
 });
 // Tastatura i čitač ekrana: dugme je nevidljivo, a pokazuje ga sjaj i bilješka.
@@ -208,12 +224,12 @@ for (const d of names) {
 
 // Timeline: klik na godinu ili povlačenje.
 let drag = null;
-const pull = (e) => { const r = rail.getBoundingClientRect(), f = clamp((e.clientY - r.top) / r.height) * (n - 1), i = Math.min(n - 2, Math.floor(f)); go(mix(start[i], start[i + 1], f - i), 'instant'); };
+const pull = (e) => { const r = rail.getBoundingClientRect(), i = Math.round(clamp((e.clientY - r.top) / r.height) * (n - 1)); if (i !== near) jump(i); };
 rail.addEventListener('pointerdown', (e) => { if (e.button) return; drag = { y: e.clientY, moved: false, hit: e.target.closest('li') }; rail.setPointerCapture(e.pointerId); });
 rail.addEventListener('pointermove', (e) => { if (!drag) return; if (Math.abs(e.clientY - drag.y) > 5) { drag.moved = true; rail.classList.add('pulled'); } if (drag.moved) pull(e); });
-const drop = (e) => { if (e.type === 'pointerup' && drag && !drag.moved && drag.hit) go(start[marks.indexOf(drag.hit)]); drag = null; rail.classList.remove('pulled'); };
+const drop = (e) => { if (e.type === 'pointerup' && drag && !drag.moved && drag.hit) jump(marks.indexOf(drag.hit)); drag = null; rail.classList.remove('pulled'); };
 rail.addEventListener('pointerup', drop); rail.addEventListener('pointercancel', drop);
-marks.forEach((m, i) => { m.firstChild.onclick = (e) => { if (e.detail === 0) go(start[i]); }; }); // tastatura; miš i dodir su iznad
+marks.forEach((m, i) => { m.firstChild.onclick = (e) => { if (e.detail === 0) jump(i); }; }); // tastatura; miš i dodir su iznad
 
 for (const a of document.querySelectorAll('a[href="#vrijeme"]')) a.onclick = (e) => { e.preventDefault(); go(0); };
 // Dugme uz 1530. radi isto što i ono na početnoj, pa ima i isti natpis: dok se prizor učitava, čeka.

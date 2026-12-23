@@ -1,23 +1,25 @@
 /* Hronologija ispod prizora. Slika drži cijeli ekran, timeline stoji lijevo, a tekst ide preko tamnog dijela slike. */
 #vrijeme{position:relative;height:calc(var(--total)*100vh);height:calc(var(--total)*100lvh)}
 .stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;background:var(--deep)}
-.picture{position:absolute;inset:0;overflow:hidden}.picture img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform;opacity:0;transition:opacity .6s}.picture.here img{opacity:1}
+/* Nova slika se pretopi preko stare, a stara ostaje dok je nova ne pokrije: između dva događaja nikad nije prazno. */
+.picture{position:absolute;inset:0;overflow:hidden;visibility:hidden;transition:visibility 0s .5s}.picture.on{visibility:visible;transition:none}
+.picture img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform;opacity:0;transition:opacity .6s}.picture .soft,.picture.here img{opacity:1}
 .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,36,38,.94),rgba(13,36,38,.8) 24%,rgba(13,36,38,.42) 37%,transparent 50%)}
 .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,36,38,.72) 34%,transparent 54%)} /* dnevna fotografija je svjetlija od naslikanih prizora */
 .dusk{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),transparent 14vh,rgba(8,24,27,.86) 68vh);opacity:0;pointer-events:none;transition:opacity .4s}
 /* Početna i hronologija se ne vide jedna preko druge: ispod početne je mrak iz kojeg prva slika sviće. */
-.veil,.seam{position:absolute;z-index:4;inset:0;pointer-events:none;background:var(--deep);opacity:calc(1 - var(--dawn,0))}.seam{bottom:45%;background:linear-gradient(var(--deep) 8%,transparent);opacity:calc(7 - 7*var(--here,0))}
+.veil,.seam{position:absolute;z-index:4;inset:0;pointer-events:none;background:var(--deep);opacity:calc(1 - var(--dawn,0))}.seam{bottom:62%;background:linear-gradient(var(--deep) 8%,transparent);opacity:calc(7 - 7*var(--here,0))}
 .cue{position:absolute;z-index:5;left:50%;top:0;height:max(44px,6svh);transform:translateX(-50%);display:flex;align-items:center;gap:10px;font:17px Georgia,serif;text-decoration:none;white-space:nowrap;opacity:calc(1.4 - 4*var(--here,0))}.cue::before{content:"";width:20px;height:23px;background:url(hronologija/ljiljan.webp) center/contain no-repeat}.cue:hover{text-decoration:underline}.in .cue{visibility:hidden}
 
-.card{position:absolute;left:190px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:clamp(290px,calc(38vw - 190px),430px)}
+.card{position:absolute;left:190px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:clamp(290px,calc(38vw - 190px),430px);opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .16s,visibility 0s .16s,transform 0s .16s}.card.on{opacity:1;visibility:visible;transform:none;transition:opacity .35s .16s,transform .55s .16s cubic-bezier(.2,.7,.3,1)}
 .card h2{margin:0 0 16px;font-size:clamp(26px,2.2vw,34px)}.card h2 span{display:block;font-size:clamp(54px,6.4vw,104px);line-height:1;letter-spacing:-.02em;color:var(--gold);margin-bottom:8px;white-space:nowrap}.card h2 small{font-size:.38em;letter-spacing:0}
 .card p{margin:0 0 12px;font-size:clamp(17px,1.35vw,20px);line-height:1.5}
 .beat{opacity:0;transition:opacity .5s}.beat.on{opacity:1}
 .card .credit{position:absolute;bottom:8vh;margin:0;font-size:15px;color:#c9d6cd}.card .primary{margin:8px 0 4px}
-/* Bilješka: na računaru uz predmet, na uskom ekranu umjesto priče */
-.who{position:absolute;z-index:2;left:0;top:0;width:min(330px,34vw);padding:15px 18px 17px;border-radius:6px;background:rgba(12,32,34,.92);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}.who.on{opacity:1;visibility:visible}
-.who h3{margin:0 0 6px;font:400 23px/1.15 Georgia,serif;color:var(--gold)}.who p{margin:0;font-size:17px;line-height:1.5}
-.who i{display:none;height:2px;margin-top:12px;background:var(--gold);transform-origin:0 0}.timed i{display:block;animation:read var(--read) linear forwards}@keyframes read{to{transform:scaleX(0)}}
+/* Bilješka: cedulja boje papira, da se ne miješa s pričom. Na računaru uz predmet, na uskom ekranu umjesto priče. */
+.who{position:absolute;z-index:2;left:0;top:0;width:min(330px,34vw);padding:14px 18px 16px;border-radius:4px;overflow:hidden;background:var(--ink);color:#1f2f2e;box-shadow:0 10px 34px rgba(4,14,16,.55);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}.who.on{opacity:1;visibility:visible}
+.who h3{margin:0 0 6px;font:700 20px/1.2 Georgia,serif;color:#7a4312}.who p{margin:0;font-size:17px;line-height:1.5}
+.who i{display:none;position:absolute;left:0;right:0;bottom:0;height:4px;background:#b3772e;transform-origin:0 0}.timed i{display:block;animation:read var(--read) linear forwards}@keyframes read{to{transform:scaleX(0)}}
 /* Izvori za događaj na slici: uvijek na istom mjestu */
 .info{position:absolute;z-index:3;right:22px;bottom:22px;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:rgba(12,32,34,.8);display:grid;place-items:center;font:italic 23px/1 Georgia,serif;text-decoration:none;transition:border-color .2s,background .2s}.info:hover{border-color:var(--gold);background:#305253}
 
@@ -40,19 +42,22 @@
 
 /* Uspravan ili uzak prozor: slika gore, tekst ispod nje. Isti uslov je u hronologija.js. */
 @media(max-width:700px),(max-aspect-ratio:6/5){
-.shade{background:linear-gradient(90deg,rgba(13,36,38,.8),transparent 34%),linear-gradient(transparent 34%,rgba(13,36,38,.9) 56%,var(--deep) 68%)}
-.photo::after{background:linear-gradient(90deg,rgba(13,36,38,.6),transparent 34%)}
+.shade{background:linear-gradient(90deg,rgba(13,36,38,.86),rgba(13,36,38,.62) 17%,transparent 38%)}
+.picture::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent calc(var(--floor) - 17vh),rgba(13,36,38,.8) calc(var(--floor) - 3vh),var(--deep) calc(var(--floor) + 2vh))}
+.photo::after{background:linear-gradient(90deg,rgba(13,36,38,.6),transparent 34%),linear-gradient(transparent calc(var(--floor) - 17vh),rgba(13,36,38,.8) calc(var(--floor) - 3vh),var(--deep) calc(var(--floor) + 2vh))}
+/* Koraci priče stoje na istom mjestu, jedan po jedan: tekst je kraći, pa slici ostaje više ekrana. */
+.story{display:grid}.story .beat{grid-area:1/1;opacity:0;transition:opacity .16s}.story .now{opacity:1;transition:opacity .35s .16s}.told .card.on{opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s}
 .dusk{background:radial-gradient(circle at var(--x) var(--y),transparent 12vh,rgba(8,24,27,.86) 46vh)}
-.card,.who{left:190px;right:5%;width:auto;max-width:600px;top:auto;bottom:calc(100lvh - 100svh + 28px)}.who{padding:0;background:none}.card .credit{position:static}
+.card,.who{left:190px;right:5%;width:auto;max-width:600px;top:auto;bottom:calc(100lvh - 100svh + 28px)}.card .credit{position:static}
 .card h2 span{font-size:62px;margin-bottom:2px}
 .info{top:76px;bottom:auto}}
 @media(max-width:700px){
 .card,.who{left:80px;right:16px;bottom:calc(100lvh - 100svh + 18px)}
-.card h2{font-size:23px;margin-bottom:8px}.card h2 span{font-size:46px}.card p,.who p{font-size:16px;line-height:1.42;margin-bottom:7px}.card .credit{font-size:14px}.card .primary{width:auto}.who h3{font-size:25px}.info{right:12px;top:68px}
-.rail{left:10px;top:78px;bottom:calc(100lvh - 100svh + 26px);width:64px}.rail button{font-size:12.5px;padding-left:20px;min-height:26px}.rail b{display:none}.rail .tiny{display:inline}.rail [aria-current] button{font-size:14px}
+.card h2{font-size:23px;margin-bottom:8px}.card h2 span{font-size:46px}.card p,.who p{font-size:16px;line-height:1.42;margin-bottom:7px}.card .credit{font-size:14px}.card .primary{width:auto}.who p{margin:0}.who h3{font-size:19px}.info{right:12px;top:68px}
+.who{left:72px;right:12px;bottom:calc(100lvh - 100svh + 12px);padding:12px 15px 16px}.rail{left:10px;top:78px;bottom:calc(100lvh - 100svh + 26px);width:64px}.rail button{font-size:12.5px;padding-left:20px;min-height:26px}.rail b{display:none}.rail .tiny{display:inline}.rail [aria-current] button{font-size:14px}
 .rail::before,.gone{left:4px}.rail button::before{left:1px;width:8px;height:8px}.lily{left:5px;width:28px;height:33px}}
 @media(max-height:560px) and (min-width:701px){.rail{top:72px;bottom:16px}.rail button{min-height:18px;font-size:12px}.rail [aria-current] button{font-size:15px}
 .card{padding-top:54px;width:42vw}.card .credit{position:static;font-size:13px;margin:0}.who{padding:10px 13px 12px}.who h3{font-size:19px}.info{right:14px;bottom:14px}.card h2{font-size:19px;margin-bottom:6px}.card h2 span{display:inline;font-size:30px;margin-right:6px}.card p,.who p{font-size:14px;line-height:1.35;margin-bottom:5px}.card .primary{padding:8px 16px;font-size:15px}
 .shade{background:linear-gradient(90deg,rgba(13,36,38,.94) 40%,rgba(13,36,38,.6) 60%,transparent 74%)}}
-@media(prefers-reduced-motion:reduce){.beat,.glow,.picture img,.who,.dusk,.lily,.rail button::before{transition:none}.timed i{display:none}}
+@media(prefers-reduced-motion:reduce){.beat,.story .beat,.glow,.picture,.picture img,.card,.card.on,.told .card.on,.who,.dusk,.lily,.rail button::before{transition:none}.timed i{display:none}}
 .rail [aria-current] em{display:none}

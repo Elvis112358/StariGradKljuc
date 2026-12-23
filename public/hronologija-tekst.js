@@ -10,7 +10,7 @@ export const EVENTS = [
   { year: 'Antika', title: 'Prvo utvrđenje', fact: 1,
     image: { src: 'hronologija/A01.webp', width: 1672, height: 941, alt: 'Dva stražara uz vatru na rubu stijene gledaju prema Sani u magli. Iza njih je malo utvrđenje s drvenom ogradom, zgradom pokrivenom crijepom i osmatračnicom.' },
     beats: [
-      { at: [0.5, 0.5, 1], small: [0.72, 0.5, 1], text: 'Na stijeni iznad Sane već u rimsko doba stoji utvrđenje. Od njega su nađeni samo dijelovi opeke i crijepa.' },
+      { at: [0.5, 0.5, 1], small: [0.72, 0.6, 1.1], text: 'Na stijeni iznad Sane već u rimsko doba stoji utvrđenje. Od njega su nađeni samo dijelovi opeke i crijepa.' },
     ],
     people: [
       { name: 'Krov od crijepa', text: 'Dijelovi rimske opeke i crijepa nađeni su u srednjem dijelu grada i kod kule Ljubice. Husref Redžić po njima zaključuje da je tu bilo manje rimsko utvrđenje.' },
@@ -19,7 +19,7 @@ export const EVENTS = [
     image: { src: 'hronologija/A02.webp', width: 1672, height: 941, alt: 'Knez Vukoslav Hrvatinić sjedi za stolom dok pisar piše povelju. Pred njima stoje kmetica Marica i njen odrasli sin, kojeg majka drži za ruku.' },
     beats: [
       { at: [0.8, 0.52, 1.7], small: [0.82, 0.5, 1], text: 'Knez Vukoslav Hrvatinić 25. maja izdaje povelju „u svom gradu Ključu“. To je prvi siguran pomen Ključa.' },
-      { at: [0.515, 0.45, 1.3], small: [0.46, 0.5, 1], text: 'Njome daje slobodu sinu kmetice Marice.' },
+      { at: [0.515, 0.45, 1.3], small: [0.46, 0.5, 1], text: 'Poveljom daje slobodu sinu kmetice Marice.' },
     ],
     people: [
       { name: 'Knez Vukoslav', text: 'Sin Hrvatina Stjepanića i gospodar Ključa. Za slobodu su ga zamolili otac, Đuro, i njegova braća, a dao ju je pred svjedocima.' },
@@ -28,7 +28,7 @@ export const EVENTS = [
   { year: '1363.', title: 'Grad za grad', fact: 3,
     image: { src: 'hronologija/A03.webp', width: 1672, height: 941, alt: 'Vlatko pred kapijom Ključa pruža veliki željezni ključ kraljevom čovjeku u plavom ogrtaču. Iza Vlatka čekaju konji i natkrivena kola, a uz zid stoje vojnici s kopljima.' },
     beats: [
-      { at: [0.5, 0.5, 1], small: [0.68, 0.5, 1], text: 'Vlatko, sin kneza Vukoslava, ustupa Ključ ugarskom kralju. U zamjenu dobija slavonski grad Bršljanovac.' },
+      { at: [0.5, 0.5, 1], small: [0.68, 0.6, 1.2], text: 'Vlatko, sin kneza Vukoslava, ustupa Ključ ugarskom kralju. U zamjenu dobija slavonski grad Bršljanovac.' },
     ],
     people: [
       { name: 'Vlatko', text: 'Najstariji Vukoslavov sin, nazivao se ključkim knezom. Godine 1354. pobunio se protiv mladog bana Tvrtka, pa se s njim pomirio.' },
@@ -36,7 +36,8 @@ export const EVENTS = [
   { year: 'oko 1389.', tiny: '~1389.', title: 'Opet u Bosni', fact: 4,
     image: { src: 'hronologija/A04.webp', width: 1672, height: 941, alt: 'Hrvoje Vukčić Hrvatinić na konju prilazi otvorenoj kapiji Ključa. Prate ga vojnici, a pred kapijom čekaju stražari i mještani.' },
     beats: [
-      { at: [0.5, 0.5, 1], small: [0.585, 0.5, 1], text: 'Ugarska je u teškim prilikama. Hrvoje Vukčić Hrvatinić to vjerovatno koristi i vraća Ključ pod bosansku vlast.' },
+      { at: [0.5, 0.5, 1], small: [0.74, 0.6, 1.15], text: 'Ugarska je u teškim prilikama, a Hrvoje Vukčić Hrvatinić to vjerovatno koristi.' },
+      { at: [0.6, 0.45, 1.3], small: [0.55, 0.42, 1.2], text: 'Ključ se vraća pod bosansku vlast.' },
     ],
     people: [
       { name: 'Grb Kotromanića', text: 'Kosu gredu i šest ljiljana uzeo je Tvrtko I, vjerovatno nakon krunidbe 1377, a grb ostaje u upotrebi do 1463. Boje su iz kasnijih grbovnika i nisu sigurne.' },
@@ -44,7 +45,7 @@ export const EVENTS = [
   { year: '1446.', title: 'Varoš pod zidinama', fact: 5,
     image: { src: 'hronologija/A05.webp', width: 1672, height: 941, alt: 'Pijaca na putu kroz varoš: trgovac važe robu ženi s korpom, pored njih rade kovač i grnčar. Kuće stoje na strmoj padini, a iznad je tvrđava na litici.' },
     beats: [
-      { at: [0.5, 0.5, 1], small: [0.68, 0.5, 1], text: 'Ispod tvrđave je Podključ, varoš trgovaca i zanatlija. Spominje je povelja kralja Stjepana Tomaša od 22. augusta.' },
+      { at: [0.5, 0.5, 1], small: [0.68, 0.62, 1.32], text: 'Ispod tvrđave je Podključ, varoš trgovaca i zanatlija. Spominje je povelja kralja Stjepana Tomaša od 22. augusta.' },
     ],
     people: [
       { name: 'Kuće na padini', text: 'Tu su nacrtane i na drvorezu objavljenom 1531. Odluka o nacionalnom spomeniku lokalitet „Podgrađe“ smješta ispod južnih bedema, pa mjesto nije sasvim sigurno.' },
@@ -53,7 +54,7 @@ export const EVENTS = [
     image: { src: 'hronologija/A06.webp', width: 1644, height: 912, alt: 'Kralj Stjepan Tomašević s tri pratioca stoji pred otvorenom kapijom Ključa. Mahmud-⁠paša mu pruža ruku, a iza njega su osmanski vojnici i logor.' },
     beats: [
       { at: [0.5, 0.5, 1], text: 'Pred osmanskom vojskom kralj Stjepan Tomašević povlači se u Ključ i zatvara u tvrđavu.' },
-      { at: [0.675, 0.45, 1.32], small: [0.7, 0.45, 1.1], text: 'Predaje je velikom veziru Mahmud-⁠paši, uz obećanje da će slobodno otići.' },
+      { at: [0.675, 0.45, 1.32], small: [0.7, 0.45, 1.1], text: 'Kralj tvrđavu predaje velikom veziru Mahmud-⁠paši, uz obećanje da će slobodno otići.' },
       { at: [0.57, 0.4, 1.75], dusk: 1, text: 'Obećanje nije ispunjeno. Odveden je pred sultana u Jajce i pogubljen. Bio je posljednji bosanski kralj.' },
     ],
     people: [
@@ -97,7 +98,7 @@ export const EVENTS = [
   { year: '18. stoljeće', tiny: '18. st.', title: 'Dvjesto ljudi, sedam topova', fact: 12,
     image: { src: 'hronologija/A11.webp', width: 1672, height: 941, alt: 'Vojnici s turbanima guraju veliki bronzani top prema otvoru u bedemu. Jedan nosi topovsku kuglu, a drugi s rukom iznad očiju gleda niz dolinu.' },
     beats: [
-      { at: [0.5, 0.5, 1], small: [0.6, 0.5, 1], text: 'Pred rat 1737. u tvrđavi je dvjesto ljudi, s tri veća i četiri manja topa.' },
+      { at: [0.5, 0.5, 1], small: [0.6, 0.6, 1.12], text: 'Pred rat 1737. u tvrđavi je dvjesto ljudi, s tri veća i četiri manja topa.' },
     ],
     people: [
       { name: 'Posada', text: 'Činili su je topnici (tobdžije), pješaci (azebi) i konjanici (farisi). Početkom stoljeća bilo ih je 140.' },
@@ -105,7 +106,7 @@ export const EVENTS = [
   { year: '1838.', title: 'Kapija ostaje prazna', fact: 13,
     image: { src: 'hronologija/A12.webp', width: 1672, height: 940, alt: 'Posljednji vojnici s natovarenim magarcima odlaze niz put od Ključa. Starac sa štapom je zastao i okrenuo glavu, a kapija iza njega je otvorena i prazna.' },
     beats: [
-      { at: [0.5, 0.5, 1], small: [0.63, 0.5, 1], text: 'Osmanska posada napušta tvrđavu. Pet godina ranije u njoj je bilo samo pet topova.' },
+      { at: [0.5, 0.5, 1], small: [0.645, 0.6, 1.25], text: 'Osmanska posada napušta tvrđavu. Pet godina ranije u njoj je bilo samo pet topova.' },
     ] },
   { year: '1878.', title: 'Posljednji boj', fact: 14,
     image: { src: 'hronologija/A13.webp', width: 1672, height: 941, alt: 'Branitelji se zaklanjaju iza stijena ispod napuštene tvrđave. Žena s maramom, okrenuta leđima, nišani puškom prema vojsci u dolini.' },

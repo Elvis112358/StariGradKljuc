@@ -45,6 +45,19 @@ test('info ikona na svakoj slici vodi na izvore za taj događaj, a tamo piše da
   assert.match(facts, /zamišljeni prizori, a ne dokumenti\. Izrađene su uz AI/);
 });
 
+test('bilješka se na telefonu zatvori sama i kad Safari dodir javi kao klik mišem', () => {
+  const click = script.slice(script.indexOf("addEventListener('click'"), script.indexOf('// Tastatura i čitač ekrana'));
+  assert.match(script, /addEventListener\('pointerdown', \(e\) => \{ finger = e\.pointerType !== 'mouse'/);
+  assert.ok(click.length > 100 && !click.includes('e.pointerType'), 'WebKit 282988: vrsta dodira se ne čita iz klika');
+});
+
+test('između dva događaja nikad nije prazno: mala kopija slike stigne prije velike', async () => {
+  for (const { image } of EVENTS) {
+    const small = await read(image.src.replace('/', '/mali/'), null), [w, h] = dimensions(small);
+    assert.ok(small.length < 15e3 && Math.abs(w / h - image.width / image.height) < 0.01, image.src);
+  }
+});
+
 test('imena, brojevi i godine iz hronologije stoje i među činjenicama', () => {
   for (const { year, title, beats, people = [] } of EVENTS) {
     const said = [...beats, ...people].map((x) => x.text).join(' ');
