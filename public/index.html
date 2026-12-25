@@ -20,6 +20,7 @@ try{const q=new URLSearchParams(location.search);if(performance.getEntriesByType
   <script>if(document.documentElement.classList.contains('film')){const v=document.getElementById('fly');v.dataset.name=innerWidth<innerHeight*.92?'telefon':'racunar';v.autoplay=true;v.src=`uvod/${v.dataset.name}.mp4`}</script>
   <p id="status" role="status" hidden></p>
   <div class="corner"><button id="leave">✕ Izlaz</button><button id="sound" hidden>Zvuk: uključen</button><button id="tidy">Sakrij prozore</button></div>
+  <button id="back" hidden><span aria-hidden="true">←</span> Nazad u model</button>
   <button id="caption-open" class="chip" aria-expanded="false" hidden></button>
   <aside class="caption" id="caption" aria-live="polite"><button id="caption-close" aria-label="Skloni opis">✕</button><h2 id="view-title"></h2><p id="view-text"></p><span id="view-sure" class="tag"></span><details id="view-more"><summary>Šta je odakle?</summary><dl id="view-source"></dl></details></aside>
   <div class="dock">

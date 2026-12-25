@@ -12,6 +12,9 @@ from PIL import Image
 
 RASPON = 1.6
 SUNCE = (0.3, 1.0)  # logaritam svjetla: ispod prvog je sjena, iznad drugog puno sunce
+KRECNJAK = np.array([1.22, 1.11, .92], "f4")  # boja kamena u odnosu na svjetlinu snimka
+DUBOKO = -1.75  # ispod ovog logaritma svjetla je duboka sjena
+SJENA = np.array([1.52, 1.55, 1.63], "f4")
 # koje predmete iz prizora snimljena ploha zamjenjuje i gdje (kao DIJELOVI u peci.py); "rub" je širina na kojoj se pretapa u živi model
 STIJENE = "doksat|stijena2|gromade"
 UMJESTO = {
@@ -42,7 +45,8 @@ def calm(c, a):
 
 def clean(c, albedo, a):
     """Zrno iz proračuna je u svjetlu, a ne u boji kamena: svjetlo se izdvoji, u sjeni zagladi i vrati na oštru boju.
-    Na suncu ostaje kako je, jer tu zrna nema, a reljef kamena se vidi."""
+    Na suncu ostaje kako je, jer tu zrna nema, a reljef kamena se vidi.
+    Uz to se kamen sa snimka, koji je smeđ, približi svijetlom krečnjaku tvrđave, a sjena dobije hladnije svjetlo neba, kako je i oko vidi."""
     b = np.maximum(albedo, .004)
     light = np.log(np.clip(c / b, 1e-3, 1e3)).astype("f4")
     light[a < .5] = -30  # susjedni komad se ne miješa
@@ -50,8 +54,20 @@ def clean(c, albedo, a):
     for near_, wide in ((1.4, 2.5), (.5, 3.)):
         soft = cv2.bilateralFilter(soft, 13, near_, wide)
     lum = soft @ np.array([.3, .6, .1], "f4")
+    # Boja svjetla se u sjeni mijenja samo polako; šarene mrlje su zrno.
+    inside = (a > .5).astype("f4")
+    wide = lambda x: cv2.GaussianBlur(x, (0, 0), 14)
+    lum = np.where(lum < DUBOKO, DUBOKO + (lum - DUBOKO) * .62, lum)  # oko se u hladu privikne: najdublja sjena se malo podigne
+    hue = wide((soft - (soft @ np.array([.3, .6, .1], "f4"))[..., None]) * inside[..., None]) / np.maximum(wide(inside), 1e-4)[..., None]
+    soft = lum[..., None] + hue
     sun = np.clip((lum - SUNCE[0]) / (SUNCE[1] - SUNCE[0]), 0, 1)[..., None]
-    return np.where((a > .5)[..., None], np.exp(soft + (light - soft) * sun) * b, c)
+    own = b[..., 0] / b[..., 1]  # crijep i daske su mnogo crveniji od kamena, pa se o njima odlučuje tačku po tačku
+    even = cv2.GaussianBlur(b * (inside * (own < 1.7))[..., None], (0, 0), 9)  # a o kamenu za cijeli komad, da ne ostane šaren
+    red = np.where(own < 1.7, even[..., 0] / np.maximum(even[..., 1], 1e-5), own)
+    stone = np.clip((1.42 - red) / .12, 0, 1)[..., None]  # crijep ostaje crven
+    grey = (b @ np.array([.3, .6, .1], "f4"))[..., None] * KRECNJAK
+    b = b + (b * .45 + grey * .55 - b) * stone
+    return np.where((a > .5)[..., None], np.exp(soft + (light - soft) * sun) * b * (1 + (SJENA - 1) * (1 - sun)), c)
 
 
 def fill(c, a):

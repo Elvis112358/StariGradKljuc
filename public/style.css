@@ -40,6 +40,18 @@ dl{margin:24px 0;display:grid;gap:16px}dl div{display:grid;grid-template-columns
 .caption{max-height:calc(100% - 200px);overflow:auto;overscroll-behavior:contain}#caption-close{float:right;margin:-8px -10px 0 8px;background:none;border-color:transparent;width:44px;padding:0}#caption-close:hover{background:#305253}
 .chip{position:absolute;z-index:3;left:22px;top:76px;background:rgba(12,32,34,.8);max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis}
 .corner{position:absolute;z-index:4;right:22px;top:76px;display:flex;gap:8px}.corner button{background:rgba(12,32,34,.8)}#leave,.menu{display:none}
+.ulazi{position:absolute;z-index:2;inset:0;overflow:hidden;pointer-events:none}
+.ulaz{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;min-height:0;background:none;border:0;pointer-events:auto;will-change:transform;animation:ulaz-dolazi .5s}
+.ulaz:hover{background:none}.ulaz:focus-visible{outline-offset:6px;border-radius:12px}
+.ulaz svg{width:64px;height:64px;border-radius:50%;overflow:visible;animation:ulaz-sja 2.8s ease-in-out infinite;transition:scale .2s}.ulaz:hover svg{scale:1.1}
+.ulaz .krug{fill:rgba(16,34,34,.62);stroke:rgba(255,214,140,.9);stroke-width:1.4}.ulaz .luk{fill:none;stroke:#ffe3ad;stroke-width:2.4;stroke-linecap:round}.ulaz .svjetlo{fill:#ffcf7d}
+.ulaz .tok{fill:none;stroke:#fff2d2;stroke-width:2.6;stroke-dasharray:26 74;opacity:0;transform-origin:24px 24px}.ulaz.ceka .tok{opacity:1;animation:ulaz-ceka 1s linear infinite}
+.ulaz span{background:rgba(12,32,34,.84);border:1px solid rgba(232,197,137,.55);border-radius:99px;padding:4px 14px;font-size:15px}
+@keyframes ulaz-sja{0%,100%{box-shadow:0 0 14px 3px rgba(255,196,104,.42)}50%{box-shadow:0 0 34px 12px rgba(255,196,104,.62)}}
+@keyframes ulaz-dolazi{from{opacity:0}}@keyframes ulaz-ceka{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ulaz,.ulaz svg{animation:none}.ulaz svg{box-shadow:0 0 24px 7px rgba(255,196,104,.5)}}
+body:not(.entered) .ulazi,body:not(.entered) #back{display:none}
+#back{position:absolute;z-index:4;left:50%;top:76px;translate:-50% 0;background:var(--gold);border-color:var(--gold);color:var(--deep);font-size:17px;padding:10px 20px;border-radius:99px}#back:hover{background:#f5dcae}.immersive #back{top:max(16px,env(safe-area-inset-top))}
 .clean .caption,.clean .chip,.clean .dock{display:none}
 .immersive,.immersive body{overflow:hidden}.immersive .top{display:none}.immersive #leave{display:block}
 .immersive .scene{position:fixed;inset:0;z-index:20;height:100vh;height:100dvh;min-height:0}.immersive .corner,.immersive .caption,.immersive .chip{top:max(16px,env(safe-area-inset-top))}

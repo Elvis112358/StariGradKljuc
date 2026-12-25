@@ -5,6 +5,7 @@ import { nextRatio, restGap, stopwatch } from './brzina.js';
 import { steady } from './kamera.js';
 import { first } from './uvod.js';
 import { filmed } from './film/film.js';
+import { ulazi } from './film/ulaz.js';
 import { buildMapped, buildSpeculative, buildTerrain } from './layers.js';
 
 const $ = (id) => document.getElementById(id);
@@ -196,6 +197,7 @@ async function start() {
 
   let films = null; // snimljena mjesta, samo na računaru
   let circling = false, held = false; // kruženje oko odabranog dijela
+  let gates = null, pending = null, back = null, live = false; // vrata mjesta, mjesto u koje se ulazi, odakle je posjetilac došao i da li je tvrđava oživljena
   let dirty = true, flight = null, fov = 45, current = 'logor', intro = false;
   const redraw = () => { dirty = true; };
 
@@ -233,7 +235,8 @@ async function start() {
   function view(name, instant) {
     const v = simple ? SIMPLE : era === 'today' ? TODAY : VIEWS[name];
     if (films?.on && films.on.name === v.film && !instant) { const s = films.on.f.start; films.on.step.fill(0); films.on.look(s.yaw, s.pitch, s.fov); return; }
-    unfilm(); feet(false); left = null;
+    unfilm(); feet(false); pending = back = null;
+    if (live && !v.krug && v.film !== 'soba' && v.film !== 'tabor') enliven(false);
     if (films && v.film) films.load(v.film).catch(() => {});
     current = name; intro = false;
     for (const b of document.querySelectorAll('button[data-view]')) {
@@ -244,14 +247,14 @@ async function start() {
     }
     caption(v);
     go(v, instant);
-    if (circling && !instant) orbit(true);
+    if ((circling || live) && v.krug && !instant) orbit(true);
     if (name !== 'logor' || era !== '1530') setArt(0);
     $('blend-box').hidden = era !== '1530' || name !== 'logor';
   }
 
   // Hodanje: tipke WASD i strelice, ili klik na mjesto kuda se želi. Pješak ostaje na visini očiju, a iz zraka se leti.
   const keys = new Set(), WALK = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0], KeyA: [0, -1], KeyD: [0, 1] }, TURN = { ArrowLeft: -1, ArrowRight: 1, KeyQ: -1, KeyE: 1 }, ray = new T.Raycaster();
-  let foot = false, pace_ = 0, left = null;
+  let foot = false, pace_ = 0;
   function feet(v) { if (foot === v) return; foot = v; control.minDistance = v ? 0.2 : 4; control.enableZoom = !v; if (v) { const d = control.target.clone().sub(camera.position).setLength(1); control.target.copy(camera.position).add(d); } }
   addEventListener('keydown', (e) => { if (!document.body.classList.contains('entered') || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|SUMMARY)$/.test(e.target.tagName)) return; if (WALK[e.code] || TURN[e.code]) { keys.add(e.code); e.preventDefault(); } });
   addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
@@ -263,7 +266,7 @@ async function start() {
       if (!going) return;
       const v = (films.on.f.inside ? 0.8 : 1.5) * pace_ * dt;
       if (films.walk(ahead * v, aside * v) || films.on.f.inside) return;
-      left = films.on.name; unfilm(); feet(true);
+      back = null; unfilm(); feet(true);
     }
     if (!going && !turn) return;
     flight = null; if (Number(blend.value) > 0) setArt(0); if (!foot) feet(true);
@@ -281,7 +284,7 @@ async function start() {
     ray.set(o, d); ray.far = hit ?? 2500; const solid = past?.solid?.() ?? []; const wall = solid.length ? ray.intersectObjects(solid, false)[0] : null;
     const t = wall ? Math.max(0, wall.distance - 4) : hit; if (t === null || t < 1.5) return;
     let to = o.clone().addScaledVector(d, t); const spot = films?.near(to, Math.min(28, 6 + t * 0.12)); if (spot && spot !== films.on?.name) { const name = Object.keys(VIEWS).find((k) => VIEWS[k].film === spot); if (name) return view(name); }
-    left = films?.on?.name ?? left; unfilm(); feet(false); setArt(0);
+    feet(false); setArt(0);
     const h = ground(to.x, -to.z) + 1.75, b = new T.Vector3(to.x, h, to.z), flat = new T.Vector3(d.x, Math.max(-0.12, Math.min(0.12, d.y * 0.4)), d.z).normalize(), far = camera.position.distanceTo(b);
     flight = { t: 0, a: camera.position.clone(), b, ta: control.target.clone(), tb: b.clone().addScaledVector(flat, 30), fa: fov, fb: 58, ca: camp, cb: 0, lift: far < 40 ? 0 : Math.min(50, far * 0.1), time: Math.min(4.6, 1.1 + far / 70) }; redraw();
   }
@@ -296,7 +299,7 @@ async function start() {
   /** Kadar koji je posjetilac namjestio čeka ga kad se vrati iz „Danas“ u 1530. i obrnuto. */
   const kept = {};
   function setEra(name) {
-    unfilm();
+    unfilm(); if (live && name !== '1530') enliven(false);
     const again = name === era ? null : kept[name];
     kept[era] = { from: camera.position.clone(), to: control.target.clone(), fov, camp };
     era = name;
@@ -343,12 +346,12 @@ async function start() {
 
   for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => { if (era !== '1530') setEra('1530'); view(b.dataset.view); };
   // Ko odmah krene okretati ili zumirati, ne čeka kraj uvoda: drvorez nestaje, a kamera sluša ruku.
-  for (const n of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(n, () => { if (intro) { intro = false; flight = null; setArt(0); left = 'logor'; } }, { capture: true, passive: true });
+  for (const n of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(n, () => { if (intro) { intro = false; flight = null; setArt(0); } }, { capture: true, passive: true });
   for (const b of document.querySelectorAll('button[data-era]')) b.onclick = () => setEra(b.dataset.era);
   for (const b of document.querySelectorAll('button[data-light]')) {
     b.onclick = () => {
       for (const o of document.querySelectorAll('button[data-light]')) o.setAttribute('aria-pressed', o === b);
-      unfilm(); past?.light(b.dataset.light, scene); stone?.show(b.dataset.light === 'jutro'); redraw();
+      unfilm(); past?.light(b.dataset.light, scene); stone?.show(live && b.dataset.light === 'jutro'); redraw();
     };
   }
   blend.oninput = () => {
@@ -358,9 +361,8 @@ async function start() {
   };
 
   if (!simple && !small) {
-    films = filmed({ host: root, camera, control, ground, changed(name) { $('sound').hidden = !films?.FILMS[name]?.sound; } });
-    const load = films.load; films.load = (n) => load(n).then((a) => { a.tap = tap; return a; });
-    $('sound').onclick = () => { films.loud = !films.loud; $('sound').textContent = films.loud ? 'Zvuk: uključen' : 'Zvuk: isključen'; };
+    films = filmed({ host: root, camera, control, ground, changed: tell, dropped: (n) => gates?.forget(n) });
+    $('sound').onclick = () => { films.loud = !films.loud; hum?.set(films.loud && live && !films.on); $('sound').textContent = films.loud ? 'Zvuk: uključen' : 'Zvuk: isključen'; };
     let down = null; renderer.domElement.addEventListener('pointerdown', (e) => { down = e.button === 0 ? [e.clientX, e.clientY, performance.now()] : null; });
     renderer.domElement.addEventListener('pointerup', (e) => { if (!down || era !== '1530' || !control.enabled || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || performance.now() - down[2] > 450) return; const b = root.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), camera); tap(ray.ray.origin.toArray(), ray.ray.direction.toArray()); });
     renderer.domElement.addEventListener('wheel', (e) => { if (!foot) return; e.preventDefault(); fov = Math.min(72, Math.max(22, fov * Math.exp(e.deltaY * 0.0009))); lens(); redraw(); }, { passive: false });
@@ -393,20 +395,69 @@ async function start() {
   }
 
   const morning = () => era === '1530' && document.querySelector('button[data-light=jutro]').getAttribute('aria-pressed') === 'true';
-  /** Kamera je stigla: ako je mjesto snimljeno, model se pretopi u snimak. */
-  function arrive() { const f = VIEWS[current].film; if (films && f && morning() && Number(blend.value) === 0 && (films.FILMS[f].inside || films.near(camera.position, 1.5) === f)) films.enter(f); }
-  /** Pješak koji zastane blizu snimljenog mjesta priđe mu i uđe u snimak. */
-  let still = 0; function rest(now) {
-    if (!films || films.on || flight || !foot || !morning()) { still = now; return; }
-    const spot = films.near(camera.position, 5); if (!spot) { left = null; still = now; return; } if (keys.size || spot === left || now - still < 350) { if (keys.size) still = now; return; }
-    const b = new T.Vector3(...films.eye(spot)), d = control.target.clone().sub(camera.position).setLength(30); current = Object.keys(VIEWS).find((k) => VIEWS[k].film === spot) ?? current; films.load(spot);
-    flight = { t: 0, a: camera.position.clone(), b, ta: camera.position.clone().add(d), tb: b.clone().add(d), fa: fov, fb: fov, ca: camp, cb: camp, lift: 0, time: 0.9 }; feet(false);
-  }
+  /** Kamera je stigla na mjesto u koje je posjetilac kliknuo: model se pretopi u snimak. */
+  function arrive() { const f = pending; if (!f || !films) return; pending = null; setArt(0); gates.busy(f, true); films.enter(f).finally(() => gates.busy(f, false)); }
   let seen = true, last = performance.now(), drawn = 0;
   new IntersectionObserver(([x]) => { seen = x.isIntersecting; redraw(); }).observe(root);
   // Snimljena površina tvrđave dolazi poslije ostalog; dok ne stigne, vidi se model.
-  let stone = null;
-  if (!simple && !small) import('./film/tvrdjava.js').then((m) => m.tvrdjava({ renderer, group: past.group, layers: past.layers })).then((s) => { stone = s; s.show(morning()); window.kljuc.stone = s; redraw(); }).catch((e) => console.warn(e));
+  let stone = null, life = null, hum = null, waking = null;
+  /** Snimljeni kamen, zastave, ptice i ljudi; učitava se kad se posjetilac približi tvrđavi. */
+  const wake = () => waking ??= Promise.all([import('./film/tvrdjava.js').then((m) => m.tvrdjava({ renderer, group: past.group, layers: past.layers, scene, camera })), import('./film/zivot.js').then((m) => m.zivot({ group: past.group, model: past.model, sun: past.sun, ground, camera }))])
+    .then(([s, l]) => { stone = s; life = l; Object.assign(window.kljuc, { stone, life }); redraw(); }).catch((e) => { waking = null; throw e; });
+  const spot = () => ({ from: camera.position.clone(), to: control.target.clone(), fov, camp, name: current });
+  /** Šta je sada otvoreno: od toga zavise dugme za povratak i zvuk. */
+  function tell() {
+    const film = films?.on; $('back').hidden = !film && !live; $('sound').hidden = !(film ? film.f.sound : live); document.body.classList.toggle('zivo', live);
+    hum?.set(films.loud && live && !film);
+  }
+  /** Oživi tvrđavu ili je vrati u običan model. Kamen se pretapa od mjesta na koje je posjetilac gledao. */
+  async function enliven(on) {
+    if (on === live) return; live = on;
+    const heart = control.target.toArray();
+    if (!on) { circling = false; $('circle').setAttribute('aria-pressed', false); stone?.reveal(false, heart); life?.show(false); tell(); redraw(); return; }
+    tell(); // zvuk smije krenuti samo uz klik, pa se pravi odmah
+    import('./film/zvuk.js').then(({ zvuk }) => { hum ??= zvuk({ river: 0.6, fire: 0.45, mix: [0.13, 0.1, 0.95], birds: 1.7, flags: 1.1, work: 1.7 }); tell(); }).catch((e) => console.warn(e));
+    gates.busy('tvrdjava', true);
+    try { await wake(); } catch (e) { console.warn(e); } finally { gates.busy('tvrdjava', false); }
+    if (!live) return;
+    if (morning()) stone?.reveal(true, heart); life?.show(true); redraw();
+  }
+  /** Klik na vrata. Zapamti se odakle je posjetilac došao, da ga „Nazad u model“ vrati na isto mjesto. */
+  function step(name) {
+    if (!morning()) document.querySelector('button[data-light=jutro]').click(); // snimljeno je jutro
+    const was = spot(); setArt(0);
+    if (name === 'tvrdjava') {
+      const k = (v) => VIEWS[v].krug, far = (v) => Math.hypot(k(v)[0] - control.target.x, k(v)[2] - control.target.y, -k(v)[1] - control.target.z);
+      if (!VIEWS[current].krug) { view(Object.keys(VIEWS).filter(k).sort((a, b) => far(a) - far(b))[0]); }
+      back = was; enliven(true); if (!calm) orbit(true); return;
+    }
+    const v = Object.keys(VIEWS).find((k) => VIEWS[k].film === name), eye = place(VIEWS[v].from, VIEWS[v].abs), there = camera.position.distanceTo(eye) < 1.5;
+    view(v); back = was; pending = name;
+    if (there) { flight = null; arrive(); }
+  }
+  /** Jedan klik vraća na isto mjesto u modelu. */
+  function home() {
+    const p = back, film = films.on; back = pending = null;
+    if (film) unfilm(); else enliven(false);
+    if (!p) return;
+    if (p.name !== current) { const v = VIEWS[p.name]; current = p.name; caption(v); for (const b of document.querySelectorAll('button[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === current); $('blend-box').hidden = current !== 'logor'; }
+    const far = camera.position.distanceTo(p.from);
+    flight = { t: 0, a: camera.position.clone(), b: p.from, ta: control.target.clone(), tb: p.to, fa: fov, fb: p.fov, ca: camp, cb: p.camp, lift: far > 60 ? Math.min(50, far * 0.12) : 0, time: calm ? 0.01 : Math.min(3.2, 1.1 + far / 120) }; redraw();
+  }
+  if (films) {
+    $('back').onclick = home;
+    const eye = (n, up) => () => { const e = films.eye(n), a = (films.FILMS[n].az + films.FILMS[n].start.yaw * 57.3) * Math.PI / 180; return [e[0] + Math.sin(a) * 5, e[1] + up, e[2] - Math.cos(a) * 5]; };
+    const heart = () => { const k = VIEWS[current].krug ?? VIEWS.zrak.krug; return [k[0], k[2] + 9, -k[1]]; };
+    gates = ulazi({ host: wrap, camera, open: step, places: [
+      { name: 'logor', label: 'Uđi u logor', near: 110, at: eye('logor', 0.4), load: () => films.load('logor') },
+      { name: 'sokak', label: 'Uđi u sokak', near: 75, at: eye('sokak', 0.4), load: () => films.load('sokak') },
+      { name: 'tabor', label: 'Uđi u dvorište', near: 80, at: eye('tabor', 0.4), load: () => films.load('tabor') },
+      { name: 'soba', label: 'Uđi u sobu', near: 62, at: () => { const e = films.eye('soba'); return [e[0], e[1] + 1, e[2]]; }, load: () => films.load('soba') },
+      { name: 'tvrdjava', label: 'Oživi tvrđavu', near: 270, at: heart, load: wake },
+    ] });
+  }
+  /** Vrata se nude samo u prizoru 1530, dok posjetilac ne putuje i nije već unutra. */
+  const offered = (n) => era === '1530' && !flight && !films.on && !pending && Number(blend.value) === 0 && !intro && (n !== 'tvrdjava' || !live);
   const ease = (t) => t * t * (3 - 2 * t);
   // Kruženje oko cijele tvrđave ili oko jednog njenog dijela. Putanja je za svaki pogled zadana (krug: istok, sjever, visina, poluprečnik, koliko iznad), da kamera ne prolazi kroz zidove.
   function orbit(on) {
@@ -467,7 +518,9 @@ async function start() {
       if (flight.t === 1) { flight = null; arrive(); }
       dirty = true;
     }
-    walk(dt); rest(now); spin(dt);
+    walk(dt); spin(dt);
+    if (stone?.tick(dt)) redraw();
+    if (gates) { camera.updateMatrixWorld(); gates.update(offered); }
     if (films?.covers) return; // snimak prekriva model, pa se model ne crta
     follow(dt);
     // Kamera ne smije pod teren.
@@ -477,7 +530,7 @@ async function start() {
     // Voda, dim i ptice traže stalno crtanje; na mobitelu i slabijoj grafici rjeđe.
     const alive = era === '1530' && past && !calm;
     if (dirty || (alive && now - drawn > restGap(clock.cost(), { small, weak: ratio < full * 0.9, away: !document.hasFocus(), covered: !document.body.classList.contains('entered') }))) {
-      if (alive) past.animate(now / 1000);
+      if (alive) { past.animate(now / 1000); life?.animate(now / 1000); if (live) hum?.hear(Math.atan2(control.target.x - camera.position.x, camera.position.z - control.target.z)); }
       dirty = false; drawn = now;
       if (era === '1530') past?.detail(camera);
       clock.start(); renderer.render(scene, camera); clock.stop();
@@ -503,13 +556,13 @@ async function start() {
         if (!intro) return;
         const k = Math.min(1, (now - t0) / 3200);
         setArt(100 * (1 - ease(k)));
-        if (k < 1) requestAnimationFrame(fade); else { intro = false; if (!flight) arrive(); }
+        if (k < 1) requestAnimationFrame(fade); else intro = false;
       })();
     }
     setTimeout(() => { if (!document.body.classList.contains('entered')) return; $('intro').hidden = true; document.querySelector('button[data-view=logor]').focus({ preventScroll: true }); }, calm ? 0 : 900);
   };
   // Za provjeru iz konzole.
-  window.kljuc = { get ratio() { return [ratio, used, full]; }, get cost() { return clock.cost(); }, scene, camera, control, renderer, grid, films, tap, view, setEra, setArt, past, today, VIEWS };
+  window.kljuc = { get ratio() { return [ratio, used, full]; }, get cost() { return clock.cost(); }, scene, camera, control, renderer, grid, films, gates, step, home, tap, view, setEra, setArt, past, today, VIEWS };
 }
 
 start().catch((error) => {

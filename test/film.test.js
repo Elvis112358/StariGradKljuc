@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { access, readFile, stat } from 'node:fs/promises';
 import { test } from 'node:test';
 import { FILMS } from '../public/film/mjesta.js';
+import { CAST, along, lengths, schedule } from '../public/film/raspored.js';
+import { apart, onScreen } from '../public/film/ulaz.js';
 
 const file = (path) => new URL(`../public/${path}`, import.meta.url);
 const [app, page, docs, facts] = await Promise.all([file('app.js'), file('index.html'), new URL('../docs/REKONSTRUKCIJA-1530.md', import.meta.url), file('cinjenice.html')].map((f) => readFile(f, 'utf8')));
@@ -43,4 +45,41 @@ test('snimljena tvrđava ima cijelu mrežu i sve slike', async () => {
 test('žbunje na stijeni je isto u snimljenoj površini i u modelu', async () => {
   const bushes = JSON.parse(await readFile(file('film/tvrdjava/bilje.json'), 'utf8'));
   assert.ok(bushes.length > 500 && bushes.every((b) => b.length === 8 && b[3] > 0.1 && b[3] < 3));
+});
+
+test('svako mjesto se otvara klikom na svoja vrata, a jedno dugme vraća u model', () => {
+  for (const name of [...Object.keys(FILMS), 'tvrdjava']) assert.match(app, new RegExp(`\\{ name: '${name}', label: '[^']+', near: \\d+`), `${name} nema vrata`);
+  assert.match(page, /<button id="back" hidden>.*Nazad u model<\/button>/);
+  assert.match(app, /\$\('back'\)\.onclick = home/);
+});
+
+test('vrata ostaju u slobodnom dijelu ekrana i ne preklapaju se', () => {
+  const size = { width: 1280, height: 720 };
+  assert.deepEqual(onScreen([0, 0, 5], size, false), [640, 360]);
+  assert.equal(onScreen([1.4, 0, 5], size, false), null, 'daleko i van kadra: nema ih');
+  for (const v of [[3, 3, 5], [-3, -3, 5], [0.2, 0, -4]]) { const [x, y] = onScreen(v, size, true); assert.ok(x >= 90 && x <= 1190 && y >= 120 && y <= 550, `${v}: ${x} ${y}`); }
+  const list = apart([['a', 600, 300], ['b', 610, 310]]);
+  assert.ok(list[1][1] - list[0][1] >= 157, 'razmaknuta su');
+  assert.deepEqual(apart([['a', 300, 300], ['b', 700, 300]]).map((q) => q[1]), [300, 700], 'dovoljno udaljena se ne diraju');
+});
+
+test('ljudi na tvrđavi imaju cijele datoteke i hodaju bez skokova', async () => {
+  const info = JSON.parse(await readFile(file('film/ljudi/ljudi.json'), 'utf8'));
+  for (const [name, q] of Object.entries(info)) {
+    const wide = q.tacaka > 65535 ? 4 : 2;
+    assert.equal((await stat(file(`film/ljudi/${name}.bin`))).size, q.tacaka * 24 + Math.ceil(q.trouglova * 3 * wide / 4) * 4 + q.slika * q.kostiju * 48, name);
+  }
+  for (const a of CAST) {
+    assert.ok(info[a.who], a.who);
+    const path = a.path?.map((p) => [p[0], p[1], p[2] ?? 0]), run = schedule(path ? { ...a, path } : a, info[a.who].klipovi);
+    let last = run(0);
+    for (let t = 0.05; t < 260; t += 0.05) {
+      const now = run(t), moved = Math.hypot(now.p[0] - last.p[0], now.p[1] - last.p[1]), turned = Math.abs(Math.atan2(Math.sin(now.yaw - last.yaw), Math.cos(now.yaw - last.yaw)));
+      assert.ok(moved < 0.09, `${a.who}: skok od ${moved.toFixed(2)} m u ${t.toFixed(1)} s`);
+      assert.ok(turned < 0.4, `${a.who}: okret od ${turned.toFixed(2)} u ${t.toFixed(1)} s`);
+      assert.ok(now.a.every(Number.isFinite) && now.a[0] < info[a.who].slika && now.a[1] < info[a.who].slika);
+      last = now;
+    }
+  }
+  assert.deepEqual(along([[0, 0, 0], [10, 0, 5]], lengths([[0, 0], [10, 0]]), 5), [5, 0, 2.5]);
 });

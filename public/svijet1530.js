@@ -828,7 +828,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
     });
   }
   animate(0);
-  return { group, patch, ground, light, shade, animate, detail, fog, layers: tex, model: gltf.scene, solid: () => { const m = []; gltf.scene.traverse((o) => { if (o.isMesh) m.push(o); }); return m; }, far: 42000 };
+  return { group, patch, ground, light, shade, animate, detail, fog, layers: tex, model: gltf.scene, sun: dir, solid: () => { const m = []; gltf.scene.traverse((o) => { if (o.isMesh) m.push(o); }); return m; }, far: 42000 };
 }
 
 /** Logor: likovi, konji, šatori i oprema. Četvrti kanal boje po vrhu je zaklonjenost neba. */

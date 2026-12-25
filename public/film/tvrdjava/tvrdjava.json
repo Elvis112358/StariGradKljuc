@@ -18,8 +18,8 @@
    },
    {
     "slika": 0,
-    "tacaka": 1388,
-    "trouglova": 1520,
+    "tacaka": 1379,
+    "trouglova": 1510,
     "snimak": "bedem",
     "metara": 3.0
    },
@@ -32,8 +32,8 @@
    },
    {
     "slika": 0,
-    "tacaka": 4482,
-    "trouglova": 4408,
+    "tacaka": 4477,
+    "trouglova": 4400,
     "snimak": "kamen",
     "metara": 3.0
    },
@@ -46,8 +46,8 @@
    },
    {
     "slika": 0,
-    "tacaka": 174,
-    "trouglova": 155,
+    "tacaka": 177,
+    "trouglova": 159,
     "snimak": "malter",
     "metara": 3.0
    },
@@ -65,15 +65,15 @@
    },
    {
     "slika": 1,
-    "tacaka": 2862,
-    "trouglova": 2865,
+    "tacaka": 2851,
+    "trouglova": 2853,
     "snimak": "bedem",
     "metara": 3.0
    },
    {
     "slika": 1,
-    "tacaka": 8,
-    "trouglova": 4,
+    "tacaka": 3,
+    "trouglova": 1,
     "snimak": "daske",
     "metara": 1.4
    },
@@ -86,8 +86,8 @@
    },
    {
     "slika": 1,
-    "tacaka": 2082,
-    "trouglova": 1619,
+    "tacaka": 2079,
+    "trouglova": 1618,
     "snimak": "kamen",
     "metara": 3.0
    },
@@ -100,8 +100,8 @@
    },
    {
     "slika": 1,
-    "tacaka": 3034,
-    "trouglova": 2322,
+    "tacaka": 3010,
+    "trouglova": 2297,
     "snimak": "malter",
     "metara": 3.0
    },
@@ -114,20 +114,20 @@
    },
    {
     "slika": 2,
-    "tacaka": 3116,
-    "trouglova": 1786
+    "tacaka": 3115,
+    "trouglova": 1785
    },
    {
     "slika": 2,
-    "tacaka": 1903,
-    "trouglova": 1008,
+    "tacaka": 1902,
+    "trouglova": 1007,
     "snimak": "bedem",
     "metara": 3.0
    },
    {
     "slika": 2,
-    "tacaka": 611,
-    "trouglova": 495,
+    "tacaka": 602,
+    "trouglova": 490,
     "snimak": "daske",
     "metara": 1.4
    },
@@ -140,29 +140,29 @@
    },
    {
     "slika": 2,
-    "tacaka": 2428,
-    "trouglova": 1283,
+    "tacaka": 2426,
+    "trouglova": 1289,
     "snimak": "kamen",
     "metara": 3.0
    },
    {
     "slika": 2,
-    "tacaka": 25073,
-    "trouglova": 13037,
+    "tacaka": 25053,
+    "trouglova": 13029,
     "snimak": "malter",
     "metara": 2.0
    },
    {
     "slika": 2,
-    "tacaka": 1961,
-    "trouglova": 990,
+    "tacaka": 1971,
+    "trouglova": 998,
     "snimak": "malter",
     "metara": 3.0
    },
    {
     "slika": 2,
-    "tacaka": 49766,
-    "trouglova": 23214,
+    "tacaka": 49765,
+    "trouglova": 23213,
     "snimak": "simla",
     "metara": 2.0
    },
@@ -183,36 +183,36 @@
   "slika": 1,
   "maska": true,
   "gustoca": 40,
-  "ponavljanje": 11.220002220703124,
+  "ponavljanje": 13.686631249023437,
   "od": [
    65.1851,
    -90.8297,
-   -16.3985
+   -17.6427
   ],
   "korak": 0.0019281229469925165,
   "dijelovi": [
    {
     "slika": 0,
-    "tacaka": 605,
-    "trouglova": 238
+    "tacaka": 606,
+    "trouglova": 239
    },
    {
     "slika": 0,
-    "tacaka": 87,
-    "trouglova": 40,
+    "tacaka": 134,
+    "trouglova": 63,
     "snimak": "bedem",
     "metara": 3.0
    },
    {
     "slika": 0,
-    "tacaka": 73,
-    "trouglova": 42,
+    "tacaka": 87,
+    "trouglova": 50,
     "snimak": "daske",
-    "metara": 1.4
+    "metara": 1.9
    },
    {
     "slika": 0,
-    "tacaka": 424,
+    "tacaka": 422,
     "trouglova": 167,
     "snimak": "daske",
     "metara": 2.0
@@ -220,28 +220,28 @@
    {
     "slika": 0,
     "tacaka": 753,
-    "trouglova": 348,
+    "trouglova": 351,
     "snimak": "kamen",
     "metara": 3.0
    },
    {
     "slika": 0,
-    "tacaka": 3647,
-    "trouglova": 1653,
+    "tacaka": 3673,
+    "trouglova": 1661,
     "snimak": "malter",
     "metara": 2.0
    },
    {
     "slika": 0,
-    "tacaka": 545,
-    "trouglova": 253,
+    "tacaka": 571,
+    "trouglova": 266,
     "snimak": "malter",
     "metara": 3.0
    },
    {
     "slika": 0,
-    "tacaka": 1558,
-    "trouglova": 596,
+    "tacaka": 1561,
+    "trouglova": 597,
     "snimak": "simla",
     "metara": 2.0
    }
@@ -249,6 +249,139 @@
   "raspon": 1.6,
   "umjesto": {
    "ime": "samo-dopuna"
+  }
+ },
+ "tabor": {
+  "slika": 2,
+  "maska": true,
+  "gustoca": 40,
+  "ponavljanje": 14.63538460595703,
+  "od": [
+   -38.9522,
+   -16.6637,
+   -3.495
+  ],
+  "korak": 0.0008583510643802583,
+  "dijelovi": [
+   {
+    "slika": 0,
+    "tacaka": 205,
+    "trouglova": 146
+   },
+   {
+    "slika": 0,
+    "tacaka": 2469,
+    "trouglova": 2626,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 22235,
+    "trouglova": 10731,
+    "snimak": "crijep",
+    "metara": 1.8
+   },
+   {
+    "slika": 0,
+    "tacaka": 40,
+    "trouglova": 22,
+    "snimak": "daske",
+    "metara": 1.4
+   },
+   {
+    "slika": 0,
+    "tacaka": 896,
+    "trouglova": 517,
+    "snimak": "daske",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 2821,
+    "trouglova": 3533,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 7951,
+    "trouglova": 4094,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 758,
+    "trouglova": 805,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 40,
+    "trouglova": 20,
+    "snimak": "sindra",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 19383,
+    "trouglova": 10856
+   },
+   {
+    "slika": 1,
+    "tacaka": 517,
+    "trouglova": 251,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 43345,
+    "trouglova": 21220,
+    "snimak": "crijep",
+    "metara": 1.8
+   },
+   {
+    "slika": 1,
+    "tacaka": 391,
+    "trouglova": 307,
+    "snimak": "daske",
+    "metara": 1.4
+   },
+   {
+    "slika": 1,
+    "tacaka": 648,
+    "trouglova": 298,
+    "snimak": "daske",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 659,
+    "trouglova": 335,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 10705,
+    "trouglova": 5423,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 359,
+    "trouglova": 180,
+    "snimak": "malter",
+    "metara": 3.0
+   }
+  ],
+  "raspon": 1.6,
+  "umjesto": {
+   "ime": "tabor_"
   }
  }
 }

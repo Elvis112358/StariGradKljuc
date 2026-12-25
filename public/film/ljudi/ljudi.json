@@ -1,0 +1,143 @@
+{
+ "drvosjeca": {
+  "tacaka": 17432,
+  "trouglova": 19450,
+  "kostiju": 40,
+  "slika": 30,
+  "mjera": 1.741051,
+  "klipovi": {
+   "radi": {
+    "od": 0,
+    "slika": 30,
+    "trajanje": 3.1,
+    "korak": 0.0
+   }
+  }
+ },
+ "straza1": {
+  "tacaka": 18324,
+  "trouglova": 21231,
+  "kostiju": 40,
+  "slika": 48,
+  "mjera": 2.85285,
+  "klipovi": {
+   "hod": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 1.16,
+    "korak": 1.184
+   },
+   "stoji": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 13.0,
+    "korak": 0.0
+   }
+  }
+ },
+ "straza2": {
+  "tacaka": 20698,
+  "trouglova": 25806,
+  "kostiju": 40,
+  "slika": 48,
+  "mjera": 2.85285,
+  "klipovi": {
+   "hod": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 1.24,
+    "korak": 1.07
+   },
+   "stoji": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 16.0,
+    "korak": 0.0
+   }
+  }
+ },
+ "vlastelin": {
+  "tacaka": 26878,
+  "trouglova": 33597,
+  "kostiju": 40,
+  "slika": 48,
+  "mjera": 1.811882,
+  "klipovi": {
+   "stoji": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 14.0,
+    "korak": 0.0
+   },
+   "hod": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 1.26,
+    "korak": 1.028
+   }
+  }
+ },
+ "vojnik1": {
+  "tacaka": 21332,
+  "trouglova": 24001,
+  "kostiju": 40,
+  "slika": 48,
+  "mjera": 2.85285,
+  "klipovi": {
+   "hod": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 1.18,
+    "korak": 1.175
+   },
+   "stoji": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 12.0,
+    "korak": 0.0
+   }
+  }
+ },
+ "vojnik2": {
+  "tacaka": 21251,
+  "trouglova": 23838,
+  "kostiju": 40,
+  "slika": 48,
+  "mjera": 1.825097,
+  "klipovi": {
+   "hod": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 1.22,
+    "korak": 1.163
+   },
+   "stoji": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 15.0,
+    "korak": 0.0
+   }
+  }
+ },
+ "zena": {
+  "tacaka": 5051,
+  "trouglova": 9719,
+  "kostiju": 40,
+  "slika": 48,
+  "mjera": 1.540572,
+  "klipovi": {
+   "hod": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 1.12,
+    "korak": 0.704
+   },
+   "stoji": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 11.0,
+    "korak": 0.0
+   }
+  }
+ }
+}

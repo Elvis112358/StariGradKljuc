@@ -19,15 +19,16 @@ async function picture(url, { renderer, aniso }) {
 }
 
 /** Boja je već obasjana, pa se crta bez svjetala; ostaju izmaglica i ton kao u ostatku prizora. */
-function surface({ map, mask, near, rock, range, gain, zone, lod }) {
+function surface({ map, mask, near, rock, range, gain, zone, lod, wave }) {
   const m = new T.MeshBasicMaterial({ side: T.DoubleSide });
   if (zone?.rub) { m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -6; m.defines = { RUB: zone.rub.toFixed(1) }; }
   if (near) m.defines = { ...m.defines, OSTRO: lod.toFixed(2) };
   if (rock) m.defines = { ...m.defines, STIJENA: rock[1].toFixed(2), JACINA: rock[2].toFixed(2) };
+  if (wave) { m.defines = { ...m.defines, TALAS: 1 }; Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8 }); }
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tBaked: { value: map }, tOther: { value: mask }, tNear: { value: near }, tRock: { value: rock?.[0] }, uRange: { value: range }, uGain: gain, uZone: { value: new T.Vector4(...(zone?.okvir ?? [0, 0, 0, 0])) } });
+    Object.assign(s.uniforms, { uWave: wave, tBaked: { value: map }, tOther: { value: mask }, tNear: { value: near }, tRock: { value: rock?.[0] }, uRange: { value: range }, uGain: gain, uZone: { value: new T.Vector4(...(zone?.okvir ?? [0, 0, 0, 0])) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vBaked; varying vec3 vPlace; attribute vec2 baked;\n#ifdef OSTRO\nvarying vec2 vTile; attribute vec2 tile;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBaked = baked; vPlace = (modelMatrix * vec4(position, 1.)).xyz;\n#ifdef OSTRO\nvTile = tile * float(PONAVLJANJE);\n#endif');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBaked; varying vec3 vPlace; uniform vec4 uZone; uniform sampler2D tBaked; uniform float uRange; uniform vec3 uGain;\n#ifdef OSTRO\nvarying vec2 vTile; uniform sampler2D tNear, tOther;\nvec3 crisp(vec2 q) { vec3 a = (texture2D(tNear, q).rgb + .02) / (textureLod(tNear, q, OSTRO).rgb + .02); return mix(vec3(dot(a, vec3(.3, .6, .1))), a, .35); }\n#endif\n#ifdef STIJENA\nprecision highp sampler2DArray; uniform sampler2DArray tRock;\n#endif')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBaked; varying vec3 vPlace; uniform vec4 uZone; uniform sampler2D tBaked; uniform float uRange; uniform vec3 uGain;\n#ifdef OSTRO\nvarying vec2 vTile; uniform sampler2D tNear, tOther;\nvec3 crisp(vec2 q) { vec3 a = (texture2D(tNear, q).rgb + .02) / (textureLod(tNear, q, OSTRO).rgb + .02); return mix(vec3(dot(a, vec3(.3, .6, .1))), a, .35); }\n#endif\n#ifdef STIJENA\nprecision highp sampler2DArray; uniform sampler2DArray tRock;\n#endif\n#ifdef TALAS\nuniform vec4 uWave;\n#endif')
       .replace('#include <map_fragment>', `vec3 light = texture2D(tBaked, vBaked).rgb; diffuseColor.rgb = light * light * uRange * uGain;
       #ifdef OSTRO
         // Izbliza je ispečena slika mekana: sitno se dodaje iz snimka istog kamena, na istom mjestu.
@@ -38,6 +39,12 @@ function surface({ map, mask, near, rock, range, gain, zone, lod }) {
         vec3 face = pow(abs(normalize(cross(dFdx(vPlace), dFdy(vPlace)))), vec3(4.)), grain = vPlace / STIJENA; face /= face.x + face.y + face.z;
         vec3 rough = face.x * texture(tRock, vec3(grain.zy, 3.)).rgb + face.y * texture(tRock, vec3(grain.xz, 3.)).rgb + face.z * texture(tRock, vec3(grain.xy, 3.)).rgb;
         diffuseColor.rgb *= clamp(pow(dot(rough, vec3(.33)) / dot(textureLod(tRock, vec3(.5, .5, 3.), 10.).rgb, vec3(.33)), JACINA), .45, 1.9);
+      #endif
+      #ifdef TALAS
+        // Snimljeni kamen se širi preko modela od klika prema van; na čelu je topla svijetla ivica.
+        float ahead = distance(vPlace, uWave.xyz) - uWave.w + sin(vPlace.x * 1.7 + vPlace.y * 2.3) * .5 + sin(vPlace.z * 2.9 - vPlace.y) * .3;
+        if (ahead > 0.) discard;
+        diffuseColor.rgb += vec3(1.5, .82, .28) * (exp(ahead * 1.6) * .9 + exp(ahead * .22) * .12);
       #endif
       #ifdef RUB
         vec2 side = min(vec2(vPlace.x - uZone.x, -vPlace.z - uZone.z), vec2(uZone.y - vPlace.x, uZone.w + vPlace.z));
@@ -72,8 +79,8 @@ function replaced(model, { ime, krug, okvir, rub = 0 }) {
   return out;
 }
 
-export async function tvrdjava({ renderer, group, layers }) {
-  const info = await (await fetch(`${DIR}tvrdjava.json`)).json(), gain = { value: new T.Vector3(2, 2, 2) }, all = new T.Group(), old = [];
+export async function tvrdjava({ renderer, group, layers, scene, camera }) {
+  const info = await (await fetch(`${DIR}tvrdjava.json`)).json(), gain = { value: new T.Vector3(2, 2, 2) }, all = new T.Group(), old = [], wave = { value: new T.Vector4(0, 0, 0, 0) }, skins = [];
   all.visible = false; group.add(all);
   const o = { renderer, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()) };
   await Promise.all(Object.entries(info).map(async ([name, q]) => {
@@ -90,16 +97,35 @@ export async function tvrdjava({ renderer, group, layers }) {
       g.setIndex(new T.BufferAttribute(new Uint32Array(buffer, from, p.trouglova * 3), 1));
       at += p.tacaka * W * 2; from += p.trouglova * 12;
       // Klesani kamen na uglovima ima isto zrno kao stijena, samo sitnije.
-      const m = surface({ map: maps[p.slika], mask: masks[p.slika] ?? null, near, rock: q.umjesto.okvir ? [layers.col, 2.6, 0.9] : p.snimak === 'malter' && p.metara === 2 ? [layers.col, 1.1, 0.7] : null, range: q.raspon, gain, zone: q.umjesto, lod: near ? Math.log2(near.image.width / (p.metara * q.gustoca)) : 0 });
-      m.defines = { ...m.defines, PONAVLJANJE: q.ponavljanje.toFixed(5) };
+      const look = { map: maps[p.slika], mask: masks[p.slika] ?? null, near, rock: q.umjesto.okvir ? [layers.col, 2.6, 0.9] : p.snimak === 'malter' && p.metara === 2 ? [layers.col, 1.1, 0.7] : null, range: q.raspon, gain, zone: q.umjesto, lod: near ? Math.log2(near.image.width / (p.metara * q.gustoca)) : 0 }, [m, moving] = [surface(look), surface({ ...look, wave })];
+      for (const x of [m, moving]) x.defines = { ...x.defines, PONAVLJANJE: q.ponavljanje.toFixed(5) };
       const mesh = new T.Mesh(g, m);
       // Mreža je u metrima istok, sjever, visina; prizor ima visinu gore, a sjever prema -z.
       mesh.matrix.set(s, 0, 0, q.od[0], 0, 0, s, q.od[2], 0, -s, 0, -q.od[1], 0, 0, 0, 1);
       mesh.matrixAutoUpdate = false; mesh.name = `${name}-${p.slika}`;
-      g.computeBoundingSphere(); all.add(mesh);
+      g.computeBoundingSphere(); all.add(mesh); skins.push([mesh, m, moving]);
     }
     for (const t of [...maps, ...masks]) renderer.initTexture(t);
   }));
   done();
-  return { group: all, gain, show(on) { all.visible = on; for (const [o, m] of old) o.material = on ? GHOST : m; } };
+  for (const k of [1, 2]) { for (const s of skins) s[0].material = s[k]; await renderer.compileAsync(all, camera, scene).catch(() => {}); } // da prvi klik ne zastane
+  const show = (on) => { all.visible = on; for (const [o, m] of old) o.material = on ? GHOST : m; for (const s of skins) s[0].material = s[1]; };
+  let run = null; show(false);
+  return {
+    group: all, gain, get shown() { return all.visible; },
+    show(on) { run = null; show(on); },
+    /** Pretopi model u snimak (ili nazad) u krugu koji se širi od `from`. */
+    reveal(on, from) {
+      if (on === all.visible && !run) return;
+      wave.value.set(...from, wave.value.w); for (const [o, m] of old) o.material = m; for (const s of skins) s[0].material = s[2]; all.visible = true;
+      run = { on, t: run ? 1 - run.t : 0, time: on ? 3.4 : 1.3 };
+    },
+    /** Vraća true dok traje pretapanje. */
+    tick(dt) {
+      if (!run) return false;
+      run.t = Math.min(1, run.t + dt / run.time); const k = run.on ? run.t : 1 - run.t; wave.value.w = 330 * k ** 1.9;
+      if (run.t === 1) { const { on } = run; run = null; show(on); }
+      return true;
+    },
+  };
 }

@@ -6,17 +6,17 @@ const SUN = [212, 46].map((v) => v * Math.PI / 180), tilt = -3 * Math.PI / 180, 
 export const FILMS = {
   logor: {
     folder: 'logor', eye: [475.2, 303.6, 2.5], az: 223.32, reach: 1.6, start: { yaw: 0.02, pitch: 0.075, fov: 56 },
-    label: 'Snimak iz logora: šatori i ljudi na livadi, iza njih Sana i tvrđava na stijeni. Povucite da se osvrnete, klikom idite dalje.',
+    label: 'Snimak iz logora: šatori i ljudi na livadi, iza njih Sana i tvrđava na stijeni. Povucite da se osvrnete.',
     fire: [4.50, -2.45, -13.59], level: -4.99, flags: [[-0.713, 0.342, 0.14, 0.03], [2.600, 0.306, -0.15, 0.022]], sound: { river: 0.95, fire: 0.32 },
   },
   sokak: {
     folder: 'selo', eye: [154, 141.5, 1.66], az: 192.6, reach: 1.6, start: { yaw: 0, pitch: 0.06, fov: 60 },
-    label: 'Snimak iz podgrađa: kuće od brvana pokrivene šimlom, kmetovi, vlastela i stoka, a gore tvrđava. Povucite da se osvrnete, klikom idite dalje.',
+    label: 'Snimak iz podgrađa: kuće od brvana pokrivene šimlom, kmetovi, vlastela i stoka, a gore tvrđava. Povucite da se osvrnete.',
     fire: [0, -1000, -1], level: -120, floor: [-1.66, 0], sound: { river: 2.6, mix: [0.16, 0, 1.5] },
   },
   tabor: {
     folder: 'tabor', eye: [1.6, 8.6, 1.65], az: 232.74, reach: 1.4, start: { yaw: 0.02, pitch: 0.05, fov: 62 },
-    label: 'Snimak iz dvorišta Tabora: osmanska posada oko vatre, zapovjednik, konj i oružje između bedema i kula. Povucite da se osvrnete, klikom idite dalje.',
+    label: 'Snimak iz dvorišta Tabora: osmanska posada oko vatre, zapovjednik, konj i oružje između bedema i kula. Povucite da se osvrnete.',
     fire: [-1.2, -1.66, -5.4], level: -120, floor: [-1.65, 0], sound: { fire: -0.22, mix: [0.05, 0.9, 1.1] },
   },
   soba: {

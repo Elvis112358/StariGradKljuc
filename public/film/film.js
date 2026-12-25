@@ -1,13 +1,13 @@
 /**
- * Snimljena mjesta u modelu. Kroz model se ide slobodno u 3D-u; kad kamera stigne na mjesto koje je izračunato praćenjem svjetla,
- * prizor se pretopi u taj snimak, s istog mjesta i u istom smjeru. U snimku se može okretati i napraviti koji korak, a dalje se nastavlja kroz model.
+ * Snimljena mjesta u modelu. Kroz model se ide slobodno u 3D-u; kad posjetilac klikne vrata nekog mjesta (ulaz.js),
+ * prizor se pretopi u snimak izračunat praćenjem svjetla, s istog mjesta i u istom smjeru. U snimku se može okretati i napraviti koji korak, a dugme vraća u model.
  */
 import { FILMS } from './mjesta.js';
 
 const rad = Math.PI / 180, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function filmed({ host, camera, control, ground, changed }) {
-  const ready = new Map(); let on = null, shown = 0, wanted = null, sound = null, loud = true;
+export function filmed({ host, camera, control, ground, changed, dropped }) {
+  const ready = new Map(), opened = new Set(); let on = null, shown = 0, wanted = null, sound = null, loud = true;
   const eye = (f) => { const [e, n, up] = f.eye; return [e, f.abs ? up : ground(e, n) + up, -n]; };
 
   /** Učita snimak unaprijed; vraća isto obećanje svaki put. */
@@ -19,14 +19,14 @@ export function filmed({ host, camera, control, ground, changed }) {
       const make = f.inside ? (await import('./soba.js')).soba : (await import('./snimak.js')).snimak;
       host.append(canvas);
       const api = await make(canvas, { low: -0.55, ...f, folder: `film/${f.folder}` });
-      api.pause(true); api.canvas = canvas; api.eye = eye(f); api.f = f; api.name = name;
-      api.click = (yaw, pitch) => { if (!f.click?.(api, yaw, pitch)) api.tap?.(...outward(api, yaw, pitch)); };
+      api.pause(true); api.canvas = canvas; api.eye = eye(f); api.f = f; api.name = name; opened.add(name);
+      api.click = (yaw, pitch) => { f.click?.(api, yaw, pitch); };
       return api;
     })();
     ready.set(name, job);
     job.catch((e) => { console.error(e); ready.delete(name); canvas.remove(); });
     // Slabija grafika ne drži više od tri snimka odjednom.
-    if (ready.size > 3) { const old = [...ready.keys()].find((k) => k !== name && k !== on?.name); if (old) { const gone = ready.get(old); ready.delete(old); gone.then((a) => { a.stop(); a.canvas.remove(); }).catch(() => {}); } }
+    if (ready.size > 3) { const old = [...ready.keys()].find((k) => k !== name && k !== on?.name); if (old) { const gone = ready.get(old); ready.delete(old); opened.delete(old); gone.then((a) => { a.stop(); a.canvas.remove(); }).catch(() => {}); dropped?.(old); } }
     return job;
   }
   const outward = (api, yaw, pitch) => { const a = api.f.az * rad + yaw, c = Math.cos(pitch), [x, y, z] = place(api); return [[x, y, z], [Math.sin(a) * c, Math.sin(pitch), -Math.cos(a) * c]]; };
@@ -73,7 +73,7 @@ export function filmed({ host, camera, control, ground, changed }) {
   function near(p, m) { let best = null; for (const [name, f] of Object.entries(FILMS)) { if (f.inside) continue; const e = eye(f), d = Math.hypot(e[0] - p.x, e[1] - p.y, e[2] - p.z); if (d < m) { m = d; best = name; } } return best; }
   document.addEventListener('visibilitychange', () => { if (sound) document.hidden ? sound.context.suspend() : sound.context.resume(); });
   return {
-    load, enter, leave, walk, near, eye: (name) => eye(FILMS[name]), FILMS, get on() { return on; },
+    load, enter, leave, walk, near, eye: (name) => eye(FILMS[name]), FILMS, get on() { return on; }, ready: (name) => !!FILMS[name] && opened.has(name),
     /** Snimak u potpunosti prekriva model, pa model ne treba crtati. */
     get covers() { return !!on && performance.now() - shown > 1100; },
     set loud(v) { loud = v; if (on?.f.sound) sound?.set(v); }, get loud() { return loud; },

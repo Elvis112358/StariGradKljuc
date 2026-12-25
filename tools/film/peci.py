@@ -25,6 +25,8 @@ DIJELOVI = {
     "stijene": dict(ob=ROCKS, where=box(40, 215, -110, 5), cone=.7),
     "tabor": dict(ob=("tabor_",), where=lambda c: np.ones(len(c), bool)),
     "ljubica": dict(ob=("ljubica_",), where=lambda c: np.ones(len(c), bool)),
+    # stijena i tlo pod tvrđavom: samo svjetlo na sivoj podlozi, jer boju i zrno daje živi materijal stranice
+    "podloga": dict(ob=ROCKS + ("tlo_tvrdjava",), where=box(40, 215, -125, 10), cone=.7, sivo=.25),
     "litica": dict(ob=("tlo_tvrdjava",), where=box(40, 215, -125, 10), k=.4, cone=.7),
 }
 KIND = {"tesan": 1, "simla": 2, "greda": 3, "gvozdje": 3, "daske": 4, "sjena": 5, "mrak": 5, "vrata": 6}  # ne dijele isti komad slike
@@ -63,7 +65,7 @@ def sky(P, N, free, rays=80):
     return out
 
 
-def gather(names, where, fix=None, coarse=False):
+def gather(names, where, fix=None, coarse=False, known=None):
     """Kopija traženih ploha, spojena u jednu mrežu; na izvornim predmetima te plohe se brišu da ne bacaju dvostruku sjenu."""
     import bmesh
     out = []
@@ -102,8 +104,23 @@ def gather(names, where, fix=None, coarse=False):
     P = np.array([[v.co for v in f.verts] for f in b.faces])
     N = np.array([f.normal for f in b.faces])
     soil = not any(n.startswith("tlo") for n in names)
-    ok, back = sides(P, N, soil, 40, 9., False) if coarse else sides(P, N, soil)
-    if fix:  # samo plohe koje je raniji, blaži proračun ispekao s pogrešne strane
+    if known:  # maska i boja idu na raspored koji već postoji: iste plohe, isto okrenute
+        from mathutils.kdtree import KDTree
+        Q = np.load(known)["tocke"].astype("f8")
+        mid = KDTree(len(Q))
+        for i, q in enumerate(Q.mean(1)):
+            mid.insert(q, i)
+        mid.balance()
+        M = np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0])
+        ok, back = np.zeros((2, len(P)), bool)
+        for i, q in enumerate(P.mean(1)):
+            _, j, far = mid.find(q)
+            if far < .001:
+                ok[i], back[i] = True, M[j] @ N[i] < 0
+        say("poznate plohe", int(ok.sum()), "od", len(Q))
+    else:
+        ok, back = sides(P, N, soil, 40, 9., False) if coarse else sides(P, N, soil)
+    if fix and not known:  # samo plohe koje je raniji, blaži proračun ispekao s pogrešne strane
         was, wrong = sides(P, N, soil, 40, 9., False)
         bad = ok & was & (back != wrong)
         np.savez(fix, sredine=P[bad].mean(1))
@@ -428,7 +445,8 @@ def run(A, S):
     out.mkdir(exist_ok=True)
     if "dopuna" in A:
         fix, name = out / f"{name}-mimo.npz", name + "-dopuna"
-    ob = gather(d["ob"], d["where"], fix, "grubo" in A)  # grubo=1: raspored iz ranijeg proračuna, da se nova slika slaže sa starom
+    known = out / f"{name}.npz" if {"maska", "samo_boja", "raspored"} & set(A) else None  # raspored=1: nove slike na mreži koja već postoji
+    ob = gather(d["ob"], d["where"], fix, "grubo" in A, None if "grubo" in A else known)  # grubo=1: raspored iz ranijeg proračuna, da se nova slika slaže sa starom
     page, uv, order = unwrap(ob, dens, side, d.get("k", 1.), d.get("cone", .93))
     reorder(ob, order, page, uv)
     page, uv = page[order], uv[order]
@@ -443,7 +461,12 @@ def run(A, S):
         me.uv_layers["UVMap"].data.foreach_get("uv", old)
     mat = np.empty(F, "i4")
     me.polygons.foreach_get("material_index", mat)
-    np.savez(out / f"{name}.npz", tocke=co.reshape(-1, 3)[vi].reshape(-1, 3, 3), uv=uv.astype("f4"), strana=page, mat=np.array([m.name for m in me.materials]), uvt=old.reshape(F, 3, 2), vrsta=mat)
+    if known:
+        was = np.load(known)
+        if was["uv"].shape != uv.shape or np.abs(was["uv"] - uv).max() > 1e-4 or (was["strana"] != page).any():
+            raise SystemExit("raspored se ne slaže s ranijim proračunom")
+    else:
+        np.savez(out / f"{name}.npz", tocke=co.reshape(-1, 3)[vi].reshape(-1, 3, 3), uv=uv.astype("f4"), strana=page, mat=np.array([m.name for m in me.materials]), uvt=old.reshape(F, 3, 2), vrsta=mat)
     if "samo_mreza" in A:
         return
     if "maska" in A:  # gdje je na zidu uzet drugi dio snimka kamena; treba stranici da oštrina izbliza padne na isti kamen
@@ -457,11 +480,17 @@ def run(A, S):
                 e.inputs[0].default_value = (0, 0, 0, 1)
             nt.links.new(e.outputs[0], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output).inputs[0])
         side //= 2
+    if "sivo" in d:
+        for m in me.materials:
+            nt = m.node_tree
+            q = nt.nodes.new("ShaderNodeBsdfDiffuse")
+            q.inputs[0].default_value = (d["sivo"],) * 3 + (1,)
+            nt.links.new(q.outputs[0], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output).inputs[0])
     me.uv_layers.active = me.uv_layers["peka"]
     for l in me.uv_layers:
         l.active_render = l.name == "UVMap"
     sc = bpy.context.scene
-    sc.cycles.samples = 4 if "maska" in A or "boja" in A else int(A.get("spp", 48))
+    sc.cycles.samples = 4 if "maska" in A or "samo_boja" in A else int(A.get("spp", 48))
     sc.cycles.use_adaptive_sampling = "prilagodi" in A
     pages = [ob]
     for k in range(int(page.max()) + 1):
@@ -499,7 +528,7 @@ def run(A, S):
         part.select_set(True)
         bpy.context.view_layer.objects.active = part
         say("pečem stranicu", k)
-        kind = "maska-" if "maska" in A else "boja-" if "boja" in A else ""
+        kind = "maska-" if "maska" in A else "boja-" if "samo_boja" in A else ""
         if kind == "maska-":
             bpy.ops.object.bake(type="EMIT", margin=0, use_clear=True)
         elif kind:  # sama boja kamena, bez svjetla: iz nje se u peci_slike.py izdvoji i očisti svjetlo
