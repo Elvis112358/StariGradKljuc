@@ -41,7 +41,7 @@ function air() {
     #ifdef FOG_EXP2
       float fgWay = length(vFogRay), fgDay = step(0., fogDensity); vec3 fgRay = vFogRay / fgWay;
       float fgLow = clamp((-60. - (cameraPosition.y + vFogRay.y * .5)) / 130., 0., 1.);
-      vec3 fgGone = exp(-pow(vec3(fgWay * abs(fogDensity) * (1. + .9 * fgLow)), vec3(1.12)) * vec3(.80, 1., 1.30));
+      vec3 fgGone = exp(-pow(vec3(fgWay * abs(fogDensity) * (1. + mix(.9, 1.7, fgDay) * fgLow)), vec3(1.12)) * vec3(.80, 1., 1.30));
       float fgSun = max(dot(fgRay, mix(${one('zalazak')}, ${one('jutro')}, fgDay)), 0.);
       vec3 fgGlow = mix(${v(DAY.zalazak.warm)}, ${v(DAY.jutro.warm)}, fgDay) * (pow(fgSun, 5.) * .55 + pow(fgSun, 32.) * .5);
       gl_FragColor.rgb = gl_FragColor.rgb * fgGone + (fogColor + fgGlow) * (1. - fgGone);
@@ -216,7 +216,7 @@ function soil(tex, { mask = null, bounds = new T.Vector4(0, 0, 1, 1), kind = 'bl
         float soilW = 1. - r;
         // Suhe i vlažne pruge, da livada ne bude jednobojan tepih
         float dry = n1 * .5 + n3 * .3 + n2(p / 240.) * .35;
-        vec3 lawn = mix(vec3(.98, .92, .58), vec3(1.62, 1.32, .80), smoothstep(.25, .85, dry)) * (.78 + .34 * n4);
+        vec3 lawn = mix(vec3(1.08, .94, .56), vec3(1.74, 1.36, .76), smoothstep(.22, .80, dry)) * (.78 + .34 * n4);
         if (soilW > .01) {
           float open = soilW * (1. - wayTo);
           float gravel = (1. - smoothstep(1.5, 5.5, bank + wob * 9.)) * open * (1. - smoothstep(.03, .085, slope)), field = open - gravel;
@@ -227,6 +227,10 @@ function soil(tex, { mask = null, bounds = new T.Vector4(0, 0, 1, 1), kind = 'bl
           put(0., field * (1. - far * .8) * (.35 + n3), 2.3, .9, p, px, py);
           put(1., field * (.25 + far * .5 + .5 * n1), 11., .8, p, px, py);
           put(1., field * (.15 + far), 37., .5, p2, x2, y2);
+          // Visoka trava raste u busenima: vrhovi su zlatni, a između je sjena. Oblik daju same fotografije livade, jer im je razlika svijetlog i tamnog pojačana; krupni busen se vidi tek izdaleka.
+          float dot1 = max(length(px), length(py)), tuft = (n5 - .5) * mix(.25, .75, smoothstep(.03, .18, dot1)) * (1. - smoothstep(.35, 1.2, dot1));
+          float bright = clamp(dot(gC, vec3(.2126, .7152, .0722)) / max(gAll, 1e-4) / .128, .25, 2.6); tuft += (bright - 1.) * 1.05;
+          lawn *= mix(vec3(.60, .63, .65), vec3(1.42, 1.29, 1.00), clamp(tuft + .5, 0., 1.)) * mix(1., bright, .45);
           gC *= lawn; gC = mix(vec3(dot(gC, vec3(.3, .6, .1))), gC, .82) * .92;
           put(7., stony, 9., 1., p, px, py);
           vec3 grown = gC; put(2., soilW * wayTo + bare, 3.1, 1., p, px, py); gC = grown + (gC - grown) * vec3(.96, 1.03, .92);
@@ -408,7 +412,7 @@ function grassMaterial() {
     vertexShader: `${LIT.vertex} attribute vec4 aBlade, aAt, aVar; uniform float uTime; ${NOISE} varying vec3 vC, vN, vAt; varying float vT;
       void main(){
         float t = aBlade.x, c = cos(aVar.x), s = sin(aVar.x), end = 1. - smoothstep(48., 76., distance(cameraPosition, aAt.xyz)); vec3 q = position * vec3(aVar.y, aAt.w * end, aVar.y);
-        float ripe = smoothstep(.34, .62, aAt.w), ear = ripe * step(.42, aBlade.y) * smoothstep(.5, .74, t) * (1. - smoothstep(.8, 1., t)); // klas na visokim vlatima
+        float ripe = smoothstep(.24, .50, aAt.w), ear = ripe * step(.42, aBlade.y) * smoothstep(.5, .74, t) * (1. - smoothstep(.8, 1., t)); // klas na visokim vlatima
         q.xz += vec2(-sin(aBlade.w), cos(aBlade.w)) * aBlade.z * ear * .013;
         vec3 world = aAt.xyz + vec3(q.x * c - q.z * s, q.y, q.x * s + q.z * c);
         world.y += dot(aVar.zw, world.xz - aAt.xz); // busen prati nagib
@@ -418,9 +422,9 @@ function grassMaterial() {
         vec3 view = normalize(cameraPosition - world); float dir = aBlade.w + aVar.x;
         vN = normalize(vec3(cos(dir) * .55 + aBlade.z * sin(dir), .9, sin(dir) * .55 - aBlade.z * cos(dir)));
         float dry = n2(p / 71.) * .5 + n2(p / 17.) * .3 + n2(p / 240.) * .35;
-        vec3 green = mix(vec3(.084, .096, .024), vec3(.180, .150, .048), smoothstep(.25, .85, dry));
-        vC = mix(green, vec3(.30, .245, .12), step(.80, aBlade.y + dry * .12) * .85) * (.7 + .6 * fract(aBlade.y * 7.7));
-        vC = mix(vC, vec3(.36, .255, .095) * (.7 + .5 * fract(aBlade.y * 13.1)), ripe * (.10 + .62 * t) * smoothstep(.1, .6, fract(aBlade.y * 5.3) + .35));
+        vec3 green = mix(vec3(.128, .122, .026), vec3(.250, .192, .054), smoothstep(.20, .75, dry));
+        vC = mix(green, vec3(.33, .25, .085), step(.80, aBlade.y + dry * .12) * .85) * (.7 + .6 * fract(aBlade.y * 7.7));
+        vC = mix(vC, vec3(.41, .275, .068) * (.7 + .5 * fract(aBlade.y * 13.1)), ripe * (.10 + .62 * t) * smoothstep(.1, .6, fract(aBlade.y * 5.3) + .35));
         vC *= mix(.8, 1.25, t); vT = t; vAt = world;
         vec4 mvPosition = viewMatrix * vec4(world, 1.); gl_Position = projectionMatrix * mvPosition;
         ${LIT.shadow}
@@ -586,7 +590,7 @@ function water(sana, tex, ground) {
       vec2 bedUv = p + view.xz * vec2(1., -1.) * -depth * .55 + tilt * depth * 2.2;
       vec3 bed = texture(tCol, vec3(bedUv / 3.4, 5.)).rgb * vec3(.80, .84, .62);
       vec3 lightIn = uSun * RECIPROCAL_PI * max(0., uSunDir.y + .12) * sun + ambient(vec3(0., 1., 0.)) * sv.y;
-      vec3 keep = exp(-path * vec3(.78, .36, .44)), body = vec3(.024, .050, .034);
+      vec3 keep = exp(-path * vec3(.62, .37, .56)), body = vec3(.030, .049, .025);
       vec3 under = (bed * keep + body * (1. - keep) * 1.5) * lightIn;
       vec3 r = reflect(-view, n); r.y = abs(r.y) + .012;
       vec3 mirror = textureCube(tMirror, vec3(-r.x, r.yz)).rgb;
@@ -806,9 +810,9 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
     // Zakrenuto i iskrivljeno, da se u travi ne vide redovi mreže iz koje šum dolazi.
     const we = e + 5 * noise(n / 4.3 + 71, e / 5.1), wn = n + 5 * noise(e / 4.7 + 13, n / 3.9 + 29), a = we * 0.8 + wn * 0.6, b = wn * 0.8 - we * 0.6, c = we * 0.32 - wn * 0.95, d = wn * 0.32 + we * 0.95;
     const tall = noise(a / 6 + 3, b / 6) * 0.55 + noise(c / 1.9 + 40, d / 2.3) * 0.45, tuft = noise(c / 1.7, d / 1.7 + 9);
-    const camp = Math.hypot(e - 468, n - 297);
-    const wild = Math.max(verge(e, n), step(camp, 13, 23) * (1 - step(camp, 45, 80)), 0.75 * step(noise(d / 13 + 11, c / 13), 0.48, 0.72) * step(camp, 15, 26));
-    return (0.13 + 0.30 * tall * tall + 0.13 * r + wild * (0.12 + 0.62 * tuft * tuft) * (0.5 + 0.7 * r)) * (0.45 + 0.55 * w);
+    const camp = Math.hypot(e - 468, n - 297), grazed = (1 - step(Math.max(Math.abs(e - 136) - 50, Math.abs(n - 152) - 52), -4, 12)) * (1 - 0.55 * step(noise(e / 6 + 2, n / 6 + 31), 0.56, 0.7)); // u naselju i kod crkve pase stoka, kao na snimcima
+    const uncut = step(camp, 3.5, 7) * (1 - step(camp, 45, 80)), wild = Math.max(verge(e, n), uncut, 0.75 * step(noise(d / 13 + 11, c / 13), 0.48, 0.72) * step(camp, 15, 26));
+    return (0.13 + 0.30 * tall * tall + 0.13 * r + wild * (0.12 + 0.62 * tuft * tuft) * (0.5 + 0.7 * r) + uncut * (0.10 + 0.24 * r)) * (0.45 + 0.55 * w) * (1 - 0.58 * grazed);
   };
   const lawn = meadow(grows, ground, high, GRASS());
   const trodden = (e, n) => (patch.has(e, n) ? Math.max(step(maskAt(e, n, 0), 0.3, 0.7), step(worn(e, n), 0.3, 0.8), 0.35 * step(maskAt(e, n, 2), 0.3, 0.8)) * 0.62 * (1 - step(maskAt(e, n, 1), 0.3, 0.6)) : 0);
@@ -880,7 +884,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
     const l = DAY[name];
     renderer.toneMapping = T.CustomToneMapping; renderer.toneMappingExposure = l.exposure;
     dir.copy(toSun(LIGHT[name]));
-    fog.color.setRGB(...l.haze); fog.density = Math.abs(fog.density) * (name === 'jutro' ? 1 : -1);
+    fog.color.setRGB(...l.haze); fog.density = name === 'jutro' ? 0.00023 : -0.00016; // predznak kaže doba dana; ujutro u dolini stoji izmaglica
     for (const s of [sky, envSky]) {
       const u = s.material.uniforms;
       u.tSkyMap.value = skies[name === 'jutro' ? 0 : 1]; u.uTurn.value = LIGHT[name].az / 360 - l.turn; u.uGain.value = s === sky ? l.seen : l.gain; u.uSunC.value.set(l.sun); u.uHaze.value.copy(fog.color);

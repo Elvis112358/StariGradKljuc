@@ -247,6 +247,7 @@ async function start() {
     if (live && !v.krug && !['soba', 'tabor', 'dvor'].includes(v.film)) enliven(false);
     if (films && v.film) films.load(v.film).catch(() => {});
     if (films && v.krug) wake().catch(() => {}); // učitava se već dok kamera putuje prema tvrđavi
+    if (intro) setArt(0); // dugme pritisnuto dok se drvorez još gubi
     current = name; intro = false;
     for (const b of document.querySelectorAll('button[data-view]')) {
       const chosen = era === '1530' && b.dataset.view === (v.kod ?? name);
