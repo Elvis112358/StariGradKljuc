@@ -68,7 +68,7 @@ Visine su u odnosu na h0 = 424,0 m. Izvan kvadrata 900 × 900 m reljef nije dira
 
 ## Podgrađe
 
-Na drvorezu su zbijene kuće i crkva s tornjem s prednje strane, prema crtaču. Odluka KONS-a lokalitet „Podgrađe“ stavlja ispod južnih bedema. Model slijedi drvorez. Broj (12), raspored, građa i izgled kuća, crkva, put, ograde i bašte su `speculative`.
+Na drvorezu su zbijene kuće i crkva s tornjem s prednje strane, prema crtaču. Odluka KONS-a lokalitet „Podgrađe“ stavlja ispod južnih bedema. Model slijedi drvorez. Broj, raspored, građa i izgled kuća, crkva, put, ograde i bašte su `speculative`. Od 25.12.2026. kuće su od brvana na kamenom podzidu, sa strmim krovom od šindre i bez dimnjaka, a crkva je niža i bez krsta; razlozi su u [PODGRADJE-I-NAROD.md](PODGRADJE-I-NAROD.md).
 
 ## Logor i vidikovac
 
@@ -88,6 +88,18 @@ Računar od 25.12.2026. umjesto pojednostavljenih figura učitava `logor1530.glb
 - **Odjeća:** kroj po opštim odlikama njemačke i austrijske nošnje oko 1530: kratak prsluk s prorezanim naduvenim rukavima, široke hlače s trakama, čarape, široka beretka s perom, cipele širokog vrha, mač o boku. S drvoreza su samo čovjek koji pokazuje i onaj u šatoru; boje i detalji nisu ni iz jednog izvora o ovom poslanstvu.
 - **Konji:** tri konja, jedan osedlan, jedan s tovarom i jedan pod pokrivačem. Broj, boja i oprema su zamišljeni.
 - **Šatori i oprema:** oblik glavnog šatora prati drvorez (okrugao, šiljast, s reckastim obrubom). Kotao na tronošcu, sanduci, bačve, vedra, drva i kola su uobičajena oprema tog vremena, bez potvrde za ovaj logor.
+
+## Snimljena mjesta (računar, 1530, jutro)
+
+Na nekoliko mjesta 3D model prelazi u unaprijed izračunatu sliku istog modela: puni krug oko posjetioca, praćenje svjetla u Blenderu (Cycles), uz udaljenost svake tačke. Preglednik tu sliku oživi (voda, dim, plamen, ptice, sjene oblaka) i dopusti nekoliko koraka. Mjesta su u `public/film/mjesta.js`, a slike u `public/film/<mjesto>/`.
+
+| Mjesto | Oko (E, N, visina) | Šta je dodato samo za snimak |
+|---|---|---|
+| `logor` | 475,2, 303,6, 2,5 m iznad tla | gušća trava, dim i vatra |
+| `sokak` | 154, 141,5, 1,66 m iznad tla | dvadesetak ljudi, konj, ovce, guske, kovačka vatra |
+| `soba` | u osmougaonoj kuli | cijela unutrašnjost, portret i lik kralja |
+
+Sve dodato je `speculative`; izvori i uzori su u [PODGRADJE-I-NAROD.md](PODGRADJE-I-NAROD.md), a za posjetioca u `cinjenice.html#podgradje`. Dolina kroz prozor kule je snimljena iz istog modela, ali je prikazana malo smanjena i spuštena, da se iz sobe vidi i polje, a ne samo nebo. Zato se iz tog kadra ne smiju čitati uglovi ni udaljenosti.
 
 ## Raslinje, voda, svjetlo
 

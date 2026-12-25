@@ -27,6 +27,9 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 - `tools/build_1530.sh` — teren, proceduralne teksture i Blender model sa svjetlom za 1530, u dvije verzije; raspored je u `tools/layout_1530.json`, oblik stijene u `tools/stijena.py`
 - `tools/build_1530_textures.py` — kamen, stijena i trava iz CC0 materijala s Poly Havena
 - `tools/build_1530_daljina.py`, `tools/build_1530_svijet.py`, `tools/build_1530_logor.sh`, `tools/blender/` — samo za računar: dolina i tok Sane, podloge i drveće, ljudi i konji u logoru
+- `public/film/` — snimljena mjesta u prizoru za računar: `mjesta.js` (gdje su i kuda gledaju), `film.js` (prelaz iz modela u snimak i nazad), `okvir.js` i `snimak.js` (vanjski snimci), `soba.js` (soba u kuli s vatrom, svijećama i kraljem), `zvuk.js`, a u folderima su slike
+- `tools/podgradje.py` — kuće i crkva u podgrađu, zajedničko modelu i snimcima
+- `tools/film/` — kako nastaju snimci (vidi „Snimljena mjesta“)
 - `tools/artefakt.mjs` — samostalna stranica s prizorom, za pregled prije spajanja na `main`
 - `tools/build_knjiga.py` — slike za knjigu iz skeniranih strana
 - `tools/build_geodata.py` — ponovo gradi `public/data/` iz otvorenih izvora
@@ -51,6 +54,17 @@ Alat radi samo lokalno i ne objavljuje se.
 ## Snimanje uvodnog videa
 
 Potreban je [ffmpeg](https://ffmpeg.org). `npm run uvod`, zatim `http://localhost:3200`: klizač pokazuje kadar u odabranoj sekundi, a dugmad snimaju verziju za računar (1600 × 800) i za telefon (720 × 1320) u `public/uvod/`, zajedno s pozadinom početne. Jedno snimanje traje 5 do 10 minuta. „Samo pozadina početne“ za pola minute napravi samo te dvije slike; koliko je šta tamno ili svijetlo određuje `dusk()` u `uvod-let.js`. Video ponovo snimiti poslije svake izmjene modela, terena, svjetla ili pogleda „Logor“; ako alat javi drugo mjesto drvoreza, upisati ga u `ART` u `public/uvod.js`. Samo jače ili slabije pakovanje, bez novog snimanja: `npm run uvod -- kodiraj`.
+
+## Snimljena mjesta
+
+Traži Blender 5.3 i Python s `numpy`, `opencv-python`, `Pillow` i `OpenEXR`. `FILM_RAD` je radni folder izvan repozitorija, s materijalima s Poly Havena (`ph/tex`, `ph/hdri`) i modelima ljudi i logora iz `tools/blender/`.
+
+1. `blender -b -P tools/film/film.py -- izlaz=mjesto.exr pogled=ime pano=1 w=6144 h=3072 spp=20 narod=…` računa puni krug oko posjetioca. Mjesta su u `VIEWS` u toj skripti. Na procesoru sa osam niti traje 30 do 40 minuta.
+2. `blender -b -P tools/film/nebo.py -- nebo.hdr nebo.exr 128 SMJER 4096` daje samo nebo. `SMJER` je azimut početnog pogleda tog mjesta, a 128 azimut sunca.
+3. `python tools/film/pano.py mjesto.exr nebo.exr public/film/mjesto` pravi slike za stranicu.
+4. Mjesto upisati u `public/film/mjesta.js`, pogled u `VIEWS` u `app.js`, dugme u `index.html`, a porijeklo u `docs/REKONSTRUKCIJA-1530.md`. `npm test` provjerava da je sve tu.
+
+Soba u kuli ide drugačije: `soba.py` računa posebno dan, vatru i svijeće, `slojevi.py` ih pretvara u slojeve koje stranica miješa uživo, a `lik.py`, `lik_slika.py` i `tempera.py` prave kralja i portret.
 
 ## Railway
 

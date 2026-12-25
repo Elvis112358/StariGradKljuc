@@ -18,7 +18,7 @@ copy('three/three.module.js', path.join(three, 'build/three.module.js')); copy('
 copy('uvod/racunar.webp', wide); copy('uvod/telefon.webp', tall);
 
 // Uzak prozor na računaru i dalje dobija pun prizor.
-put('app.js', change(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), [['small = phone.matches', 'small = false']]));
+put('app.js', change(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), [['small = phone.matches', 'small = false'], [/ <a href="cinjenice\.html#podgradje">Više o tome<\/a>\./g, '']]));
 put('index.html', change(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), [
   ['<!doctype html>', '<!DOCTYPE html>'],
   [/<title>.*?<\/title>/, `<title>Ključ na Sani, 1530. Novi prizor</title>
@@ -39,7 +39,7 @@ else {
   const tick = setInterval(() => {
     if (document.body.classList.contains('ready')) return clearInterval(tick);
     const n = performance.getEntriesByType('resource').filter((r) => /\\.(js|bin|glb|webp|png|json)(\\?|$)/.test(r.name) && r.responseEnd).length;
-    enter.textContent = n < 76 ? \`Učitavanje prizora… \${Math.floor(n / 76 * 100)} %\` : 'Priprema prizora…';
+    enter.textContent = n < 66 ? \`Učitavanje prizora… \${Math.floor(n / 66 * 100)} %\` : 'Priprema prizora…';
   }, 300);
   import('./app.js').catch(say);
 }
