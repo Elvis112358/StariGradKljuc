@@ -18,6 +18,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import podgradje  # noqa: E402
 from stijena import relief  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -937,94 +938,6 @@ def ljubica(part):
 
 
 # ---------------------------------------------------------------- podgrađe
-def house(part, c, size, floors, rot, kind, wood=False, level=None):
-    pts = rect(c, size, rot)
-    base = level if level is not None else max(ground(*c), sum(ground(*p) for p in pts) / 4)
-    z = base
-    a, b = size
-    for f in range(floors):
-        stone = f == 0 and not wood
-        h = 2.9 if f == 0 else 2.7
-        grow = 0 if f == 0 or floors > 2 else .35
-        q = rect(c, (a + 2 * grow, b + 2 * grow), rot)
-        op = {}
-        for side in range(4):
-            w = (a if side % 2 == 0 else b) + 2 * grow
-            m = max(1, int(w / 2.7))
-            spots = [w * (i + .5) / m for i in range(m)]
-            op[side] = [(s, z + 1.05, .7, 1.0, "win") for s in spots if rnd.random() > .15]
-            if f == 0:
-                op[side] = [(s, z + 1.2, .45, .6, "win") for s in spots[1:]]
-                if side in (0, 2):
-                    op[side].append((spots[0], z + .02, 1.05, 2.05, "door"))
-        mat = "daske" if wood else ("kamen" if stone or (floors > 2 and f < 2) else "malter")
-        part.ring(mat, q, z - (4 if f == 0 else 0), z + h, op, trim="greda", depth=.3)
-        if grow:
-            part.face("daske", [(*p, z) for p in reversed(q)])
-        if mat == "malter":  # drveni kostur
-            for i in range(4):
-                p0, p1 = Vector(q[i]), Vector(q[(i + 1) % 4])
-                nr = Vector(((p1 - p0).y, -(p1 - p0).x)).normalized() * .03
-                for zz in (z + .1, z + h - .1):
-                    part.beam((*(p0 + nr), zz), (*(p1 + nr), zz), .2)
-                m = max(2, round((p1 - p0).length / 1.9))
-                for k in range(m + 1):
-                    s = p0 + (p1 - p0) * (k / m) + nr
-                    part.beam((*s, z), (*s, z + h), .17)
-                for k, u in ((0, 1), (m, -1)):
-                    s = p0 + (p1 - p0) * (k / m) + nr
-                    t = p0 + (p1 - p0) * ((k + u * .85) / m) + nr
-                    part.beam((*s, z + h - .15), (*t, z + .2), .13)
-            for i in range(4):  # kapci
-                p0, p1 = Vector(q[i]), Vector(q[(i + 1) % 4])
-                d = (p1 - p0).normalized()
-                nr = Vector((d.y, -d.x))
-                for s, zz, w, hh, kindo in op[i]:
-                    for sg in (-1, 1):
-                        m = p0 + d * (s + sg * (w / 2 + .33)) + nr * .1
-                        part.box("daske", (*m, zz), (.42, .05, hh), math.atan2(d.y, d.x) + sg * rnd.uniform(.05, .4))
-        z += h
-        size = (a + 2 * grow, b + 2 * grow)
-    big = min(size)
-    if kind == "hip":
-        part.roof(rect(c, size, rot), z, big * .72, over=.7, flare=.08, ridge=max(.3, abs(size[0] - size[1]) + big * .12))
-    else:
-        part.gable(c, size, rot, z, big * .62, wallmat="daske")
-    top = z + big * .7
-    if not wood:
-        u = Vector((math.cos(rot), math.sin(rot))) * size[0] * .22
-        part.box("kamen", (c[0] + u.x, c[1] + u.y, z), (.8, .8, big * .72 + .7), rot)
-        part.box("tesan", (c[0] + u.x, c[1] + u.y, z + big * .72 + .7), (1, 1, .16), rot)
-        return (round(c[0] + u.x, 1), round(c[1] + u.y, 1), round(z + big * .72 + 1, 1))
-    return (*c, top)
-
-
-def church(part):
-    """Crkva s tornjem, desno na drvorezu. Danas joj se tačno mjesto ne zna."""
-    c, rot = L["pads"][2]["at"], math.radians(25)
-    base = P["levels"]["church"]
-    m = Matrix.Translation((*c, 0)) @ Matrix.Rotation(rot, 4, "Z")
-    pts = rect(c, (14, 7.6), rot)
-    side = [(s, base + 2.4, .75, 2.3, "win") for s in (2.4, 5.6, 8.8, 11.8)]
-    part.ring("malter", pts, base - 4, base + 6.4, {0: side, 2: side}, trim="tesan")
-    part.quoins(pts, base, base + 6.3)
-    part.gable(c, (14, 7.6), rot, base + 6.4, 5.4, wallmat="malter")
-    t = m @ Vector((-9.0, 0, 0))
-    tp = rect((t.x, t.y), (4.9, 4.9), rot)
-    part.ring("kamen", tp, base - 4, base + 13.5, {
-        3: [(2.45, base, 1.4, 2.6, "gate"), (2.45, base + 6, .3, 1.3, "slit")],
-        **{i: [(1.6, base + 10.3, .75, 1.9, "win"), (3.3, base + 10.3, .75, 1.9, "win")] for i in range(3)}}, trim="tesan")
-    part.quoins(tp, base, base + 13.4)
-    part.finial(part.roof(tp, base + 13.5, 7.5, over=.6, flare=.5), 2.0, cross=True)
-    a = m @ Vector((7, 0, 0))
-    ap = [m @ Vector((7 + 2.9 * math.sin(math.pi * i / 6), -2.9 * math.cos(math.pi * i / 6), 0)) for i in range(7)]
-    part.ring("malter", [(p.x, p.y) for p in ap], base - 4, base + 4.6, {2: [(.75, base + 1.8, .5, 1.5, "win")], 4: [(.75, base + 1.8, .5, 1.5, "win")]}, trim="tesan")
-    part.roof([(p.x, p.y) for p in ap], base + 4.6, 2.6, over=.4)
-    for i in range(9):  # grobovi
-        g = m @ Vector((rnd.uniform(-9, 9), rnd.choice((-1, 1)) * rnd.uniform(6, 9), 0))
-        part.box("tesan", (g.x, g.y, ground(g.x, g.y) - .4), (.6, .16, 1.2 + rnd.random() * .4), rot + 1.57 + rnd.uniform(-.2, .2))
-
-
 def well(part, c):
     z = ground(*c)
     pts = circle(c, 1.05, 12)
@@ -1098,21 +1011,11 @@ def fence(part, line, h=1.15, step=.42):
 
 
 def village(part):
-    smoke = []
-    for i, q in enumerate(L["houses"]):
-        rot = math.radians(q["rot"])
-        smoke.append(house(part, q["at"], q["size"], q["floors"], rot, q["kind"], level=P["levels"][f"house{i}"]))
-        c = Vector(q["at"])
-        d = Vector((math.cos(rot), math.sin(rot)))
-        for k in range(rnd.randint(1, 3)):  # bačve uz zid
-            p = c + d * (q["size"][0] / 2 + .6) + Vector((-d.y, d.x)) * (k * .85 - 1)
-            barrel(part, p.x, p.y, ground(*p) - .05)
-        if i % 2 == 0:  # složena drva
-            p = c - d * (q["size"][0] / 2 + .55)
-            for lay in range(4):
-                for k in range(6):
-                    s = p + Vector((-d.y, d.x)) * (k * .24 - .6)
-                    part.beam((*(s - d * .4), ground(*p) + .1 + lay * .2), (*(s + d * .4), ground(*p) + .1 + lay * .2), .19)
+    """Kuće i crkva su u podgradje.py, a ovdje stoji ono između njih."""
+    smoke = podgradje.build(part, ground, L, None, FULL)
+    podgradje.church(part, ground, L["pads"][2]["at"], P["levels"]["church"], None, FULL)
+    for x, y in ((149, 137), (125, 121), (106, 108)):  # bačve uz zid
+        barrel(part, x, y, ground(x, y) - .05)
     well(part, (131, 126))
     cart(part, (168, 141), .5)
     cart(part, (112, 152), 2.2)
@@ -1436,7 +1339,7 @@ def ground_meshes():
     return fine, grid_mesh("tlo_patch", np.stack([e, n, H], -1).reshape(-1, 3), k, k, outside)
 
 
-ALBEDO = {"tlo": .24, "litica": .42, "kamen": .5, "bedem": .5, "tesan": .55, "malter": .72, "simla": .25, "sindra": .25, "crijep": .18, "mrak": .01, "sjena": .02, "platno": .7, "platno2": .5}
+ALBEDO = {"brvno": .3, "brvno2": .24, "celo": .34, "glina": .3, "slama": .42, "tlo": .24, "litica": .42, "kamen": .5, "bedem": .5, "tesan": .55, "malter": .72, "simla": .25, "sindra": .25, "crijep": .18, "mrak": .01, "sjena": .02, "platno": .7, "platno2": .5}
 SUNS = {"jutro": (78, 19), "zalazak": (296, 15)}  # azimut i visina; isto kao LIGHT u scene1530.js
 
 
@@ -1545,7 +1448,6 @@ def main():
     tabor(parts["tabor"])
     ljubica(parts["ljubica"])
     smoke = village(parts["podgradje"])
-    church(parts["podgradje"])
     fire, figures = camp(parts)
 
     objects = [o for p in parts.values() for o in to_blender(p)] + figures + crags()

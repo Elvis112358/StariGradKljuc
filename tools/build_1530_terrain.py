@@ -126,17 +126,18 @@ def surface(e, n, step, known=None):
         h, crag = h + up * bump, np.maximum(crag, bump)
 
     # Terase i zaravni
-    def pad(name, at, r, lev, blend):
+    def pad(name, at, r, lev, blend, k=1.0):
         nonlocal h
         dd = np.hypot(e - at[0], n - at[1])
         if known is None:
             levels[name] = float(h[np.unravel_index(np.argmin(dd), dd.shape)]) if lev is None else lev
-        h = h + (levels[name] - h) * (1 - smooth(r, r + blend, dd))
+        h = h + (levels[name] - h) * (1 - smooth(r, r + blend, dd)) * k
 
     for q in L["pads"]:
         pad(q["name"], q["at"], q["r"], q["level"], q["blend"])
     for i, q in enumerate(L["houses"]):
-        pad(f"house{i}", q["at"], max(q["size"]) * 0.55, None, 6)
+        # Kuće s ostavom ulaze u padinu, pa im teren ostaje kos; brvnare i staje stoje na zaravni
+        pad(f"house{i}", q["at"], max(q["size"]) * 0.55, None, 5, .38 if q["tip"] in "AD" else .8)
 
     # Put: blago usječen, poprečno ravan. Posljednji dio, uz stijenu do kapije, usječen je kao polica.
     path_d, _, _ = along(e, n, L["path"])
