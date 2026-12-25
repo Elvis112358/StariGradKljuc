@@ -13,8 +13,8 @@ const TEX = 'tex/svijet/';
 
 /** Boje i jačina svjetla uz snimljeno nebo. `turn` je mjesto sunca na snimku. */
 const DAY = {
-  jutro: { sky: 'nebo-jutro', turn: 0.6383, gain: 0.62, sun: 0xffdfb4, power: 5.2, env: 1.0, haze: [0.50, 0.60, 0.72], warm: [0.75, 0.55, 0.30], exposure: 1.0 },
-  zalazak: { sky: 'nebo-zalazak', turn: 0.6119, gain: 0.55, sun: 0xffa25a, power: 5.4, env: 1.0, haze: [0.52, 0.50, 0.54], warm: [1.15, 0.55, 0.16], exposure: 1.05 },
+  jutro: { sky: 'nebo-jutro', turn: 0.6383, gain: 0.62, sun: 0xffdfb4, power: 5.2, env: 1.22, haze: [0.50, 0.60, 0.72], warm: [0.75, 0.55, 0.30], exposure: 1.0 },
+  zalazak: { sky: 'nebo-zalazak', turn: 0.6119, gain: 0.55, sun: 0xffa25a, power: 5.4, env: 1.12, haze: [0.52, 0.50, 0.54], warm: [1.15, 0.55, 0.16], exposure: 1.05 },
 };
 
 /** Zajedničko svim materijalima ovog prizora. */
@@ -400,7 +400,7 @@ function grassMaterial() {
   return new T.ShaderMaterial({ uniforms: own({}), lights: true, fog: true, side: T.DoubleSide, defines: { DALEKO: 1 },
     vertexShader: `${LIT.vertex} attribute vec4 aBlade, aAt, aVar; uniform float uTime; ${NOISE} varying vec3 vC, vN, vAt; varying float vT;
       void main(){
-        float t = aBlade.x, c = cos(aVar.x), s = sin(aVar.x); vec3 q = position * vec3(aVar.y, aAt.w, aVar.y);
+        float t = aBlade.x, c = cos(aVar.x), s = sin(aVar.x), end = 1. - smoothstep(48., 76., distance(cameraPosition, aAt.xyz)); vec3 q = position * vec3(aVar.y, aAt.w * end, aVar.y);
         vec3 world = aAt.xyz + vec3(q.x * c - q.z * s, q.y, q.x * s + q.z * c);
         world.y += dot(aVar.zw, world.xz - aAt.xz); // busen prati nagib
         vec2 p = vec2(world.x, -world.z);
@@ -419,7 +419,7 @@ function grassMaterial() {
     fragmentShader: `${LIT.fragment} varying vec3 vC, vN, vAt; varying float vT;
       void main(){
         vec3 n = normalize(vN), view = normalize(cameraPosition - vAt), sv = shade(vec2(vAt.x, -vAt.z)); float un = unseen();
-        float sun = mix(getShadowMask(), sv.x, un), ao = mix(.22, 1., smoothstep(0., .8, vT));
+        float sun = mix(getShadowMask(), sv.x, un), far = smoothstep(8., 42., distance(cameraPosition, vAt)), ao = mix(mix(.22, .82, far), 1., smoothstep(0., .8, vT));
         float day = max(0., dot(n, uSunDir) * .75 + .2), through = pow(max(0., dot(-view, uSunDir)), 2.) * .9 * vT;
         vec3 h = normalize(view + uSunDir); float shine = pow(max(0., dot(n, h)), 24.) * .10 * vT;
         vec3 col = vC * (uSun * RECIPROCAL_PI * sun * (day * ao + through * vec3(1.1, 1.15, .4)) + ambient(vec3(n.x * .3, 1., n.z * .3)) * ao) + shine * uSun * RECIPROCAL_PI * sun;
@@ -436,12 +436,14 @@ function meadow(grows, ground) {
   const lods = [[13, sod(20, 4, 0.0058, 0.2), 1], [32, sod(12, 3, 0.0095, 0.24), 0.7], [REACH, sod(8, 2, 0.019, 0.3), 0.36]];
   function tile(i, j) {
     const at = [], vary = [], FULL = 1500;
+    let seed = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0; // svaka ploča svoj niz: bez pravilnih redova u travi
+    const rand = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = Math.imul(seed ^ (seed >>> 15), seed | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     for (let k = 0; k < FULL; k++) {
-      const a = hash(i * 31 + k, j * 17 + 1), b = hash(j * 29 + k, i * 13 + 5), e = (i + a) * SIDE, n = (j + b) * SIDE, w = grows(e, n);
-      if (w < 0.06 || hash(k + i, j + 3) > w * 1.6) continue;
+      const a = rand(), b = rand(), e = (i + a) * SIDE, n = (j + b) * SIDE, w = grows(e, n);
+      if (w < 0.06 || rand() > w * 1.6) continue;
       const y = ground(e, n), gx = (ground(e + 0.4, n) - y) / 0.4, gz = (ground(e, n - 0.4) - y) / 0.4;
       if (Math.hypot(gx, gz) > 1.1) continue;
-      const tall = noise(e / 6 + 3, n / 6), h = (0.13 + 0.30 * tall * tall + 0.13 * hash(k, i + j)) * (0.45 + 0.55 * w);
+      const tall = noise(e / 6 + 3, n / 6), h = (0.13 + 0.30 * tall * tall + 0.13 * rand()) * (0.45 + 0.55 * w);
       at.push(e, y - 0.015, -n, h); vary.push(a * 40, 0.75 + b * 0.6, clamp(gx, -1.1, 1.1), clamp(gz, -1.1, 1.1));
     }
     if (!at.length) return null;
@@ -525,7 +527,7 @@ function water(sana, tex, ground) {
       vec2 bedUv = p + view.xz * vec2(1., -1.) * -depth * .55 + tilt * depth * 2.2;
       vec3 bed = texture(tCol, vec3(bedUv / 3.4, 5.)).rgb * vec3(.80, .84, .62);
       vec3 lightIn = uSun * RECIPROCAL_PI * max(0., uSunDir.y + .12) * sun + ambient(vec3(0., 1., 0.)) * sv.y;
-      vec3 keep = exp(-path * vec3(.95, .34, .46)), body = vec3(.010, .052, .040);
+      vec3 keep = exp(-path * vec3(.78, .36, .44)), body = vec3(.024, .050, .034);
       vec3 under = (bed * keep + body * (1. - keep) * 1.5) * lightIn;
       vec3 r = reflect(-view, n); r.y = abs(r.y) + .012;
       vec3 mirror = textureCube(tMirror, vec3(-r.x, r.yz)).rgb;
