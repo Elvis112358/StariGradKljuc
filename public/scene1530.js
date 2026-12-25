@@ -583,7 +583,7 @@ export function modelMaterials(loader, small, tex) {
     make('zar', null, 0x3a1206, { emissive: 0xff5a14, emissiveIntensity: 1.6 }),
     make('sjena', null, 0x2a231c, both), make('mrak', null, 0x0b0908, both), make('gvozdje', null, 0x33312f, { metalness: 0.6, roughness: 0.55 }),
     make('platno', 'malter', 0xfff6e0), make('platno2', 'malter', 0xc0a070), make('platnoin', 'malter', 0x9c8c70),
-    make('crvena', null, 0x8c2a20), make('zelena', null, 0x46592f), make('plava', null, 0x344a68),
+    make('zlato', null, 0xb98f3e, { metalness: 0.75, roughness: 0.34 }), make('crvena', null, 0x8c2a20), make('zelena', null, 0x46592f), make('plava', null, 0x344a68),
     make('hlace', null, 0x6d2620), make('carape', null, 0xb3a283), make('prsluk', null, 0x7c5a26), make('kosulja', null, 0xe6dcc6), make('cipele', null, 0x2c2019),
     make('koza', null, 0xb98264), make('brada', null, 0x4a3220), make('kapa', null, 0x2b2422), make('pero', null, 0xe9e0cc), make('pojas', null, 0x3f2c1d),
     make('konj', null, 0x5b3a22), make('konj2', null, 0x8b8078), make('griva', null, 0x1d1612),

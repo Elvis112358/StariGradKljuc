@@ -14,6 +14,11 @@ export const FILMS = {
     label: 'Snimak iz podgrađa: kuće od brvana pokrivene šimlom, kmetovi, vlastela i stoka, a gore tvrđava. Povucite da se osvrnete, klikom idite dalje.',
     fire: [0, -1000, -1], level: -120, sound: { river: 2.6, mix: [0.16, 0, 1.5] },
   },
+  tabor: {
+    folder: 'tabor', eye: [1.6, 8.4, 1.65], az: 232.74, reach: 1.4, start: { yaw: 0.02, pitch: 0.05, fov: 62 },
+    label: 'Snimak iz dvorišta Tabora: osmanska posada, bunar i zgrade između bedema i kula. Povucite da se osvrnete, klikom idite dalje.',
+    fire: [0, -1000, -1], level: -120, sound: { mix: [0.05, 0, 1.3] },
+  },
   soba: {
     folder: 'kula', inside: true, abs: true, eye: [71, -48, 12], az: -39.54, reach: 0.7, start: { yaw: -0.10, pitch: -0.04, fov: 62 },
     label: 'Soba u glavnoj kuli: ognjište, svijeće, prozor prema dolini i portret kralja na zidu.',

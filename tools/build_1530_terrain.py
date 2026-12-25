@@ -191,7 +191,9 @@ def build_patch():
 
     # Na rubu se vraća na grubu mrežu, bez pukotine prema daljem terenu.
     edge = np.minimum.reduce([e - e.min(), e.max() - e, n - n.min(), n.max() - n])
-    h = bicubic(e, n) + (h - bicubic(e, n)) * smooth(0, 45, edge)
+    # Korito Sane ostaje do samog ruba, inače tamo nestane voda (isto radi build_1530_daljina.py s druge strane).
+    river = smooth(30, 19, along(e, n, SANA, [[w] for w in WATER])[0])
+    h = bicubic(e, n) + (h - bicubic(e, n)) * np.maximum(smooth(0, 45, edge), river)
     h = np.round(h * 50) / 50
     np.round(h * 50).astype("<i2").tofile(DATA / "terrain1530.bin")
     for q in L["insets"]:

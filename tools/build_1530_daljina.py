@@ -145,7 +145,7 @@ def main():
     d, level, half = nearest(e, n, sana)
     bank = d + (fbm(e, n, 60, 9) - .5) * 9
     bed = level - 1.7 + 3.3 * smooth(half - 3, half + 7, bank)
-    keep = smooth(0, 90, out)
+    keep = np.maximum(smooth(0, 90, out), smooth(half + 15, half + 4, bank))  # korito se ne prekida uz finiji teren
     carved = bed + (np.maximum(h, level + .8) - bed) * smooth(half + 5, half + 105, bank) ** .8
     h = h + (carved - h) * keep
     gy, gx = np.gradient(h, MID["step"])

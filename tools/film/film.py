@@ -63,7 +63,7 @@ def density(e, n, bk):
     return np.where(rg > 900, wild, d + (wild - d) * step(rg, 650, 900))
 def slope(e, n, w=2.): return np.hypot(ground(e + w, n) - ground(e - w, n), ground(e, n + w) - ground(e, n - w)) / (2 * w)
 
-VIEWS = {"logor": dict(eye=(475.2, 303.6, 1.95), to=(452, 279, 6.4), fov=56), "podgradje": dict(eye=(182, 208, -64), to=(116, 60, -30), fov=50, abs=1), "ulica": dict(eye=(166, 144, 1.75), to=(134, 128, 3.5), fov=62), "kuca": dict(eye=(158, 116, 1.75), to=(140, 110, 1.6), fov=50), "crkva": dict(eye=(79, 176, 1.75), to=(92, 190, 5.), fov=62), "dvor": dict(eye=(97.5, -27., 1.7), to=(107.5, -41.5, 2.6), fov=52), "tabor": dict(eye=(1.6, 8.4, 1.65), to=(-5.5, 3., 2.0), fov=58), "taborulaz": dict(eye=(27, -5.5, 1.7), to=(14, -5, 4.2), fov=56), "cobanin": dict(eye=(106, 146, 1.7), to=(94, 154, 1.6), fov=50), "sredina": dict(eye=(154, 141.5, 1.66), to=(143.6, 95, 9.), fov=60), "prozor": dict(eye=(68.84, -52.56, 6.9), to=(58.84, -52.56, 6.9), fov=60, abs=1), "bunar": dict(eye=(139.5, 125.5, 1.65), to=(130, 131, 2.2), fov=58), "kovacnica": dict(eye=(150.5, 131.5, 1.65), to=(143, 133, 1.6), fov=48)}
+VIEWS = {"logor": dict(eye=(475.2, 303.6, 1.95), to=(452, 279, 6.4), fov=56), "podgradje": dict(eye=(182, 208, -64), to=(116, 60, -30), fov=50, abs=1), "ulica": dict(eye=(166, 144, 1.75), to=(134, 128, 3.5), fov=62), "kuca": dict(eye=(158, 116, 1.75), to=(140, 110, 1.6), fov=50), "crkva": dict(eye=(79, 176, 1.75), to=(92, 190, 5.), fov=62), "dvor": dict(eye=(97.5, -27., 1.7), to=(107.5, -41.5, 2.6), fov=52), "tabor": dict(eye=(1.6, 8.6, 1.65), to=(-5.5, 3.2, 1.75), fov=58), "taborulaz": dict(eye=(27, -5.5, 1.7), to=(14, -5, 4.2), fov=56), "cobanin": dict(eye=(106, 146, 1.7), to=(94, 154, 1.6), fov=50), "sredina": dict(eye=(154, 141.5, 1.66), to=(143.6, 95, 9.), fov=60), "prozor": dict(eye=(68.84, -52.56, 6.9), to=(58.84, -52.56, 6.9), fov=60, abs=1), "bunar": dict(eye=(139.5, 125.5, 1.65), to=(130, 131, 2.2), fov=58), "kovacnica": dict(eye=(150.5, 131.5, 1.65), to=(143, 133, 1.6), fov=48)}
 v = VIEWS[A.get("pogled", "logor")]; EYE = np.array(v["eye"], "f8"); TO = np.array(v["to"], "f8")
 if not v.get("abs"): EYE[2] += float(ground(EYE[0], EYE[1])); TO[2] += float(ground(TO[0], TO[1]))
 say("oko", EYE.round(1))
@@ -198,11 +198,12 @@ def special(name):
     if name == "slama": return timber(name, (.60, .49, .29), (.36, .29, .18), 0, 1.2, .8)
     if name in ("greda", "daske", "vrata"): return timber(name, *{"greda": ((.200, .165, .125), (.105, .083, .060)), "daske": ((.215, .185, .145), (.125, .102, .078)), "vrata": ((.170, .115, .070), (.105, .068, .040))}[name], .35)
     if name == "celo": return timber(name, (.23, .175, .115), (.13, .10, .07), 0, .6)
+    if name == "zlato": s = Net(name); return s.done(s.bsdf((.62, .40, .12), .30, Metallic=1.))
     if name == "glina": s = Net(name); return s.done(s.bsdf(s.mix(s.noise(.25, 5), (.17, .125, .078), (.33, .255, .17)), .97, s.bump(s.noise(.05, 4), .008)))
     if name == "zar": s = Net(name); x = s.n("Emission"); s.set(x.inputs[0], s.mix(s.step(s.noise(.07, 3), .4, .62), (.02, .008, .004), (1., .22, .03))); x.inputs[1].default_value = 9; return s.done(x.outputs[0])
     return None
 for name in {o.data.materials[0].name for o in walls if o.type == "MESH"}:
-    if name in ("brvno", "brvno2", "simla", "slama", "celo", "glina", "zar", "greda", "daske", "vrata"): special(name); continue
+    if name in ("brvno", "brvno2", "simla", "slama", "celo", "glina", "zar", "greda", "daske", "vrata", "zlato"): special(name); continue
     if name == "litica": bpy.data.materials[name].name = "x"; [o.data.materials.clear() or o.data.materials.append(bpy.data.materials["tlo"]) or give(o, stijena=np.full(len(o.data.vertices), 2.), prag=np.full(len(o.data.vertices), .24), obala=np.full(len(o.data.vertices), 99.), dubina=np.full(len(o.data.vertices), -9.)) for o in walls if o.data.materials[0].name == "x"]; continue
     s = Net(name); t, *rgb = TINT.get(name, (None, .5, .45, .4))
     if t:

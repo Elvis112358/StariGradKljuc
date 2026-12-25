@@ -808,6 +808,28 @@ def yard(part):
     return dim
 
 
+def alem(part, at, turn=-35):
+    """Vrh krova: tri kugle jedna iznad druge i polumjesec okrenut prema gore."""
+    x, y, z = at
+    part.box("zlato", (x, y, z), (.06, .06, 1.12))
+    for up, r in ((.24, .19), (.6, .13), (.87, .085)):
+        lathe(part, "zlato", (x, y), [(max(.002, r * math.cos(t)), z + up + r * math.sin(t)) for t in (math.radians(d) for d in range(-90, 91, 30))], 10)
+    R, r, d, n, c = .36, .28, .11, 18, (math.cos(math.radians(turn)), math.sin(math.radians(turn)))
+    top = (R * R - r * r + d * d) / (2 * d)
+    side = math.sqrt(R * R - top * top)
+    a0, b0 = math.atan2(top, side), math.atan2(top - d, side)
+    arc = []
+    for i in range(n + 1):
+        a, b = a0 + (-math.pi - 2 * a0) * i / n, b0 + (-math.pi - 2 * b0) * i / n
+        arc.append(((R * math.cos(a), R * math.sin(a)), (r * math.cos(b), d + r * math.sin(b))))
+    put = lambda p, s: (x + p[0] * c[0] - s * c[1] * .035, y + p[0] * c[1] + s * c[0] * .035, z + 1.46 + p[1])
+    for (o0, i0), (o1, i1) in zip(arc, arc[1:]):
+        for s in (1, -1):
+            part.face("zlato", [put(p, s) for p in ((o0, i0, i1, o1) if s > 0 else (o1, i1, i0, o0))])
+        part.face("zlato", [put(o0, 1), put(o1, 1), put(o1, -1), put(o0, -1)])
+        part.face("zlato", [put(i1, 1), put(i0, 1), put(i0, -1), put(i1, -1)])
+
+
 def tabor(part):
     """Tabor po maketi: tri četvrtaste kule, bedem i tri zgrade u dvorištu."""
     rampart(part, [(13.2, -8.0), (13.6, 4.4), (10.2, 11.4)], [9.7, 8.2, 8.4], slits=4, ends=(False, False))
@@ -832,9 +854,10 @@ def tabor(part):
         part.ring("kamen", pts, foot, eave, op, trim="tesan", cell=1.1)
         part.quoins(pts, foot + 2, eave - .05)
         part.ring("tesan", shrink(pts, 1.025), eave - .22, eave, cell=9)
-        tiles(part, pts, eave, tip - eave)
-    tower((12.4, -11.8), 6.0, 47, 15.6, 18.0, [(2, .7)])
-    tower((8.2, 13.0), 6.7, 15, 13.4, 16.8, [(0, 1.2)])
+        return tiles(part, pts, eave, tip - eave)
+    # Crvena zastava bez znakova i alem s polumjesecom: jedino po čemu se izdaleka vidi osmanska posada (pretpostavka)
+    part.flag(tower((12.4, -11.8), 6.0, 47, 15.6, 18.0, [(2, .7)]) + Vector((0, 0, .1)), 2.9, (2.1, 1.15), 2.55, "crvena")
+    alem(part, tower((8.2, 13.0), 6.7, 15, 13.4, 16.8, [(0, 1.2)]) + Vector((0, 0, .15)))
     tower((-34.2, 5.4), 6.0, 31, 16.2, 18.7, [(0, .4)])
     # Zgrade u dvorištu
     c, q = (3.2, 0.2), math.radians(12)

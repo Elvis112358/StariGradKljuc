@@ -405,7 +405,8 @@ def join():
             q.foreach_get("uv", u)
             q.foreach_set("uv", np.clip(u / 64 + .5, 0, 1))
         obs[0].name = obs[0].data.name = "nar_" + name
-        dress(name)
+        if not name.startswith("predmet_"):  # predmeti imaju svoje slike
+            dress(name)
         print(name, sum(len(p.vertices) - 2 for p in obs[0].data.polygons), end="  ")
 
 

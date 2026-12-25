@@ -97,6 +97,7 @@ Na nekoliko mjesta 3D model prelazi u unaprijed izračunatu sliku istog modela: 
 |---|---|---|
 | `logor` | 475,2, 303,6, 2,5 m iznad tla | gušća trava, dim i vatra |
 | `sokak` | 154, 141,5, 1,66 m iznad tla | dvadesetak ljudi, konj, ovce, guske, kovačka vatra |
+| `tabor` | 1,6, 8,4, 1,65 m iznad tla | posada u kaftanima i turbanima, oružje, trava |
 | `soba` | u osmougaonoj kuli | cijela unutrašnjost, portret i lik kralja |
 
 Sve dodato je `speculative`; izvori i uzori su u [PODGRADJE-I-NAROD.md](PODGRADJE-I-NAROD.md), a za posjetioca u `cinjenice.html#podgradje`. Dolina kroz prozor kule je snimljena iz istog modela, ali je prikazana malo smanjena i spuštena, da se iz sobe vidi i polje, a ne samo nebo. Zato se iz tog kadra ne smiju čitati uglovi ni udaljenosti.
