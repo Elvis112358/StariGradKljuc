@@ -24,7 +24,7 @@ export function filmed({ host, camera, control, ground, changed, dropped }) {
       return api;
     })();
     ready.set(name, job);
-    job.catch((e) => { console.error(e); ready.delete(name); canvas.remove(); });
+    job.catch((e) => { console.error(e); ready.delete(name); canvas.remove(); canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); }); // preglednik dopušta samo nekoliko platna, pa se neuspjelo odmah pusti
     // Slabija grafika ne drži više od tri snimka odjednom.
     if (ready.size > 3) { const old = [...ready.keys()].find((k) => k !== name && k !== on?.name); if (old) { const gone = ready.get(old); ready.delete(old); opened.delete(old); gone.then((a) => { a.stop(); a.canvas.remove(); }).catch(() => {}); dropped?.(old); } }
     return job;

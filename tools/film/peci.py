@@ -107,17 +107,25 @@ def gather(names, where, fix=None, coarse=False, known=None):
     soil = not any(n.startswith("tlo") for n in names)
     if known:  # maska i boja idu na raspored koji već postoji: iste plohe, isto okrenute
         from mathutils.kdtree import KDTree
-        Q = np.load(known)["tocke"].astype("f8")
+        was = np.load(known)
+        Q, kinds = was["tocke"].astype("f8"), [str(was["mat"][k]) for k in was["vrsta"]]
         mid = KDTree(len(Q))
         for i, q in enumerate(Q.mean(1)):
             mid.insert(q, i)
         mid.balance()
         M = np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0])
         ok, back = np.zeros((2, len(P)), bool)
-        for i, q in enumerate(P.mean(1)):
-            _, j, far = mid.find(q)
-            if far < .001:
-                ok[i], back[i] = True, M[j] @ N[i] < 0
+        taken = np.zeros(len(Q), bool)
+        own = [ob.data.materials[f.material_index].name for f in b.faces]
+        span = lambda t: np.sort(np.linalg.norm(t - t[[1, 2, 0]], axis=1))
+        for strict in (True, False):  # na istom mjestu mogu biti dvije plohe; prvo ona s istim materijalom, a svaka se uzme jednom
+            for i, q in enumerate(P.mean(1)):
+                if ok[i]:
+                    continue
+                for _, j, _ in mid.find_range(q, .001):
+                    if not taken[j] and (not strict or (kinds[j] == own[i] and np.abs(span(P[i]) - span(Q[j])).max() < .003)):
+                        ok[i], back[i], taken[j] = True, M[j] @ N[i] < 0, True
+                        break
         say("poznate plohe", int(ok.sum()), "od", len(Q))
     else:
         ok, back = sides(P, N, soil, 40, 9., False) if coarse else sides(P, N, soil)
@@ -388,6 +396,15 @@ def reorder(ob, order, page, uv):
     b.free()
 
 
+def yard(e, n):
+    """Je li tačka u dvorištu tvrđave."""
+    ring = [(113, -52.5), (121, -61.5), (134, -61.5), (134, -56.5), (146, -59.5), (180, -67), (186, -76), (182, -83), (152, -84.5), (131, -81), (125, -71), (113, -64)]
+    inside = np.zeros(np.shape(e), bool)
+    for (ax, ay), (bx, by) in zip(ring, ring[-1:] + ring[:-1]):
+        inside ^= ((ay > n) != (by > n)) & (e < (bx - ax) * (n - ay) / ((by - ay) or 1e-9) + ax)
+    return inside
+
+
 def flora(mask, noise, path, count=1500):
     """Žbunje na policama stijene oko tvrđave. Isti popis koriste proračun (sjena) i stranica (biljke), pa se slažu."""
     import json
@@ -420,6 +437,7 @@ def flora(mask, noise, path, count=1500):
     out, taken = [], np.zeros((0, 3))
     from mathutils import Vector
     solid = tree(ROCKS + ("tlo_tvrdjava",))
+    keep &= ~yard(e, n)  # po dvorištu se hoda, tu žbunja nema
     for k in np.flatnonzero(keep):
         near_ = walls.find_nearest(Vector(q[k]), 8)
         gap = near_[3] if near_[0] is not None else 8.

@@ -63,7 +63,7 @@ def density(e, n, bk):
     return np.where(rg > 900, wild, d + (wild - d) * step(rg, 650, 900))
 def slope(e, n, w=2.): return np.hypot(ground(e + w, n) - ground(e - w, n), ground(e, n + w) - ground(e, n - w)) / (2 * w)
 
-VIEWS = {"logor": dict(eye=(475.2, 303.6, 1.95), to=(452, 279, 6.4), fov=56), "podgradje": dict(eye=(182, 208, -64), to=(116, 60, -30), fov=50, abs=1), "ulica": dict(eye=(166, 144, 1.75), to=(134, 128, 3.5), fov=62), "kuca": dict(eye=(158, 116, 1.75), to=(140, 110, 1.6), fov=50), "crkva": dict(eye=(81.5, 177., 1.66), to=(90.5, 190.5, 5.2), fov=62), "kapija": dict(eye=(97.4, -32., 1.66), to=(110.5, -47., 8.2), fov=62), "tabor": dict(eye=(1.6, 8.6, 1.65), to=(-5.5, 3.2, 1.75), fov=58), "taborulaz": dict(eye=(27, -5.5, 1.7), to=(14, -5, 4.2), fov=56), "cobanin": dict(eye=(106, 146, 1.7), to=(94, 154, 1.6), fov=50), "sredina": dict(eye=(154, 141.5, 1.66), to=(143.6, 95, 9.), fov=60), "prozor": dict(eye=(68.84, -52.56, 6.9), to=(58.84, -52.56, 6.9), fov=60, abs=1), "bunar": dict(eye=(139.5, 125.5, 1.65), to=(130, 131, 2.2), fov=58), "kovacnica": dict(eye=(150.5, 131.5, 1.65), to=(143, 133, 1.6), fov=48)}
+VIEWS = {"logor": dict(eye=(475.2, 303.6, 1.95), to=(452, 279, 6.4), fov=56), "podgradje": dict(eye=(182, 208, -64), to=(116, 60, -30), fov=50, abs=1), "ulica": dict(eye=(166, 144, 1.75), to=(134, 128, 3.5), fov=62), "kuca": dict(eye=(158, 116, 1.75), to=(140, 110, 1.6), fov=50), "crkva": dict(eye=(81.5, 177., 1.66), to=(90.5, 190.5, 5.2), fov=62), "kapija": dict(eye=(97.4, -32., 1.66), to=(110.5, -47., 8.2), fov=62), "dvor": dict(eye=(145.4, -63.3, 1.66), to=(129.6, -60.4, 4.0), fov=60), "tabor": dict(eye=(1.6, 8.6, 1.65), to=(-5.5, 3.2, 1.75), fov=58), "taborulaz": dict(eye=(27, -5.5, 1.7), to=(14, -5, 4.2), fov=56), "cobanin": dict(eye=(106, 146, 1.7), to=(94, 154, 1.6), fov=50), "sredina": dict(eye=(154, 141.5, 1.66), to=(143.6, 95, 9.), fov=60), "prozor": dict(eye=(68.84, -52.56, 6.9), to=(58.84, -52.56, 6.9), fov=60, abs=1), "bunar": dict(eye=(139.5, 125.5, 1.65), to=(130, 131, 2.2), fov=58), "kovacnica": dict(eye=(150.5, 131.5, 1.65), to=(143, 133, 1.6), fov=48)}
 v = VIEWS[A.get("pogled", "logor")]; EYE = np.array(v["eye"], "f8"); TO = np.array(v["to"], "f8")
 if not v.get("abs"): EYE[2] += float(ground(EYE[0], EYE[1])); TO[2] += float(ground(TO[0], TO[1]))
 say("oko", EYE.round(1))
@@ -155,11 +155,13 @@ def water_material():
 # ---------- tlo ----------
 def give(ob, **vals):
     for k, x in vals.items(): a = ob.data.attributes.new(k, "FLOAT", "POINT"); a.data.foreach_set("value", np.asarray(x, "f4").ravel())
-WORN = [[474.9, 293.5, 3.2], [482, 301, 2.9], [477, 312, 2.7], [486, 288, 2.7], [471.8, 299, .9], [462.6, 296.8, 2.1], [464.2, 298, .8], [461, 295.4, .9], [453.6, 296.6, 3.2], [485, 294.5, 1.4], [470, 296, 2.2]]
+WORN = [[474.9, 293.5, 3.2], [482, 301, 2.9], [477, 312, 2.7], [486, 288, 2.7], [471.8, 299, .9], [462.6, 296.8, 2.1], [464.2, 298, .8], [461, 295.4, .9], [453.6, 296.6, 3.2], [485, 294.5, 1.4], [470, 296, 2.2],
+        [147.5, -62.6, 2.1], [143.2, -62, 2.3], [139, -61.6, 2.1], [135, -63.6, 2], [131, -62.8, 2.2], [127, -60, 2.4], [149.6, -66, 2.2], [143.6, -60.6, 1.6], [153, -66, 1.6], [120, -55, 3], [140.4, -66.4, 1.5]]  # logor, pa dvorište tvrđave
 def worn(e, n): w = np.zeros(np.shape(e)); [np.maximum(w, 1 - step(np.hypot(e - a, n - b), r * .5, r * 1.5), out=w) for a, b, r in WORN]; return w
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from peci import yard
 def dress(ob):
     k = len(ob.data.vertices); co = np.empty(k * 3, "f4"); ob.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3).astype("f8"); e, n = co[:, 0], co[:, 1]; m = mask(e, n); b, l = bank(e, n)
-    give(ob, put=m[:, 0], stijena=m[:, 1], naselje=m[:, 2], suma=density(e, n, b), obala=b, dubina=np.where(l > -900, l - co[:, 2], -9), staza=worn(e, n), prag=np.where(e > 430, .36, .24)); ob.data.materials.clear(); ob.data.materials.append(bpy.data.materials["tlo"])
+    give(ob, put=m[:, 0], stijena=m[:, 1] * (1 - .95 * yard(e, n)), naselje=m[:, 2], suma=density(e, n, b), obala=b, dubina=np.where(l > -900, l - co[:, 2], -9), staza=worn(e, n), prag=np.where(e > 430, .36, .24)); ob.data.materials.clear(); ob.data.materials.append(bpy.data.materials["tlo"])
 ground_material(); far_material(); water_material()
 fine, patch = B.ground_meshes(); [dress(o) for o in (*fine, patch)]
 # livada oko logora na 0,5 m, s neravninama koje mreža od 3 m nema
@@ -183,21 +185,18 @@ def append(path, skip=()):
     return [o for o in b.objects if o]
 walls = append(S / A.get("model", "film/kljuc.blend"), ("likovi", "logor")); TEX = ROOT / "public/tex"
 TINT = dict(kamen=("kamen", 1, 1, 1), bedem=("bedem", 1, 1, 1), simla=("simla", .92, .88, .82), crijep=("crijep", .58, .46, .38), zemlja=("zemlja", .33, .23, .14), malter=("malter", .82, .78, .70), sindra=("sindra", .9, .85, .8), daske=("daske", .75, .72, .66), greda=("daske", .55, .44, .33), vrata=("daske", .32, .2, .11), tesan=("malter", .62, .58, .50), sjena=(None, .02, .016, .012), mrak=(None, .004, .003, .003), gvozdje=(None, .04, .035, .03), crvena=(None, .27, .02, .015), zelena=(None, .06, .1, .03), plava=(None, .035, .07, .14))
-def timber(name, a, b, warm=0., grain=1., rough=.86):
-    """Drvo, Å¡indra i slama: svaki komad svoj ton (Random Per Island), godovi duÅ¾ komada, pukotine i mahovina."""
-    s = Net(name); uv = s.scale(s.n("UVMap").outputs[0], 256.); one = s.n("NewGeometry").outputs["Random Per Island"]; far_ = s.math("FRACT", s.mul(one, 91.7))
-    long = s.noise(1., 5, s.scale(uv, (46 * grain, 1.6, 1)), .62); fine = s.noise(1., 3, s.scale(uv, (190 * grain, 5., 1)), .6); wide = s.noise(1.3, 4)
-    col = s.mix(one, a, b); col = s.mix(1., col, s.mix(s.step(long, .3, .7), (.50, .47, .43), (1.22, 1.20, 1.16)), "MULTIPLY"); col = s.mix(1., col, s.mix(s.step(fine, .32, .5), (.55, .52, .48), (1.04, 1.04, 1.04)), "MULTIPLY")
-    if warm: col = s.mix(s.mul(s.step(far_, .62, .95), warm), col, (.235, .135, .066))
+def timber(name, file, tint, warm=0., spread=.3, rough=.88):
+    """Drvo, šindra i slama sa snimka (tools/build_1530_wood.py): svaki komad svoj ton (Random Per Island), mjestimično smeđi, tragovi kiše i mahovina."""
+    s = Net(name); q = s.scale(s.n("UVMap").outputs[0], 256.); one = s.n("NewGeometry").outputs["Random Per Island"]; far_ = s.math("FRACT", s.mul(one, 91.7)); wide = s.noise(1.3, 4)
+    col = s.mix(1., s.tex(TEX / f"{file}.webp", q).outputs[0], tint, "MULTIPLY"); col = s.mix(1., col, s.mix(one, (1 - spread,) * 3, (1 + spread,) * 3), "MULTIPLY")
+    if warm: col = s.mix(s.mul(s.step(far_, .62, .95), warm), col, s.mix(1., col, (1.3, .86, .55), "MULTIPLY"))
     col = s.mix(1., col, s.mix(s.step(wide, .34, .62), (.66, .66, .66), (1.06, 1.04, 1.0)), "MULTIPLY")
-    nz = s.n("SeparateXYZ"); s.set(nz.inputs[0], s.nor); up = s.step(nz.outputs[2], .25, .6); moss = s.mul(s.mul(up, s.step(s.add(s.noise(.9, 5), s.mul(far_, .12)), .54, .68)), .6); col = s.mix(moss, col, (.085, .098, .034))
-    return s.done(s.bsdf(col, rough, s.bump(s.add(s.mul(long, .7), s.mul(fine, .5)), .006), Specular_IOR_Level=.22))
+    nz = s.n("SeparateXYZ"); s.set(nz.inputs[0], s.nor); up = s.step(nz.outputs[2], .25, .6); moss = s.mul(s.mul(up, s.step(s.add(s.noise(.9, 5), s.mul(far_, .12)), .54, .68)), .5); col = s.mix(moss, col, s.mix(1., col, (.62, .78, .34), "MULTIPLY"))
+    k = s.n("NormalMap"); s.set(k.inputs[1], s.tex(TEX / f"{file}_n.webp", q, data=True).outputs[0]); k.inputs[0].default_value = 1.
+    return s.done(s.bsdf(col, rough, k.outputs[0], Specular_IOR_Level=.22))
 def special(name):
-    if name in ("brvno", "brvno2"): return timber(name, (.215, .192, .158), (.118, .100, .078), .7 if name == "brvno2" else .25)
-    if name == "simla": return timber(name, (.205, .190, .168), (.088, .080, .070), .18)
-    if name == "slama": return timber(name, (.60, .49, .29), (.36, .29, .18), 0, 1.2, .8)
-    if name in ("greda", "daske", "vrata"): return timber(name, *{"greda": ((.200, .165, .125), (.105, .083, .060)), "daske": ((.215, .185, .145), (.125, .102, .078)), "vrata": ((.170, .115, .070), (.105, .068, .040))}[name], .35)
-    if name == "celo": return timber(name, (.23, .175, .115), (.13, .10, .07), 0, .6)
+    wood = dict(brvno=("brvno", (.95, 1., 1.08), .25), brvno2=("brvno", (.66, .7, .74), .7), simla=("simla", (.84, .79, .76), .18), slama=("slama", (1.2, 1.2, 1.2), 0, .2), greda=("brvno", (.84, .84, .88), .35), daske=("daske", (1., 1.18, 1.4), .35), vrata=("daske", (.8, .82, .86), .35), celo=("brvno", (1., .96, .92), 0))
+    if name in wood: return timber(name, *wood[name])
     if name == "zlato": s = Net(name); return s.done(s.bsdf((.62, .40, .12), .30, Metallic=1.))
     if name == "glina": s = Net(name); return s.done(s.bsdf(s.mix(s.noise(.25, 5), (.17, .125, .078), (.33, .255, .17)), .97, s.bump(s.noise(.05, 4), .008)))
     if name == "zar": s = Net(name); x = s.n("Emission"); s.set(x.inputs[0], s.mix(s.step(s.noise(.07, 3), .4, .62), (.02, .008, .004), (1., .22, .03))); x.inputs[1].default_value = 9; return s.done(x.outputs[0])
@@ -209,6 +208,8 @@ for name in {o.data.materials[0].name for o in walls if o.type == "MESH"}:
     if t:
         uv = s.n("UVMap").outputs[0]; q = s.scale(uv, 256.); col = s.tex(TEX / f"{t}.webp", q).outputs[0]; nn = None; again = t in ("kamen", "bedem", "malter")
         if again: q2 = s.scale(uv, 256., add=(.37, .43, 0)); part = s.step(s.add(s.mul(s.noise(3.1, 3), .75), s.mul(s.noise(.42, 2), .25)), .478, .522); part.node.label = "drugo"; col = s.mix(part, col, s.tex(TEX / f"{t}.webp", q2).outputs[0])  # isti zid s drugog mjesta snimka, da se uzorak ne ponavlja
+        if t in ("kamen", "bedem") and "peci" not in A:  # snimak kamena je smeđ; isto približavanje krečnjaku kao u peci_slike.py
+            bw = s.n("RGBToBW"); s.set(bw.inputs[0], col); col = s.mix(.55, col, s.mix(1., bw.outputs[0], (1., .91, .754), "MULTIPLY")); col = s.mix(1., col, (1.1, 1.1, 1.1), "MULTIPLY")
         dirt = s.noise(2.3, 6, None, .62); col = s.mix(1., col, tuple(rgb), "MULTIPLY"); col = s.mix(1., col, s.mix(s.step(dirt, .33, .66), (.62, .60, .56), (1.08, 1.06, 1.02)), "MULTIPLY"); rain = s.noise(.8, 4, s.scale(s.pos, (1, 1, .09))); col = s.mix(1., col, s.mix(s.step(rain, .36, .62), (.72, .72, .70), (1.03, 1.02, 1)), "MULTIPLY")
         if t in ("kamen", "bedem", "malter", "crijep"):  # mahovina na gornjim ivicama, lišaj i zelenilo u vlažnim prugama
             up = s.n("SeparateXYZ"); s.set(up.inputs[0], s.nor); moss = s.mul(s.step(s.add(up.outputs[2], s.mul(s.noise(.31, 5), .7)), .72, 1.05), s.step(s.noise(1.9, 4), .40, .56)); green = s.mul(s.mul(s.math("SUBTRACT", 1., s.step(rain, .30, .50)), s.step(s.noise(3.7, 5), .50, .64)), .45)

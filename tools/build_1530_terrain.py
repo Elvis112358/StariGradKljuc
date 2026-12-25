@@ -283,7 +283,10 @@ def save(name, colour, height, strength, size_out):
     for suffix, arr in (("", np.clip(colour, 0, 255)), ("_n", nrm * 127.5 + 127.5)):
         if suffix and name == "zemlja":  # teren reljef računa u šejderu
             continue
-        Image.fromarray(arr.astype("u1")).resize((size_out, size_out), Image.LANCZOS).save(TEX / f"{name}{suffix}.webp", quality=84, method=6)
+        # Drvo za računar je sa snimaka (build_1530_wood.py); računato ide samo telefonu.
+        out = TEX / "lako" if name in ("sindra", "daske", "simla") else TEX
+        out.mkdir(exist_ok=True)
+        Image.fromarray(arr.astype("u1")).resize((size_out, size_out), Image.LANCZOS).save(out / f"{name}{suffix}.webp", quality=84, method=6)
 
 
 def mix(a, b, t):

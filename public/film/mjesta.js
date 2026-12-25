@@ -19,6 +19,11 @@ export const FILMS = {
     label: 'Snimak iz dvorišta Tabora: osmanska posada oko vatre, zapovjednik, konj i oružje između bedema i kula. Povucite da se osvrnete.',
     fire: [-1.2, -1.66, -5.4], level: -120, floor: [-1.65, 0], sound: { fire: -0.22, mix: [0.05, 0.9, 1.1] },
   },
+  dvor: {
+    folder: 'dvor', eye: [145.4, -63.3, 1.66], az: 280.4, reach: 1.4, start: { yaw: 0.02, pitch: 0.09, fov: 62 },
+    label: 'Snimak iz dvorišta tvrđave: gospodar sa sokolom, gospođa, osedlan konj i straža ispod četvrtaste kule, iza vas kuće i bunar. Povucite da se osvrnete.',
+    fire: [0, -1000, -1], level: -120, floor: [-1.66, 0], sound: { mix: [0.08, 0, 1], birds: 1.2, work: 0.9 },
+  },
   soba: {
     folder: 'kula', inside: true, abs: true, eye: [71, -48, 12], az: -39.54, reach: 0.7, start: { yaw: -0.10, pitch: -0.04, fov: 62 },
     label: 'Soba u glavnoj kuli: ognjište, svijeće, prozor prema dolini i portret kralja na zidu.',

@@ -33,9 +33,12 @@ const VIEWS = {
   kapija: { krug: [117, -52, -9, 34, 26], abs: true, from: [97, -21, -8.5], to: [117, -52, -8.5], fov: 58, focus: [[118, -52, -10], 60], sure: 'speculative', title: 'Ulaz',
     text: 'Uski put uz stijenu vodi do isturenog ugla bedema, ispod četvrtaste kule.',
     source: { 'Maketa': 'istureni ugao, četvrtasta kula i put koji vodi do njih. Sama vrata se na maketi ne vide.', 'Drvorez': 'lučni ulaz ispod kula.', 'Drugi izvori': `šiljato čelo i uzak put uz zid opisuje ${ZAVOD}. Opis ne kaže iz kojeg su vremena.`, 'Pretpostavka': 'da su vrata baš u ovom zidu.' } },
-  palata: { krug: [150, -72, -10, 44, 34], abs: true, from: [185, -61.5, 5], to: [150, -76, -8], fov: 60, focus: [[150, -72, -8], 60], sure: 'speculative', title: 'Dvorište',
+  palata: { krug: [150, -72, -10, 44, 34], abs: true, from: [185, -61.5, 5], to: [150, -76, -8], fov: 60, focus: [[150, -72, -8], 60], sure: 'speculative', title: 'Kuće u tvrđavi',
     text: 'Bijele kuće zbijene između sjevernog bedema i stijene.',
     source: { 'Maketa': 'tri kuće s dimnjacima, niska prizemnica uz bedem i njihov raspored.', 'Drvorez': 'velika zgrada s dva reda prozora lijevo od najviše kule.', 'Drugi izvori': `temelje palate u istočnom dijelu opisuje ${ZAVOD}.`, 'Pretpostavka': 'bunar, stepeništa, bačve i drva.' } },
+  dvor: { film: 'dvor', from: [145.4, -63.3, 1.66], to: [129.6, -60.4, 2.5], fov: 62, focus: [[150, -72, -8], 60], sure: 'speculative', title: 'Dvorište tvrđave',
+    text: 'Jutro u dvorištu ispod četvrtaste kule. Gospodar nosi sokola, konj čeka osedlan, a straža je na zidu.',
+    source: { 'Maketa': 'četvrtasta kula, bedem sa stazom, tri kuće i kulica na stijeni.', 'Drugi izvori': `temelje palate u istočnom dijelu opisuje ${ZAVOD}. Odjeća vlastele prati dubrovačke knjige i prizore lova na stećcima.`, 'Pretpostavka': 'bunar, stepeništa, bačve i drva. <a href="cinjenice.html#podgradje">Više o tome</a>.' } },
   litica: { krug: [181, -76, -6, 26, 20], abs: true, from: [220, -47, -3], to: [181, -76, -6], fov: 52, focus: [[178, -74, -10], 70], sure: 'speculative', title: 'Istočna kula',
     text: 'Kula na samoj ivici stijene iznad Sane. Donji dio je četvrtast, a gornji osmougaon, s velikim lučnim prozorima.',
     source: { 'Maketa': 'oblik, istake pod prozorima i strm krov.', 'Drvorez': 'kula na istom mjestu, na litici, s gornjim dijelom širim od donjeg.', 'Današnje stanje': 'stijena je ovdje podignuta prema fotografijama, mjestimično i više od 50 metara u odnosu na satelitski reljef. Visina nije izmjerena.', 'Pretpostavka': 'mjere. Na današnjoj karti ovdje nema ucrtane kule.' } },
@@ -237,7 +240,7 @@ async function start() {
     const v = simple ? SIMPLE : era === 'today' ? TODAY : VIEWS[name];
     if (films?.on && films.on.name === v.film && !instant) { const s = films.on.f.start; films.on.step.fill(0); films.on.look(s.yaw, s.pitch, s.fov); return; }
     unfilm(); feet(false); pending = back = null;
-    if (live && !v.krug && v.film !== 'soba' && v.film !== 'tabor') enliven(false);
+    if (live && !v.krug && !['soba', 'tabor', 'dvor'].includes(v.film)) enliven(false);
     if (films && v.film) films.load(v.film).catch(() => {});
     if (films && v.krug) wake().catch(() => {}); // učitava se već dok kamera putuje prema tvrđavi
     current = name; intro = false;
@@ -455,6 +458,7 @@ async function start() {
       { name: 'logor', label: 'Uđi u logor', near: 110, at: eye('logor', 0.4), load: () => films.load('logor') },
       { name: 'sokak', label: 'Uđi u sokak', near: 75, at: eye('sokak', 0.4), load: () => films.load('sokak') },
       { name: 'tabor', label: 'Uđi u dvorište', near: 80, at: eye('tabor', 0.4), load: () => films.load('tabor') },
+      { name: 'dvor', label: 'Uđi u tvrđavu', near: 80, at: eye('dvor', 0.4), load: () => films.load('dvor') },
       { name: 'soba', label: 'Uđi u sobu', near: 62, at: () => { const e = films.eye('soba'); return [e[0], e[1] + 1, e[2]]; }, load: () => films.load('soba') },
       { name: 'tvrdjava', label: 'Oživi tvrđavu', near: 270, at: heart, load: wake },
     ] });

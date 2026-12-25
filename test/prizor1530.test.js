@@ -26,7 +26,7 @@ test('fina mreža i njeno svjetlo imaju isti broj tačaka, u oba paketa', async 
 test('svaki materijal iz Blendera ima postavke, a svaki dio modela svjetlo', async () => {
   for (const name of ['kljuc1530.glb', 'kljuc1530-lako.glb']) {
     const g = await glb(name);
-    for (const { name: m } of g.materials) assert.ok(scene.includes(`make('${m}'`) || scene.includes(`['${m}', `), `${name}: ${m}`);
+    for (const { name: m } of g.materials) assert.ok(scene.includes(`make('${m}'`) || scene.includes(`wood('${m}'`) || scene.includes(`['${m}', `), `${name}: ${m}`);
     for (const { primitives } of g.meshes) for (const p of primitives) assert.ok('COLOR_0' in p.attributes, name);
   }
 });
@@ -43,6 +43,9 @@ test('sve teksture postoje u obje veličine', async () => {
   for (const [, , map] of scene.matchAll(/make\('(\w+)', '(\w+)'/g)) { names.add(map); if (map !== 'zemlja') names.add(map + '_n'); }
   assert.ok(names.size > 10);
   for (const n of names) { await access(file(`tex/${n}.webp`)); await access(file(`tex/lako/${n}.webp`)); }
+  const wood = [...scene.matchAll(/wood\('(\w+)', '(\w+)'/g)].map((m) => m[2]); // samo na računaru
+  assert.ok(wood.length > 3);
+  for (const n of wood) for (const end of ['', '_n']) await access(file(`tex/${n}${end}.webp`));
 });
 
 test('svaki pogled ima dugme, porijeklo i oznaku pouzdanosti', () => {

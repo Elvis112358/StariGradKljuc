@@ -13,6 +13,7 @@ from PIL import Image
 RASPON = 1.6
 SUNCE = (0.3, 1.0)  # logaritam svjetla: ispod prvog je sjena, iznad drugog puno sunce
 KRECNJAK = np.array([1.22, 1.11, .92], "f4")  # boja kamena u odnosu na svjetlinu snimka
+SIVO = np.array([1.07, .99, .85], "f4")  # posivjelo drvo; zbir s težinama za svjetlinu je 1
 DUBOKO = -1.75  # ispod ovog logaritma svjetla je duboka sjena
 SJENA = np.array([1.52, 1.55, 1.63], "f4")
 # koje predmete iz prizora snimljena ploha zamjenjuje i gdje (kao DIJELOVI u peci.py); "rub" je širina na kojoj se pretapa u živi model
@@ -29,7 +30,10 @@ UMJESTO = {
     "litica": dict(ime="tlo", okvir=[42, 213, -123, 8], rub=9),
 }
 # koji snimak kamena ili drveta nosi materijal: iz njega stranica izbliza dodaje oštrinu koje u ispečenoj slici nema
-SNIMAK = {"kamen": "kamen", "bedem": "bedem", "malter": "malter", "tesan": "malter", "simla": "simla", "crijep": "crijep", "sindra": "sindra", "daske": "daske", "greda": "daske", "vrata": "daske"}
+SNIMAK = {"kamen": "kamen", "bedem": "bedem", "malter": "malter", "tesan": "malter", "simla": "simla", "crijep": "crijep", "sindra": "sindra", "daske": "daske", "vrata": "daske",
+          "greda": "brvno", "brvno": "brvno", "brvno2": "brvno", "celo": "brvno", "slama": "slama"}
+POSIVJELO = {"simla", "sindra", "greda", "brvno", "brvno2", "celo"}
+DRVO = {"simla", "sindra", "daske", "greda", "vrata", "brvno", "brvno2", "celo", "slama"}
 GUSTOCA = {"podgradje": 26}  # tačaka po metru, kao u peci.py; ostalo je 40
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
@@ -67,7 +71,24 @@ def uncover(light, b, a, dark=-3.0, reach=70):
     return np.where((bad & got)[..., None], c, light)
 
 
-def clean(c, albedo, a):
+def hue(light, lum, inside, own=.35, wide=36):
+    """Boja svjetla bez zrna: prosjek za istu jačinu svjetla, uz malo razlike po mjestu (odsjaj tla i susjednog zida)."""
+    on = inside > .5
+    d = np.clip(light - lum[..., None], -.6, .6)
+    bins = np.linspace(-4, 1.6, 29)
+    at = np.clip(np.digitize(lum[on], bins), 1, 28) - 1
+    n = np.bincount(at, minlength=28) + 1e-3
+    mean = np.stack([np.bincount(at, d[..., i][on], 28) / n for i in range(3)], -1)
+    keep = n > 500
+    mid = (bins[:-1] + bins[1:]) / 2
+    flat = np.stack([np.interp(lum, mid[keep], mean[keep, i]) for i in range(3)], -1).astype("f4")
+    size = (lum.shape[1] // 4, lum.shape[0] // 4)
+    low = lambda x: cv2.GaussianBlur(cv2.resize(x, size, interpolation=cv2.INTER_AREA), (0, 0), wide / 4)
+    near = low((d - flat) * inside[..., None]) / np.maximum(low(inside), 1e-3)[..., None]
+    return flat + own * cv2.resize(near, (lum.shape[1], lum.shape[0]), interpolation=cv2.INTER_LINEAR)
+
+
+def clean(c, albedo, a, wood, old):
     """Zrno iz proračuna je u svjetlu, a ne u boji kamena: svjetlo se izdvoji, u sjeni zagladi i vrati na oštru boju.
     Na suncu ostaje kako je, jer tu zrna nema, a reljef kamena se vidi.
     Uz to se kamen sa snimka, koji je smeđ, približi svijetlom krečnjaku tvrđave, a sjena dobije hladnije svjetlo neba, kako je i oko vidi."""
@@ -79,22 +100,24 @@ def clean(c, albedo, a):
     for near_, wide in ((1.4, 2.5), (.5, 3.)):
         soft = cv2.bilateralFilter(soft, 13, near_, wide)
     lum = soft @ np.array([.3, .6, .1], "f4")
-    # Boja svjetla se u sjeni mijenja samo polako; šarene mrlje su zrno.
     inside = (a > .5).astype("f4")
-    wide = lambda x: cv2.GaussianBlur(x, (0, 0), 14)
+    tint = hue(soft, lum, inside)  # šarene mrlje su zrno i razlika između dva proračuna na ivici mahovine
     lum = np.where(lum < DUBOKO, DUBOKO + (lum - DUBOKO) * .62, lum)  # oko se u hladu privikne: najdublja sjena se malo podigne
-    hue = wide((soft - (soft @ np.array([.3, .6, .1], "f4"))[..., None]) * inside[..., None]) / np.maximum(wide(inside), 1e-4)[..., None]
-    soft = lum[..., None] + hue
+    soft = lum[..., None] + tint
+    light = (light @ np.array([.3, .6, .1], "f4"))[..., None] + tint
     sun = np.clip((lum - SUNCE[0]) / (SUNCE[1] - SUNCE[0]), 0, 1)[..., None]
     own = b[..., 0] / b[..., 1]  # crijep i daske su mnogo crveniji od kamena, pa se o njima odlučuje tačku po tačku
     even = cv2.GaussianBlur(b * (inside * (own < 1.7))[..., None], (0, 0), 9)  # a o kamenu za cijeli komad, da ne ostane šaren
     red = np.where(own < 1.7, even[..., 0] / np.maximum(even[..., 1], 1e-5), own)
-    stone = np.clip((1.42 - red) / .12, 0, 1)[..., None]  # crijep ostaje crven
-    grey = (b @ np.array([.3, .6, .1], "f4"))[..., None] * KRECNJAK
+    stone = np.clip((1.42 - red) / .12, 0, 1)[..., None] * (1 - wood[..., None])  # crijep ostaje crven, a posivjelo drvo drvo
+    level = (b @ np.array([.3, .6, .1], "f4"))[..., None]
+    b = b + (level * (SIVO + (b / level - SIVO) * .3) - b) * old[..., None]  # na 40 tačaka po metru boje pojedinih daščica izgledaju kao mrlje
+    grey = level * KRECNJAK
     b = b + (b * .45 + grey * .55 - b) * stone
     tone = b @ np.array([.3, .6, .1], "f4")  # na punom suncu kamen ne smije izblijediti: malo tamniji i s jačim fugama
     even = cv2.GaussianBlur(tone * inside, (0, 0), 30) / np.maximum(cv2.GaussianBlur(inside, (0, 0), 30), 1e-4)
     b = b * (1 + (.74 * np.clip(tone / np.maximum(even, 1e-4), .3, 2.) ** .5 - 1)[..., None] * stone * sun)
+    b = b * (1 - .2 * wood[..., None] * sun)
     return np.where((a > .5)[..., None], np.exp(soft + (light - soft) * sun) * b * (1 + (SJENA - 1) * (1 - sun)), c)
 
 
@@ -150,10 +173,18 @@ for name in sys.argv[3:]:
         a = np.load(src / f"{name}-{k}.npy").astype("f4")
         solid = (a[..., 3] > .5).astype("f4")
         c = np.clip(a[..., :3], 0, None)
+        # Kad se promijeni samo materijal, svjetlo ostaje: slika se preračuna s boje pri kojoj je ispečena na novu.
+        if (src / f"{name}-boja-stara-{k}.npy").exists():
+            c = c * np.clip(np.load(src / f"{name}-boja-{k}.npy")[..., :3].astype("f4") / np.maximum(np.load(src / f"{name}-boja-stara-{k}.npy")[..., :3].astype("f4"), .004), 0, 8)
         if not (src / f"{name}-boja-{k}.npy").exists():
             c = surface(c, solid)
         else:
-            c = clean(c, np.load(src / f"{name}-boja-{k}.npy")[..., :3].astype("f4"), solid)
+            def painted(kinds):
+                m = np.zeros(a.shape[:2], "u1")
+                for t in uv[(page == k) & np.array([str(x).split(".")[0] in kinds for x in d["mat"]])[d["vrsta"]]]:
+                    cv2.fillConvexPoly(m, np.round(t * [a.shape[1], a.shape[0]]).astype("i4"), 1)
+                return cv2.dilate(m, np.ones((3, 3), "u1")).astype("f4")
+            c = clean(c, np.load(src / f"{name}-boja-{k}.npy")[..., :3].astype("f4"), solid, painted(DRVO), painted(POSIVJELO))
         c = fill(calm(c, solid), solid)
         im = np.sqrt(np.clip(c / RASPON, 0, 1)) * 255
         Image.fromarray((im + .5).astype("u1")).save(out / f"{name}-{k}.webp", quality=84, method=5)

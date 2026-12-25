@@ -38,7 +38,7 @@ export function ulazi({ host, camera, places, open }) {
       const width = host.clientWidth, height = host.clientHeight, shown = [];
       for (const p of all) {
         const at = allowed(p.name) ? p.at() : null, far = at ? Math.hypot(at[0] - camera.position.x, at[1] - camera.position.y, at[2] - camera.position.z) : Infinity;
-        if (far < p.near * 1.35 && !p.asked) { p.asked = true; Promise.resolve(p.load()).catch(() => { p.asked = false; }); }
+        if (far < p.near * 1.35 && !p.asked) { p.asked = true; Promise.resolve(p.load()).catch(() => { p.fails = (p.fails ?? 0) + 1; setTimeout(() => { p.asked = false; }, 15000 * 2 ** Math.min(p.fails, 5)); }); } // bez mreže se ne pokušava stalno; klik na vrata pokuša odmah
         let spot = null;
         if (far < p.near) { p.v.set(...at).applyMatrix4(camera.matrixWorldInverse); const front = -p.v.z; p.v.applyMatrix4(camera.projectionMatrix); spot = onScreen([p.v.x, p.v.y, front], { width, height }, far < 14); }
         if (!!spot !== p.on) { p.on = !!spot; p.b.hidden = !p.on; }

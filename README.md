@@ -26,6 +26,7 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
   - `data/`, `tex/` — generisani podaci i teksture, ne uređuju se ručno. Računar učitava punu verziju, a telefon `*-lako` i `tex/lako/`
 - `tools/build_1530.sh` — teren, proceduralne teksture i Blender model sa svjetlom za 1530, u dvije verzije; raspored je u `tools/layout_1530.json`, oblik stijene u `tools/stijena.py`
 - `tools/build_1530_textures.py` — kamen, stijena i trava iz CC0 materijala s Poly Havena
+- `tools/build_1530_wood.py` — šindra, daske, brvna i slama za računar, isto s Poly Havena; telefon ima računate slike. Kad se promijeni samo materijal, snimljenoj tvrđavi se ne računa ponovo svjetlo: stare `*-boja-*.npy` se preimenuju u `*-boja-stara-*.npy`, pokrene se `peci.py` sa `samo_boja=1`, pa `peci_slike.py`
 - `tools/build_1530_daljina.py`, `tools/build_1530_svijet.py`, `tools/build_1530_logor.sh`, `tools/blender/` — samo za računar: dolina i tok Sane, podloge i drveće, ljudi i konji u logoru
 - `public/film/` — snimljena mjesta u prizoru za računar: `mjesta.js` (gdje su i kuda gledaju), `film.js` (prelaz iz modela u snimak i nazad), `okvir.js` i `snimak.js` (vanjski snimci), `soba.js` (soba u kuli s vatrom, svijećama i kraljem), `zvuk.js`, `ulaz.js` (ikone vrata kojima se ulazi klikom), a u folderima su slike. Oživljena tvrđava: `tvrdjava.js` i `sazmi.js` (snimljena površina), `zivot.js` (zastave i ptice), `ljudi.js` i `raspored.js` (ko je gdje i kako hoda)
 - `tools/podgradje.py` — kuće i crkva u podgrađu, zajedničko modelu i snimcima
@@ -72,7 +73,7 @@ Zidovi, krovovi i stijena tvrđave mogu se obilaziti sa svih strana, a izgledaju
 
 1. `blender -b -P tools/film/film.py -- pogled=kapija bez=trava,suma model=kljuc.blend peci=bilje` raspoređuje žbunje po stijeni (samo kad se mijenja stijena).
 2. Isto s `peci=grad strana=4096 gustoca=40 spp=24` računa zidove i krovove (oko 25 minuta), a `peci=stijene` stijenu. Dijelovi su u `DIJELOVI` u `peci.py`. Još jednom s `maska=1` (dvije minute) daje raspored kamena, potreban za oštrinu izbliza.
-3. `python tools/film/peci_slike.py FILM_RAD/pec public/film/tvrdjava grad grad-dopuna tabor` pravi slike i mrežu za stranicu. Tu se skida i zrno i određuje boja kamena i sjene (`KRECNJAK`, `SJENA`, `DUBOKO`), pa za drugu nijansu ne treba ponovo računati svjetlo.
+3. `python tools/film/peci_slike.py FILM_RAD/pec public/film/tvrdjava grad grad-dopuna tabor ljubica podgradje` pravi slike i mrežu za stranicu. Tu se skida i zrno i određuje boja kamena i sjene (`KRECNJAK`, `SJENA`, `DUBOKO`), pa za drugu nijansu ne treba ponovo računati svjetlo.
 
 Poslije svake izmjene tvrđave ili stijene u modelu površinu treba ponovo izračunati, inače se jutro i zalazak razlikuju.
 

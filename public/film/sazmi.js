@@ -1,6 +1,19 @@
 /** Slike snimljene tvrđave dolaze kao webp (malo za preuzimanje), a grafici se predaju sažete u BC1:
  *  stranica od 4096 tačaka tako zauzima 11 MB memorije umjesto 85. Sažimanje radi u posebnoj niti, a gdje to nije dozvoljeno, ovdje u malim koracima. */
 
+/** Boja u 16 bita. Crvena i plava imaju upola grublje korake od zelene, pa obično zaokruživanje sivo drvo u sjeni oboji ljubičasto ili zeleno.
+ *  Od osam susjednih boja zato uzima onu koja čuva ton; greška ode u svjetlinu, gdje se ne vidi. */
+function pack(r, g, b) {
+  const R = Math.min(30, r * 31 / 255 | 0), G = Math.min(62, g * 63 / 255 | 0), B = Math.min(30, b * 31 / 255 | 0);
+  let best = 1e9, out = 0;
+  for (let k = 0; k < 8; k++) {
+    const i = R + (k & 1), j = G + (k >> 1 & 1), l = B + (k >> 2), er = i * 255 / 31 - r, eg = j * 255 / 63 - g, eb = l * 255 / 31 - b;
+    const light = .3 * er + .6 * eg + .1 * eb, warm = er - eg, cold = eb - eg, e = light * light + 2 * warm * warm + cold * cold;
+    if (e < best) { best = e; out = i << 11 | j << 5 | l; }
+  }
+  return out;
+}
+
 /** Sažima jedan red blokova 4 × 4. Krajnje boje su uglovi raspona boja u bloku, po dijagonali koja prati boje. */
 function* encode(px, w, h) {
   const out = new Uint16Array((Math.ceil(w / 4) * Math.ceil(h / 4)) * 4);
@@ -21,8 +34,8 @@ function* encode(px, w, h) {
       r0 += ir; r1 -= ir; g0 += ig; g1 -= ig; b0 += ib; b1 -= ib;
       if (crg < 0) { const t = r0; r0 = r1; r1 = t; }
       if (cbg < 0) { const t = b0; b0 = b1; b1 = t; }
-      let a = ((r1 * 31 + 127) / 255 | 0) << 11 | ((g1 * 63 + 127) / 255 | 0) << 5 | ((b1 * 31 + 127) / 255 | 0);
-      let c = ((r0 * 31 + 127) / 255 | 0) << 11 | ((g0 * 63 + 127) / 255 | 0) << 5 | ((b0 * 31 + 127) / 255 | 0);
+      let a = pack(r1, g1, b1);
+      let c = pack(r0, g0, b0);
       if (a === c) { out[o++] = a; out[o++] = c; out[o++] = 0; out[o++] = 0; continue; }
       if (a < c) { const t = a; a = c; c = t; }
       const ar = (a >> 11) * 255 / 31, ag = ((a >> 5) & 63) * 255 / 63, ab = (a & 31) * 255 / 31;
@@ -75,7 +88,7 @@ export function compressed(blob) {
 async function work(blob) {
   if (nit !== false) {
     try {
-      nit ??= new Worker(URL.createObjectURL(new Blob([`${encode}\n${half}\n${shrink}\nonmessage = (e) => shrink(e.data).then((l) => postMessage(l, l.map((q) => q.data.buffer)), (x) => postMessage(String(x)));`], { type: 'text/javascript' })));
+      nit ??= new Worker(URL.createObjectURL(new Blob([`${pack}\n${encode}\n${half}\n${shrink}\nonmessage = (e) => shrink(e.data).then((l) => postMessage(l, l.map((q) => q.data.buffer)), (x) => postMessage(String(x)));`], { type: 'text/javascript' })));
       const answer = await new Promise((ok, no) => { nit.onmessage = (e) => ok(e.data); nit.onerror = (e) => { e.preventDefault?.(); no(new Error('nit')); }; nit.postMessage(blob); });
       if (Array.isArray(answer)) return answer;
       throw new Error(answer);
