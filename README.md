@@ -75,6 +75,8 @@ Zidovi, krovovi i stijena tvrđave mogu se obilaziti sa svih strana, a izgledaju
 2. Isto s `peci=grad strana=4096 gustoca=40 spp=24` računa zidove i krovove (oko 25 minuta), a `peci=stijene` stijenu. Dijelovi su u `DIJELOVI` u `peci.py`. Još jednom s `maska=1` (dvije minute) daje raspored kamena, potreban za oštrinu izbliza.
 3. `python tools/film/peci_slike.py FILM_RAD/pec public/film/tvrdjava grad grad-dopuna tabor ljubica podgradje` pravi slike i mrežu za stranicu. Tu se skida i zrno i određuje boja kamena i sjene (`KRECNJAK`, `SJENA`, `DUBOKO`), pa za drugu nijansu ne treba ponovo računati svjetlo.
 
+Stijena i tlo uz zid idu drugačije, zasad samo kao proba oko osmougaone kule (`spoj`, krug od 29 m): `peci=spoj spp=64` računa samo svjetlo, na sivoj podlozi (`sivo` u `DIJELOVI`), a boju i zrno i dalje daje živi materijal stijene (`lightOnly()` u `tvrdjava.js`). Zato na ivici snimljenog dijela nema promjene boje. Kad se peče i boja, stijena ispadne smeđa: fotografija `marble_cliff_06` je sama smeđa (crvena prema zelenoj 1,46), a u Blenderu se koristi neispravljena, dok je za stranicu ispravlja `build_1530_svijet.py`.
+
 Poslije svake izmjene tvrđave ili stijene u modelu površinu treba ponovo izračunati, inače se jutro i zalazak razlikuju.
 
 ### Ljudi na oživljenoj tvrđavi

@@ -405,6 +405,37 @@
    "ime": "tabor_"
   }
  },
+ "spoj": {
+  "slika": 1,
+  "maska": false,
+  "gustoca": 40,
+  "ponavljanje": 1e-06,
+  "od": [
+   40.71,
+   -78.33,
+   -35.27
+  ],
+  "korak": 0.0009280536905862391,
+  "dijelovi": [
+   {
+    "slika": 0,
+    "tacaka": 28884,
+    "trouglova": 26872
+   }
+  ],
+  "raspon": 4.0,
+  "umjesto": {
+   "ime": "doksat|stijena2|gromade|tlo",
+   "krug": [
+    71,
+    -48,
+    29
+   ],
+   "rub": 6,
+   "kasnije": true,
+   "svjetlo": true
+  }
+ },
  "ljubica": {
   "slika": 1,
   "maska": true,

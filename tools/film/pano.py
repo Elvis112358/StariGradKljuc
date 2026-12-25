@@ -21,7 +21,11 @@ def tone(c):
 def glow(c, r): q = cv2.GaussianBlur(cv2.resize(np.minimum(c, 8), (w // 8, h // 8), interpolation=cv2.INTER_AREA), (0, 0), r / 8, borderType=cv2.BORDER_REPLICATE); return cv2.resize(q, (w, h), interpolation=cv2.INTER_CUBIC)
 fg = np.where(a[..., None] < .004, hor[None], fg); fg = fg * .95 + glow(fg, w / 160) * .05
 rgb = tone(fg); blur = cv2.GaussianBlur(rgb, (0, 0), w / 6144 * 1.1); rgb = np.clip(rgb + (rgb - blur) * .45, 0, 1)
-im = Image.fromarray((np.dstack([rgb, a]) * 255 + .5).astype("u1")); im.save(f"{out}/prizor.webp", quality=86, method=5, exact=True); im.resize((1536, round(1536 * h / w)), 3).save(f"{out}/prizor-mali.webp", quality=74, method=5, exact=True)
+im = Image.fromarray((np.dstack([rgb, a]) * 255 + .5).astype("u1")); 
+for q_ in (86, 82, 78, 74):  # najviše 4 MB (npm test); gusta trava traži jače sažimanje
+    im.save(f"{out}/prizor.webp", quality=q_, method=5, exact=True)
+    if os.path.getsize(f"{out}/prizor.webp") < 3.9e6: break
+im.resize((1536, round(1536 * h / w)), 3).save(f"{out}/prizor-mali.webp", quality=74, method=5, exact=True)
 top = tone(sky[:H // 2 + H // 64] * .95 + .05 * cv2.GaussianBlur(sky[:H // 2 + H // 64], (0, 0), H / 60)); Image.fromarray((top * 255 + .5).astype("u1")).save(f"{out}/nebo.webp", quality=90, method=5)
 mw, mh = w // 2, round(h / 2); near = cv2.resize(np.where(far, 1e5, z), (mw, mh), interpolation=cv2.INTER_NEAREST); ld = np.clip(np.log2(np.maximum(near, .1) / .1) / 19, 0, 1); part = lambda q: cv2.resize((q * a).astype("f4"), (mw, mh), interpolation=cv2.INTER_AREA)
 sway = np.clip(part((k == 2) * .5 + (k == 3) * 1.), 0, 1); water = part(k == 1); body = part(k == 4)

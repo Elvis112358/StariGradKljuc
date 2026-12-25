@@ -97,6 +97,7 @@ Na nekoliko mjesta posjetilac klikom na ikonu svijetlih vrata prelazi iz 3D mode
 |---|---|---|
 | `logor` | 475,2, 303,6, 2,5 m iznad tla | gušća trava, dim i vatra |
 | `sokak` | 154, 141,5, 1,66 m iznad tla | dvadesetak ljudi, konj, ovce, guske, kovačka vatra |
+| `crkva` | 81,5, 177, 1,66 m iznad tla | fratar, mještani, klesar kod stećka, čobanin s ovcama, trava |
 | `tabor` | 1,6, 8,6, 1,65 m iznad tla | posada u kaftanima i turbanima, vatra s kotlom, osedlan konj, oružje, bačve, sijeno, trava |
 | `dvor` | 145,4, −63,3, 1,66 m iznad tla | vlastelin sa sokolom, vlastelinka i pratilja, osedlan konj, straža i posluga, koplja i štitovi, guske, utabano tlo |
 | `soba` | u osmougaonoj kuli | cijela unutrašnjost, portret i lik kralja |

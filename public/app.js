@@ -30,6 +30,9 @@ const VIEWS = {
   sokak: { film: 'sokak', from: [154, 141.5, 1.66], to: [147.45, 112.22, 10.4], fov: 60, focus: [[150, 128, -70], 90], sure: 'speculative', title: 'Sokak u podgrađu',
     text: 'Ispod tvrđave je živjela varoš: zanatlije, kmetovi i njihova stoka, a vlastela je kroz nju prolazila prema gradu.',
     source: { 'Drvorez': 'zbijene kuće i crkva na ovoj padini.', 'Drugi izvori': 'povelja kralja Tomaša iz 1446. spominje varoš Podključ.', 'Zaključeno': 'kuće od brvana na kamenom podzidu, sa strmim krovom od šimle i bez dimnjaka, prema opisima srednjovjekovnih kuća u Bosni.', 'Pretpostavka': 'raspored kuća, ljudi, lica i boje. <a href="cinjenice.html#podgradje">Više o tome</a>.' } },
+  crkva: { film: 'crkva', from: [81.5, 177, 1.66], to: [91.8, 189.4, 1.5], fov: 78, focus: [[90, 184, -40], 70], sure: 'speculative', title: 'Crkva u podgrađu',
+    text: 'Zgrada s tornjem na rubu naselja, iznad doline. Oko nje su stećci.',
+    source: { 'Drvorez': 'odvojena zgrada s četvrtastim tornjem i šiljatim krovom na desnoj strani.', 'Zaključeno': 'da je to crkva, po izgledu; tekst putopisa je ne spominje.', 'Pretpostavka': 'građa, veličina i stećci. <a href="cinjenice.html#podgradje">Više o tome</a>.' } },
   kapija: { krug: [117, -52, -9, 34, 26], abs: true, from: [97, -21, -8.5], to: [117, -52, -8.5], fov: 58, focus: [[118, -52, -10], 60], sure: 'speculative', title: 'Ulaz',
     text: 'Uski put uz stijenu vodi do isturenog ugla bedema, ispod četvrtaste kule.',
     source: { 'Maketa': 'istureni ugao, četvrtasta kula i put koji vodi do njih. Sama vrata se na maketi ne vide.', 'Drvorez': 'lučni ulaz ispod kula.', 'Drugi izvori': `šiljato čelo i uzak put uz zid opisuje ${ZAVOD}. Opis ne kaže iz kojeg su vremena.`, 'Pretpostavka': 'da su vrata baš u ovom zidu.' } },
@@ -457,6 +460,7 @@ async function start() {
     gates = ulazi({ host: wrap, camera, open: step, places: [
       { name: 'logor', label: 'Uđi u logor', near: 110, at: eye('logor', 0.4), load: () => films.load('logor') },
       { name: 'sokak', label: 'Uđi u sokak', near: 75, at: eye('sokak', 0.4), load: () => films.load('sokak') },
+      { name: 'crkva', label: 'Priđi crkvi', near: 80, at: eye('crkva', 0.4), load: () => films.load('crkva') },
       { name: 'tabor', label: 'Uđi u dvorište', near: 80, at: eye('tabor', 0.4), load: () => films.load('tabor') },
       { name: 'dvor', label: 'Uđi u tvrđavu', near: 80, at: eye('dvor', 0.4), load: () => films.load('dvor') },
       { name: 'soba', label: 'Uđi u sobu', near: 62, at: () => { const e = films.eye('soba'); return [e[0], e[1] + 1, e[2]]; }, load: () => films.load('soba') },
