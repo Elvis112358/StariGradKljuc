@@ -48,11 +48,11 @@ test('sve teksture postoje u obje veličine', async () => {
   for (const n of wood) for (const end of ['', '_n']) await access(file(`tex/${n}${end}.webp`));
 });
 
-test('svaki pogled ima dugme, porijeklo i oznaku pouzdanosti', () => {
+test('svaki pogled ima porijeklo i oznaku pouzdanosti, a svako dugme svoj pogled', () => {
   const views = [...app.slice(app.indexOf('const VIEWS'), app.indexOf('const TODAY')).matchAll(/^ {2}(\w+): \{[\s\S]*?sure: '(\w+)'[\s\S]*?source: \{/gm)].map((m) => m[1]);
   assert.ok(views.length >= 10);
-  for (const v of views) assert.ok(page.includes(`data-view="${v}"`), v);
-  assert.equal(page.match(/data-view=/g).length, views.length);
+  const buttons = [...page.matchAll(/data-view="(\w+)"/g)].map((m) => m[1]), inside = [...app.matchAll(/^ {2}(\w+): \{[^\n]*?kod: '\w+'/gm)].map((m) => m[1]);
+  assert.deepEqual([...buttons, ...inside].sort(), views.sort());
 });
 
 test('prorijeđena mreža tla nema rupa ni pukotina, a stijena ostaje puna', () => {

@@ -8,7 +8,7 @@ import { apart, onScreen } from '../public/film/ulaz.js';
 const file = (path) => new URL(`../public/${path}`, import.meta.url);
 const [app, page, docs, facts] = await Promise.all([file('app.js'), file('index.html'), new URL('../docs/REKONSTRUKCIJA-1530.md', import.meta.url), file('cinjenice.html')].map((f) => readFile(f, 'utf8')));
 
-test('svako snimljeno mjesto ima svoje slike, pogled, dugme i opis porijekla', async () => {
+test('svako snimljeno mjesto ima svoje slike, pogled i opis porijekla', async () => {
   for (const [name, f] of Object.entries(FILMS)) {
     const files = f.inside ? ['dan', 'vatra', 'svijece', 'dubina', 'portret', 'prazan'] : ['prizor', 'prizor-mali', 'nebo', 'maska'];
     for (const n of files) await access(file(`film/${f.folder}/${n}.webp`));
@@ -16,7 +16,6 @@ test('svako snimljeno mjesto ima svoje slike, pogled, dugme i opis porijekla', a
     assert.ok((await stat(file(`film/${f.folder}/${files[0]}.webp`))).size < 4e6, `${name}: slika je prevelika`);
     assert.ok(f.label && f.eye.length === 3 && f.az > -360 && f.az < 360, name);
     assert.match(app, new RegExp(`\\n\\s*${name}:`), `${name} nema pogled`);
-    assert.ok(page.includes(`data-view="${name}"`), `${name} nema dugme`);
     assert.ok(docs.includes(`\`${name}\``), `${name} nije u docs/REKONSTRUKCIJA-1530.md`);
   }
 });
@@ -45,6 +44,15 @@ test('snimljena tvrđava ima cijelu mrežu i sve slike', async () => {
 test('žbunje na stijeni je isto u snimljenoj površini i u modelu', async () => {
   const bushes = JSON.parse(await readFile(file('film/tvrdjava/bilje.json'), 'utf8'));
   assert.ok(bushes.length > 500 && bushes.every((b) => b.length === 8 && b[3] > 0.1 && b[3] < 3));
+});
+
+test('dugmad vode samo s mjesta na mjesto, a snimljena mjesta se vide s jednog od njih', () => {
+  for (const name of Object.keys(FILMS)) {
+    if (name === 'logor') { assert.ok(page.includes('data-view="logor"')); continue; }
+    assert.ok(!page.includes(`data-view="${name}"`), `${name}: snimak nema stalno dugme`);
+    const from = app.match(new RegExp(`\\n {2}${name}: \\{[^\\n]*?kod: '(\\w+)'`))?.[1];
+    assert.ok(from && page.includes(`data-view="${from}"`), `${name}: ne zna se odakle se vide vrata`);
+  }
 });
 
 test('svako mjesto se otvara klikom na svoja vrata, a jedno dugme vraća u model', () => {

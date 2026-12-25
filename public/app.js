@@ -18,19 +18,20 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
  * Uz `abs` je visina računata od h0, a ne od tla.
  * `sure` je najslabija karika onoga što se u kadru vidi.
  */
-/** Uz svaki pogled stoji šta je odakle: maketa, drvorez, pisani izvor, karta ili pretpostavka. Gdje se maketa i drvorez razlikuju, vrijedi maketa. */
+/** Dugmad vode samo s mjesta na mjesto. Snimljena mjesta nemaju svoje dugme (osim Logora, gdje prizor počinje): otvaraju se svijetlim vratima, a `kod` je pogled iz kojeg se ta vrata vide.
+ *  Uz svaki pogled stoji šta je odakle: maketa, drvorez, pisani izvor, karta ili pretpostavka. Gdje se maketa i drvorez razlikuju, vrijedi maketa. */
 const ZAVOD = '<a target="_blank" rel="noopener" href="https://www.kulturnonaslijedjeusk.ba/bs/clanak/graditeljska-cjelina-stari-grad-kljuc/55">Zavod za zaštitu kulturnog naslijeđa USK</a>';
 const VIEWS = {
   logor: { film: 'logor', from: [475.2, 303.6, 2.5], to: [452, 279, 6.4], fov: 56, focus: [[290, 120, -90], 330], sure: 'speculative', title: 'Logor na Sani',
     text: 'Ovdje stoji crtač. Poslanstvo cara Ferdinanda noćilo je 30. augusta 1530. „preko Sane, na jednom polju“.',
     source: { 'Drvorez': 'šator, čovjek koji pokazuje, onaj u šatoru, kuće i crkva na padini.', 'Maketa': 'sve kule i bedemi gore na stijeni, prema rekonstrukciji Aleksandra Deroka.', 'Zaključeno': 'mjesto logora, po tome kako se odavde nižu stijena, kule i Ljubica.', 'Karta': 'Sana je nacrtana po današnjem toku. Kako je tekla 1530. nije zabilježeno.', 'Pretpostavka': 'vatra, konji, kola, lica, odjeća, boje i svjetlo.' } },
-  podgradje: { krug: [128, 88, -58, 78, 44], abs: true, from: [182, 208, -64], to: [116, 60, -30], fov: 50, focus: [[130, 90, -50], 170], sure: 'speculative', title: 'Podgrađe',
+  podgradje: { krug: [128, 88, -58, 78, 44], abs: true, from: [215, 238, -52], to: [118, 110, -52], fov: 50, focus: [[130, 90, -50], 170], sure: 'speculative', title: 'Podgrađe',
     text: 'Kuće ispod tvrđave. Naselje Podključ spominje se kao varoš već 1446. godine.',
     source: { 'Drvorez': 'kuće i crkva s tornjem na padini prema crtaču. Na maketi podgrađa nema.', 'Drugi izvori': 'povelja kralja Tomaša iz 1446. potvrđuje da je naselje postojalo, ali ne i kako je izgledalo. Odluka o nacionalnom spomeniku podgrađe smješta ispod južnih bedema.', 'Pretpostavka': 'broj, raspored i građa kuća.' } },
-  sokak: { film: 'sokak', from: [154, 141.5, 1.66], to: [147.45, 112.22, 10.4], fov: 60, focus: [[150, 128, -70], 90], sure: 'speculative', title: 'Sokak u podgrađu',
+  sokak: { film: 'sokak', kod: 'podgradje', from: [154, 141.5, 1.66], to: [147.45, 112.22, 10.4], fov: 60, focus: [[150, 128, -70], 90], sure: 'speculative', title: 'Sokak u podgrađu',
     text: 'Ispod tvrđave je živjela varoš: zanatlije, kmetovi i njihova stoka, a vlastela je kroz nju prolazila prema gradu.',
     source: { 'Drvorez': 'zbijene kuće i crkva na ovoj padini.', 'Drugi izvori': 'povelja kralja Tomaša iz 1446. spominje varoš Podključ.', 'Zaključeno': 'kuće od brvana na kamenom podzidu, sa strmim krovom od šimle i bez dimnjaka, prema opisima srednjovjekovnih kuća u Bosni.', 'Pretpostavka': 'raspored kuća, ljudi, lica i boje. <a href="cinjenice.html#podgradje">Više o tome</a>.' } },
-  crkva: { film: 'crkva', from: [81.5, 177, 1.66], to: [91.8, 189.4, 1.5], fov: 78, focus: [[90, 184, -40], 70], sure: 'speculative', title: 'Crkva u podgrađu',
+  crkva: { film: 'crkva', kod: 'podgradje', from: [81.5, 177, 1.66], to: [91.8, 189.4, 1.5], fov: 78, focus: [[90, 184, -40], 70], sure: 'speculative', title: 'Crkva u podgrađu',
     text: 'Zgrada s tornjem na rubu naselja, iznad doline. Oko nje su stećci.',
     source: { 'Drvorez': 'odvojena zgrada s četvrtastim tornjem i šiljatim krovom na desnoj strani.', 'Zaključeno': 'da je to crkva, po izgledu; tekst putopisa je ne spominje.', 'Pretpostavka': 'građa, veličina i stećci. <a href="cinjenice.html#podgradje">Više o tome</a>.' } },
   kapija: { krug: [117, -52, -9, 34, 26], abs: true, from: [97, -21, -8.5], to: [117, -52, -8.5], fov: 58, focus: [[118, -52, -10], 60], sure: 'speculative', title: 'Ulaz',
@@ -39,7 +40,7 @@ const VIEWS = {
   palata: { krug: [150, -72, -10, 44, 34], abs: true, from: [185, -61.5, 5], to: [150, -76, -8], fov: 60, focus: [[150, -72, -8], 60], sure: 'speculative', title: 'Kuće u tvrđavi',
     text: 'Bijele kuće zbijene između sjevernog bedema i stijene.',
     source: { 'Maketa': 'tri kuće s dimnjacima, niska prizemnica uz bedem i njihov raspored.', 'Drvorez': 'velika zgrada s dva reda prozora lijevo od najviše kule.', 'Drugi izvori': `temelje palate u istočnom dijelu opisuje ${ZAVOD}.`, 'Pretpostavka': 'bunar, stepeništa, bačve i drva.' } },
-  dvor: { film: 'dvor', from: [145.4, -63.3, 1.66], to: [129.6, -60.4, 2.5], fov: 62, focus: [[150, -72, -8], 60], sure: 'speculative', title: 'Dvorište tvrđave',
+  dvor: { film: 'dvor', kod: 'palata', from: [145.4, -63.3, 1.66], to: [129.6, -60.4, 2.5], fov: 62, focus: [[150, -72, -8], 60], sure: 'speculative', title: 'Dvorište tvrđave',
     text: 'Jutro u dvorištu ispod četvrtaste kule. Gospodar nosi sokola, konj čeka osedlan, a straža je na zidu.',
     source: { 'Maketa': 'četvrtasta kula, bedem sa stazom, tri kuće i kulica na stijeni.', 'Drugi izvori': `temelje palate u istočnom dijelu opisuje ${ZAVOD}. Odjeća vlastele prati dubrovačke knjige i prizore lova na stećcima.`, 'Pretpostavka': 'bunar, stepeništa, bačve i drva. <a href="cinjenice.html#podgradje">Više o tome</a>.' } },
   litica: { krug: [181, -76, -6, 26, 20], abs: true, from: [220, -47, -3], to: [181, -76, -6], fov: 52, focus: [[178, -74, -10], 70], sure: 'speculative', title: 'Istočna kula',
@@ -48,14 +49,14 @@ const VIEWS = {
   doksat: { krug: [146, -86, 12, 36, 8], abs: true, from: [109, -60, 19], to: [145, -87, 13], fov: 50, focus: [[146, -84, 0], 55], sure: 'speculative', title: 'Kulica na stijeni',
     text: 'Mala okrugla kula na vrhu stijene usred grada. Odavde se vidi cijela dolina.',
     source: { 'Maketa': 'stijena i kulica s dva prozorčića i zvonastim krovom.', 'Drugi izvori': `stijene unutar zidina, „gradske doksate“, spominje ${ZAVOD}.`, 'Pretpostavka': 'visina i tačan oblik stijene.' } },
-  soba: { film: 'soba', abs: true, from: [97, -12, 6], to: [72, -47, 9], fov: 58, focus: [[71, -48, 6], 55], sure: 'speculative', title: 'Soba u kuli', text: 'Unutrašnjost osmougaone kule. Pogledajte portret na zidu.', source: { 'Drugi izvori': 'debljina zida i spratovi po glavnoj kuli u Srebreniku.', 'Pretpostavka': 'cijela soba, namještaj, portret i lik kralja. O unutrašnjosti kule nema zapisa, a siguran portret Stjepana Tomaševića nije poznat. <a href="cinjenice.html#podgradje">Više o tome</a>.' } },
+  soba: { film: 'soba', kod: 'kula', abs: true, from: [97, -12, 6], to: [72, -47, 9], fov: 58, focus: [[71, -48, 6], 55], sure: 'speculative', title: 'Soba u kuli', text: 'Unutrašnjost osmougaone kule. Pogledajte portret na zidu.', source: { 'Drugi izvori': 'debljina zida i spratovi po glavnoj kuli u Srebreniku.', 'Pretpostavka': 'cijela soba, namještaj, portret i lik kralja. O unutrašnjosti kule nema zapisa, a siguran portret Stjepana Tomaševića nije poznat. <a href="cinjenice.html#podgradje">Više o tome</a>.' } },
   kula: { krug: [71, -48, 7, 44, 10], abs: true, from: [97, -12, 6], to: [72, -47, 9], fov: 58, focus: [[71, -48, 6], 55], sure: 'speculative', title: 'Osmougaona kula',
     text: 'Najviša kula, na uzdignutom kraju grada. Iz njenog kruništa diže se okrugla kulica.',
     source: { 'Maketa': 'osam strana, krunište, kulica s kupastim krovom i zid koji se spušta niz procjep.', 'Karta': 'mjesto i širina ostataka.', 'Drugi izvori': `masivnu višeugaonu kulu na ovoj stijeni opisuje ${ZAVOD}, bez datiranja.`, 'Drvorez': 'crta je kao četvrtastu, s krovom preko cijele kule. Ovdje je maketa imala prednost.' } },
   zapad: { krug: [-6, 2, 6, 52, 22], abs: true, from: [47, 24, 15], to: [-3, 1, 6], fov: 52, focus: [[-6, 2, 6], 62], sure: 'speculative', title: 'Tabor',
     text: 'Zapadni dio tvrđave: tri kule, bedem i zgrade u dvorištu.',
     source: { 'Maketa': 'kule, visina bedema, vrata uz istočnu kulu i zgrade.', 'Karta': 'položaj kula i obris bedema.', 'Pažnja': `ovo je Derokova rekonstrukcija. ${ZAVOD} navodi da je osnova srednjovjekovna, a današnji oblik osmanski. Zato se ne može potvrditi da je Tabor ovako izgledao baš 1530.`, 'Drvorez': 'na desnoj kuli crta krst. Na maketi ga nema, pa nije ni ovdje.' } },
-  tabor: { film: 'tabor', from: [1.6, 8.6, 1.65], to: [-5.5, 3.2, 2], fov: 62, focus: [[-6, 2, 6], 62], sure: 'speculative', title: 'Dvorište Tabora',
+  tabor: { film: 'tabor', kod: 'zapad', from: [1.6, 8.6, 1.65], to: [-5.5, 3.2, 2], fov: 62, focus: [[-6, 2, 6], 62], sure: 'speculative', title: 'Dvorište Tabora',
     text: 'Osmanska posada u zapadnom dijelu tvrđave. Zapovjednik ključki je 1530. izašao pred poslanstvo s devet pratilaca.',
     source: { 'Maketa': 'kule, bedem i zgrade u dvorištu.', 'Drvorez': 'odjeća prati čovjeka s velikim turbanom na slici Kamengrada iz iste knjige.', 'Drugi izvori': 'da je zapovjednik izašao s devet pratilaca, piše u <a href="knjiga.html">putopisu</a>.', 'Pažnja': `${ZAVOD} navodi da je osnova Tabora srednjovjekovna, a današnji oblik osmanski. Ne zna se kada je pregrađen.`, 'Pretpostavka': 'lica, boje, oružje, konj, vatra, bunar i raspored ljudi. <a href="cinjenice.html#podgradje">Više o tome</a>.' } },
   ljubica: { krug: [-108, 122, 80, 46, 18], abs: true, from: [-68, 98, 79], to: [-107, 122, 83], fov: 52, focus: [[-108, 122, 80], 55], sure: 'speculative', title: 'Ljubica',
@@ -248,7 +249,7 @@ async function start() {
     if (films && v.krug) wake().catch(() => {}); // učitava se već dok kamera putuje prema tvrđavi
     current = name; intro = false;
     for (const b of document.querySelectorAll('button[data-view]')) {
-      const chosen = era === '1530' && b.dataset.view === name;
+      const chosen = era === '1530' && b.dataset.view === (v.kod ?? name);
       b.setAttribute('aria-pressed', chosen);
       if (chosen) { const views = b.parentElement, row = views.scrollWidth > views.clientWidth + 1 ? views : views.parentElement, x = b.getBoundingClientRect(), y = row.getBoundingClientRect();
         row.scrollBy({ left: x.left + x.width / 2 - y.left - y.width / 2, behavior: calm ? 'auto' : 'smooth' }); }
@@ -449,7 +450,7 @@ async function start() {
     const p = back, film = films.on; back = pending = null;
     if (film) unfilm(); else enliven(false);
     if (!p) return;
-    if (p.name !== current) { const v = VIEWS[p.name]; current = p.name; caption(v); for (const b of document.querySelectorAll('button[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === current); $('blend-box').hidden = current !== 'logor'; }
+    if (p.name !== current) { const v = VIEWS[p.name]; current = p.name; caption(v); for (const b of document.querySelectorAll('button[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === (v.kod ?? current)); $('blend-box').hidden = current !== 'logor'; }
     const far = camera.position.distanceTo(p.from);
     flight = { t: 0, a: camera.position.clone(), b: p.from, ta: control.target.clone(), tb: p.to, fa: fov, fb: p.fov, ca: camp, cb: p.camp, lift: far > 60 ? Math.min(50, far * 0.12) : 0, time: calm ? 0.01 : Math.min(3.2, 1.1 + far / 120) }; redraw();
   }
@@ -467,8 +468,8 @@ async function start() {
       { name: 'tvrdjava', label: 'Oživi tvrđavu', near: 270, at: heart, load: wake },
     ] });
   }
-  /** Vrata se nude samo u prizoru 1530, dok posjetilac ne putuje i nije već unutra. */
-  const offered = (n) => era === '1530' && !flight && !films.on && !pending && Number(blend.value) === 0 && !intro && (n !== 'tvrdjava' || !live);
+  /** Vrata se nude samo u prizoru 1530, dok posjetilac ne putuje i nije već unutra. Broj kaže koliko dalje se vide: s pogleda kojem mjesto pripada vide se izdaleka, jer snimak nema svoje dugme. */
+  const offered = (n) => era === '1530' && !flight && !films.on && !pending && Number(blend.value) === 0 && !intro && (n !== 'tvrdjava' || !live) && (VIEWS[n]?.kod === current && !live ? 2 : 1);
   const ease = (t) => t * t * (3 - 2 * t);
   // Kruženje oko cijele tvrđave ili oko jednog njenog dijela. Putanja je za svaki pogled zadana (krug: istok, sjever, visina, poluprečnik, koliko iznad), da kamera ne prolazi kroz zidove.
   function orbit(on) {

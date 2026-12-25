@@ -63,7 +63,7 @@ Traži Blender 5.3 i Python s `numpy`, `opencv-python`, `Pillow` i `OpenEXR`. `F
 1. `blender -b -P tools/film/film.py -- izlaz=mjesto.exr pogled=ime pano=1 w=6144 h=3072 spp=20 narod=…` računa puni krug oko posjetioca. Mjesta su u `VIEWS` u toj skripti. Na procesoru sa osam niti traje 30 do 40 minuta.
 2. `blender -b -P tools/film/nebo.py -- nebo.hdr nebo.exr 128 SMJER 4096` daje samo nebo. `SMJER` je azimut početnog pogleda tog mjesta, a 128 azimut sunca.
 3. `python tools/film/pano.py mjesto.exr nebo.exr public/film/mjesto` pravi slike za stranicu.
-4. Mjesto upisati u `public/film/mjesta.js`, pogled u `VIEWS` u `app.js`, dugme u `index.html`, a porijeklo u `docs/REKONSTRUKCIJA-1530.md`. `npm test` provjerava da je sve tu.
+4. Mjesto upisati u `public/film/mjesta.js`, pogled u `VIEWS` u `app.js` (`kod` je pogled s dugmetom iz kojeg se vide vrata), vrata u `ulazi` u `app.js`, a porijeklo u `docs/REKONSTRUKCIJA-1530.md`. `npm test` provjerava da je sve tu.
 
 Soba u kuli ide drugačije: `soba.py` računa posebno dan, vatru i svijeće, `slojevi.py` ih pretvara u slojeve koje stranica miješa uživo, a `lik.py`, `lik_slika.py` i `tempera.py` prave kralja i portret.
 
