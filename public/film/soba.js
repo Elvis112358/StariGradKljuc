@@ -50,12 +50,14 @@ void main(){
     float gone = smoothstep(.0, .35, uGone * 1.4 - (fbm(pp * 5. + 3.) * .75 + .3 * length(pp - vec2(0., .1)))); live = uStir * (1. - .6 * gone); vec3 c = mix(a * a, b * b, gone); vec2 mid = toUv(normalize(uPort[0]));
     float n = log2(float(textureSize(tDay, 0).x) * .0075), m = n - log2(float(textureSize(tDay, 0).x) / float(textureSize(tFire, 0).x)); paint = c * (lin(textureLod(tDay, mid, n).rgb) * uGlow.x + lin(textureLod(tFire, mid, m).rgb) * uGlow.y + lin(textureLod(tWax, mid, m).rgb) * uGlow.z) / .085; }
   vec3 day = lin(textureGrad(tDay, uv, dx, dy).rgb), fire = lin(textureGrad(tFire, uv, dx, dy).rgb), wax = lin(textureGrad(tWax, uv, dx, dy).rgb);
+  fire /= 1. + dot(fire, vec3(.4, .5, .1)) * uGlow.y * vEye * 1.5;  // ložište ne izgori u jednu žutu mrlju
+  day /= 1. + max(dot(day, vec3(.3, .6, .1)) * vEye - .5, 0.) * .35;  // sunčana mrlja na podu zadrži boju dasaka
   vec3 L = (day * uGlow.x + fire * uGlow.y + wax * uGlow.z); L = mix(L, paint * (1. + live * 1.2), inside);
   float dist = textureLod(tDepth, uv, 0.).r * 8.;
   // snop sunca kroz prozor, s prašinom
   float beam = 0., jit = fract(textureLod(tNoise, gl_FragCoord.xy / 256., 0.).g * 7. + fract(uTime * 3.7)); float sn = dot(uSun, uWinN), wide = length(uWinU);
-  if (dot(d, normalize(uWinC)) > -.1) for (int i = 0; i < 9; i++) { float t = .8 + (float(i) + jit) * .5; if (t > dist) break; vec3 p = d * t; float k = dot(uWinC - p, uWinN) / sn; vec3 g = p + uSun * k - uWinC; float side = dot(g, uWinU) / (wide * wide); if (k > 0. && k < 5.5) beam += smoothstep(1., .72, abs(side)) * smoothstep(.62, .46, abs(g.y)) * (.55 + .9 * fbm(p.xz * 2.1 + vec2(p.y * 2.3 - uTime * .07, uTime * .05))); }
-  L += vec3(1., .88, .70) * beam * .5 * .055 * uGlow.x;
+  if (dot(d, normalize(uWinC)) > -.1) for (int i = 0; i < 16; i++) { float t = .8 + (float(i) + jit) * .28; if (t > dist) break; vec3 p = d * t; float k = dot(uWinC - p, uWinN) / sn; vec3 g = p + uSun * k - uWinC; float side = dot(g, uWinU) / (wide * wide); if (k > 0. && k < 5.5) beam += smoothstep(1., .72, abs(side)) * smoothstep(.62, .46, abs(g.y)) * (.55 + .9 * fbm(p.xz * 2.1 + vec2(p.y * 2.3 - uTime * .07, uTime * .05))); }
+  L += vec3(1., .88, .70) * beam * .28 * .055 * uGlow.x;
   vec4 a = king(tKing, d, uKing[0], uCard[0], 0.), b = king(tKing2, d, uKing[1], uCard[1], 3.); vec4 K = a.a > b.a ? a : b;
   float open = vEye; L *= open; L = L * (1. - K.a) + K.rgb * K.a * .95;
   // ACES kriva, s blažim gornjim krajem da se kroz prozor vidi dolina
@@ -64,7 +66,7 @@ void main(){
   for (int i = 0; i < 3; i++) { float D = length(uFlame[i]); vec3 e = uFlame[i] / D; float z = dot(d, e); if (z < .9) continue; vec3 rt = normalize(vec3(-e.z, 0., e.x)); vec2 k = vec2(dot(d, rt), dot(d, cross(rt, e))) / z * D; float wob = (nz(vec2(uTime * 3.1, float(i) * 17.)) - .5) * (1. + 3. * uStir), tall = .034 * (1. + (nz(vec2(uTime * 5.3, float(i) * 31.)) - .5) * (.3 + uStir)); float y = k.y / tall; k.x -= wob * .010 * y * y; float body = .0062 * sqrt(clamp(y + .12, 0., 1.)) * (1. - clamp(y, 0., 1.)) * 1.7; float a = smoothstep(body + .0016, body - .0014, abs(k.x)) * step(-.12, y) * step(y, 1.);
     c = mix(c, mix(vec3(1., .62, .22), vec3(1., .95, .80), smoothstep(.0, .6, 1. - abs(k.x) / max(body, .0005)) * smoothstep(-.05, .3, y)), a * .96); float g = dot(k - vec2(0., tall * .4), k - vec2(0., tall * .4)); c += vec3(1., .55, .20) * (.20 * exp(-g * 900.) + .055 * exp(-g * 60.)) * (.85 + .3 * wob); }
   // vatra na ognjištu
-  float fd = length(uFire.xz); vec2 fh = uFire.xz / fd; float along = dot(d.xz, fh); if (along > .2) { vec3 h2 = d * (fd / along) - uFire; float side = dot(h2.xz, vec2(-fh.y, fh.x)), hgt = h2.y; if (abs(side) < .7 && hgt > -.1 && hgt < 1.) { float x = side / .20, y = hgt / .34; float n = fbm(vec2(side * 13., hgt * 11. - uTime * 3.6)) * .7 + fbm(vec2(side * 27., hgt * 21. - uTime * 6.) + 11.) * .3; float tongue = 1. - abs(x + (n - .5) * .9 * y) * (1. + y * .8) - y * 1.02 + (n - .46) * 1.5; float a = smoothstep(.06, .5, tongue) * smoothstep(-.02, .06, hgt); vec3 hot = mix(vec3(1., .33, .05), vec3(1., .84, .46), smoothstep(.2, .85, tongue)); c = 1. - (1. - c) * (1. - hot * a * .85); c += vec3(1., .42, .12) * .10 * exp(-(side * side + (hgt - .12) * (hgt - .12)) * 9.); } }
+  float fd = length(uFire.xz); vec2 fh = uFire.xz / fd; float along = dot(d.xz, fh); if (along > .2) { vec3 h2 = d * (fd / along) - uFire; float side = dot(h2.xz, vec2(-fh.y, fh.x)), hgt = h2.y; if (abs(side) < .7 && hgt > -.1 && hgt < 1.) { float x = side / .30, y = hgt / .56; float n = fbm(vec2(side * 13., hgt * 11. - uTime * 3.6)) * .7 + fbm(vec2(side * 27., hgt * 21. - uTime * 6.) + 11.) * .3; float tongue = 1. - abs(x + (n - .5) * .9 * y) * (1. + y * .8) - y * 1.02 + (n - .46) * 1.5; float a = smoothstep(.06, .5, tongue) * smoothstep(-.02, .06, hgt); vec3 hot = mix(vec3(1., .33, .05), vec3(1., .84, .46), smoothstep(.2, .85, tongue)); c = 1. - (1. - c) * (1. - hot * a * .85); c += vec3(1., .42, .12) * .10 * exp(-(side * side + (hgt - .12) * (hgt - .12)) * 9.); } }
   c *= 1. - .22 * smoothstep(.35, 2.1, dot(q, q)); vec2 g2 = gl_FragCoord.xy + floor(fract(uTime * 7.13) * 251.); float gr = textureLod(tNoise, g2 / 256., 0.).g + textureLod(tNoise, g2.yx / 256. + .37, 0.).g - 1.; c += gr * uGrain * (1. - .5 * dot(c, vec3(.33))); o = vec4(c, 1.);
 }`;
 // Zrnca boje: polaze s portreta, slože se u lik, prelaze do prozora i vraćaju se. Prašina u snopu ide istim crtežom.
@@ -83,7 +85,7 @@ precision mediump float; in vec4 vCol; out vec4 o; void main(){ vec2 k = gl_Poin
 
 const ease = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export const PRICA = 25;
-const GAIN = [2.2, 2.2]; // vatra i svijeće prema dnevnom svjetlu
+const GAIN = [2.4, 2.4]; // vatra i svijeće prema dnevnom svjetlu
 
 export async function soba(canvas, { folder, start, az: deg, at: eye, flames, hearth, sun, win, portrait, king, ready }) {
   const az = deg * Math.PI / 180, c0 = Math.cos(az), s0 = Math.sin(az), loc = ([x, y, z]) => { const a = x - eye[0], b = y - eye[1]; return [a * c0 - b * s0, z - eye[2], -(a * s0 + b * c0)]; }, dir = ([x, y, z]) => [x * c0 - y * s0, z, -(x * s0 + y * c0)];

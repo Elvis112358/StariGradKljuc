@@ -9,10 +9,15 @@ export const FILMS = {
     label: 'Snimak iz logora: šatori i ljudi na livadi, iza njih Sana i tvrđava na stijeni. Povucite da se osvrnete, klikom idite dalje.',
     fire: [4.50, -2.45, -13.59], level: -4.99, flags: [[-0.713, 0.342, 0.14, 0.03], [2.600, 0.306, -0.15, 0.022]], sound: { river: 0.95, fire: 0.32 },
   },
+  sokak: {
+    folder: 'selo', eye: [154, 141.5, 1.66], az: 192.6, reach: 1.6, start: { yaw: 0, pitch: 0.06, fov: 60 },
+    label: 'Snimak iz podgrađa: kuće od brvana pokrivene šimlom, kmetovi, vlastela i stoka, a gore tvrđava. Povucite da se osvrnete, klikom idite dalje.',
+    fire: [0, -1000, -1], level: -120, sound: { river: 2.6, mix: [0.16, 0, 1.5] },
+  },
   soba: {
     folder: 'kula', inside: true, abs: true, eye: [71, -48, 12], az: -39.54, reach: 0.7, start: { yaw: -0.10, pitch: -0.04, fov: 62 },
     label: 'Soba u glavnoj kuli: ognjište, svijeće, prozor prema dolini i portret kralja na zidu.',
-    at: [1.564, -0.860, 1.62],
+    at: [1.564, -0.860, 1.62], sound: { fire: -0.51, mix: [0, 1.5, 0.35] },
     flames: [[-1.684, 2.325, 0.736], [-0.930, 2.718, 0.701], [-1.782, -0.535, 0.824]], hearth: [-3.243, 1.022, 0.10],
     sun: [Math.sin(SUN[0]) * Math.cos(SUN[1]), Math.cos(SUN[0]) * Math.cos(SUN[1]), Math.sin(SUN[1])],
     win: { at: side(252.5, AP + 1.5, 2.0), out: unit(252.5), right: right(252.5), w: 0.80 },
