@@ -20,7 +20,7 @@ const ZAVOD = '<a target="_blank" rel="noopener" href="https://www.kulturnonasli
 const VIEWS = {
   logor: { from: [475.2, 303.6, 2.5], to: [452, 279, 6.4], fov: 56, focus: [[290, 120, -90], 330], sure: 'speculative', title: 'Logor na Sani',
     text: 'Ovdje stoji crtač. Poslanstvo cara Ferdinanda noćilo je 30. augusta 1530. „preko Sane, na jednom polju“.',
-    source: { 'Drvorez': 'šator, čovjek koji pokazuje, onaj u šatoru, kuće i crkva na padini.', 'Maketa': 'sve kule i bedemi gore na stijeni, prema rekonstrukciji Aleksandra Deroka.', 'Zaključeno': 'mjesto logora, po tome kako se odavde nižu stijena, kule i Ljubica.', 'Pretpostavka': 'vatra, konji, kola, odjeća, boje i svjetlo.' } },
+    source: { 'Drvorez': 'šator, čovjek koji pokazuje, onaj u šatoru, kuće i crkva na padini.', 'Maketa': 'sve kule i bedemi gore na stijeni, prema rekonstrukciji Aleksandra Deroka.', 'Zaključeno': 'mjesto logora, po tome kako se odavde nižu stijena, kule i Ljubica.', 'Karta': 'Sana je nacrtana po današnjem toku. Kako je tekla 1530. nije zabilježeno.', 'Pretpostavka': 'vatra, konji, kola, lica, odjeća, boje i svjetlo.' } },
   podgradje: { abs: true, from: [182, 208, -64], to: [116, 60, -30], fov: 50, focus: [[130, 90, -50], 170], sure: 'speculative', title: 'Podgrađe',
     text: 'Kuće ispod tvrđave. Naselje Podključ spominje se kao varoš već 1446. godine.',
     source: { 'Drvorez': 'kuće i crkva s tornjem na padini prema crtaču. Na maketi podgrađa nema.', 'Drugi izvori': 'povelja kralja Tomaša iz 1446. potvrđuje da je naselje postojalo, ali ne i kako je izgledalo. Odluka o nacionalnom spomeniku podgrađe smješta ispod južnih bedema.', 'Pretpostavka': 'broj, raspored i građa kuća.' } },
@@ -47,7 +47,7 @@ const VIEWS = {
     source: { 'Drvorez': 'niska utvrda bez krova na brdu desno; vjerovatno je to Ljubica. Na maketi je nema.', 'Drugi izvori': `Truhelka je kulu smještao u 13, a Bojanovski u 15. stoljeće, kako navodi i ${ZAVOD}. Po oba mišljenja stajala je 1530.`, 'Karta': 'tlocrt kule.', 'Pretpostavka': 'visina kule i vanjski zid.' } },
   zrak: { abs: true, from: [212, 92, 32], to: [104, -46, -8], fov: 46, focus: [[90, -30, -20], 200], sure: 'speculative', title: 'Iz zraka',
     text: 'Donji grad na litici, osmougaona kula na njegovom kraju i Tabor na zapadnoj uzvisini.',
-    source: { 'Maketa': 'izgled i raspored tvrđave. Nacrt je izradio Aleksandar Deroko, a maketu P. Bibić; čuva se u Vojnom muzeju u Beogradu. Maketa je rekonstrukcija iz 20. stoljeća, a ne nalaz iz 1530.', 'Karta': 'položaj kula i bedema koji danas postoje.', 'Pretpostavka': 'oblik svake pojedine stijene, raslinje i boje.' } },
+    source: { 'Maketa': 'izgled i raspored tvrđave. Nacrt je izradio Aleksandar Deroko, a maketu P. Bibić; čuva se u Vojnom muzeju u Beogradu. Maketa je rekonstrukcija iz 20. stoljeća, a ne nalaz iz 1530.', 'Karta': 'položaj kula i bedema koji danas postoje, današnji reljef i današnji tok Sane.', 'Pretpostavka': 'oblik svake pojedine stijene, raslinje, boje i to da je Sana 1530. tekla istim koritom.' } },
 };
 const TODAY = { from: [400, 240, 260], to: [60, 20, 0], fov: 45, title: 'Danas', sure: 'confirmed',
   text: 'Današnji reljef i ostaci tvrđave kako su ucrtani na OpenStreetMapu. Bez rekonstrukcije.' };

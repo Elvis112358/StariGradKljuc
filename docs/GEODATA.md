@@ -38,6 +38,10 @@ Ishodište: **44.53768° N, 16.78582° E** (WGS84), uz kapiju na zapadnom kraju 
 
 `terrain1530.bin`: 301 × 301 čvor, korak 3 m, kvadrat 900 × 900 m oko tvrđave, int16 u 2 cm. Pravi ga `tools/build_1530_terrain.py` iz `terrain.bin`. Korak od 3 m **nije** mjerena rezolucija: greben, litica, zaravni, put i obala su dodani i mjestimično se razlikuju od satelitskog reljefa više od 50 m. Tabela razlika je u `REKONSTRUKCIJA-1530.md`. Ne koristiti za mjerenje. Prikaz „Danas“ koristi samo `terrain.bin`.
 
+## Dolina i planine za prikaz 1530. na računaru
+
+Pravi ih `tools/build_1530_daljina.py` iz istih izvora (Copernicus GLO-30, OpenStreetMap). `dolina1530.bin`: 601 × 601 čvor, korak 10 m, ±3 km. `planine1530.bin`: 401 × 401, korak 120 m, ±24 km. U `daljina1530.json` je osa Sane s visinom vode i poluširinom na svakoj tački; širina je iz OSM poligona vode. `pokrov1530.png` je zamišljen raspored šume, livada i šljunka, a `svjetlo1530.png` sjena brda za jutro i zalazak. Kvadrat 900 × 900 m oko tvrđave ostaje iz `terrain1530.bin`.
+
 ## Ograničenja
 
 - Ovo je model površine (DSM), ne golog tla: u šumi visine uključuju krošnje.

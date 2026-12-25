@@ -80,7 +80,19 @@ Tačka logora (470 E, 296 N) je `inferred`:
 
 Tačno mjesto logora nije poznato. Šator, čovjek koji pokazuje i drugi u šatoru su s drvoreza. Vatra, konji, kola, odjeća i boje su `speculative`. Preklapanje „Prizor / Drvorez“ je približno: drvorez stiska prostor i nema tačku u kojoj se sve poklapa. Na uspravnom telefonu kadar se širi i pomjera dok je drvorez vidljiv, da sve kule stanu; odnos crteža i modela ostaje isti kao na računaru. Kamera tada miruje. Izmjereno 22.12.2026. na ovom modelu: lijevo-desno istočna i osmougaona kula odstupaju manje od 1 % širine drvoreza, a po visini su kule na crtežu 7 do 8 % više, dok je Ljubica oko 10 % niže.
 
+### Likovi, konji i oprema na računaru
+
+Računar od 25.12.2026. umjesto pojednostavljenih figura učitava `logor1530.glb`; telefon i dalje ima figure iz `kljuc1530-lako.glb`. Mjesta šatora, vatre, sanduka, bačvi i kola su ista kao ranije. Četiri čovjeka su na istim mjestima ili do metar dalje, kuhar stoji uz kotao, a jedan sjedi na trupcu pored vatre. Sve ovo je `speculative`:
+
+- **Ljudi:** pet zamišljenih osoba. Lica i tijela su iz generatora MPFB i ne predstavljaju Kuripešića ni ikoga iz poslanstva.
+- **Odjeća:** kroj po opštim odlikama njemačke i austrijske nošnje oko 1530: kratak prsluk s prorezanim naduvenim rukavima, široke hlače s trakama, čarape, široka beretka s perom, cipele širokog vrha, mač o boku. S drvoreza su samo čovjek koji pokazuje i onaj u šatoru; boje i detalji nisu ni iz jednog izvora o ovom poslanstvu.
+- **Konji:** tri konja, jedan osedlan, jedan s tovarom i jedan pod pokrivačem. Broj, boja i oprema su zamišljeni.
+- **Šatori i oprema:** oblik glavnog šatora prati drvorez (okrugao, šiljast, s reckastim obrubom). Kotao na tronošcu, sanduci, bačve, vedra, drva i kola su uobičajena oprema tog vremena, bez potvrde za ovaj logor.
+
 ## Raslinje, voda, svjetlo
+
+Na računaru je od 25.12.2026. (`svijet1530.js`) cijela dolina 6 × 6 km i horizont do 24 km. Sana je nacrtana cijelim tokom kroz dolinu, oko 10,3 km. Prije toga je bilo samo oko 900 m rijeke, a uzvodno i nizvodno je ostajalo suho korito. Druge rijeke u ovom dijelu doline nema ni na OpenStreetMapu ni na satelitskom snimku. Širina i tok su današnji; da je rijeka 1530. tekla istim koritom je pretpostavka. Dubina, dno i brzaci su `speculative`, kao i raspored šume, livada i pojedinih stabala. Podloge su snimljeni materijali s drugih mjesta, ne fotografije Ključa. Nebo je prava fotografija neba, ali ne iznad Ključa.
+
 
 Šuma, raskrčena padina, boja vode i doba dana su `speculative`. Smjer sunca je biran da se vidi reljef i nije izračunat za 30. august. Tok Sane je današnji (`confirmed` za danas, za 1530. `inferred`).
 
@@ -95,7 +107,9 @@ Video od Ljubice do logora snimljen je iz istog modela kao i pogledi. Dodato je 
 - Fotografije današnjeg stanja: Julian Nyča, Wikimedia Commons, 2024, CC BY-SA 4.0. Iz njih su procijenjeni položaji i visine; same slike nisu u modelu ni u teksturama.
 - Maketa: „Rekonstrukcija izgleda srednjovekovnog grada Ključa na Sani“, nacrt Aleksandar Deroko, izrada P. Bibić, Vojni muzej u Beogradu. Fotografije je 2026. dostavio vlasnik projekta; nisu objavljene.
 - Teksture kamena, stijene i trave: [Poly Haven](https://polyhaven.com), CC0, preuzeto 22. 12. 2026: Medieval Blocks 05, Castle Wall Variation i Aerial Grass Rock (Rob Tuytel), Marble Cliff 01 (Amal Kumar). Boje su promijenjene u `tools/build_1530_textures.py`. Ostale teksture su proceduralne (`tools/build_1530_terrain.py`).
-- Model je izrađen u `tools/build_1530_model.py`, bez tuđih 3D modela.
+- Tvrđava, Tabor, Ljubica i podgrađe su izrađeni u `tools/build_1530_model.py`, bez tuđih 3D modela.
+- Prizor za računar, preuzeto 25. 12. 2026, sve [Poly Haven](https://polyhaven.com), CC0. Tlo, stijena i tkanine: Leafy Grass, Aerial Grass Rock, Grass Path 2, Marble Cliff 05 i 06, Ganges River Pebbles, Forest Leaves 03, Aerial Rocks 02, Rock Boulder Dry, Bark Brown 02, Weathered Planks, Rough Linen, Poly Wool Herringbone, Brown Leather, Velour Velvet (tačan popis slojeva je u `tools/build_1530_svijet.py` i `tools/blender/tkanine.py`). Drveće i grmlje: Tree Small 02, Island Tree 01, Fir Tree 01, Fir Sapling Medium i Searsia Lucida, pretvoreni u slike (`tools/blender/drvece.py`, `krosnje.py`). Nebo: Table Mountain 2 Puresky (jutro) i Kloppenheim 06 Puresky (zalazak). Predmeti u logoru: Treasure Chest, Wine Barrel 01, Wooden Bucket 01, Brass Pot 01. Konji su izvedeni iz modela Horse Statue 01: `tools/blender/konj.py` ga iz propetog stava postavlja na sve četiri.
+- Tijela, koža, oči i obrve ljudi: [MPFB 2](https://static.makehumancommunity.org/mpfb.html) i MakeHuman system assets, CC0. Odjeća, kosa, brade i kape su izrađene u `tools/blender/ljudi.py`.
 
 ## Dva paketa i svjetlo
 
@@ -107,7 +121,7 @@ Zaklonjenost neba i sunce odbijeno od okoline računaju se u Blenderu (Cycles) z
 bash tools/build_1530.sh
 ```
 
-Traži Python s `numpy` i `Pillow`, Blender 5.3 (`BLENDER=putanja`) i Node (`npx`). Teksture s Poly Havena se grade posebno: `python tools/build_1530_textures.py FOLDER`; nazivi izvornih slika su u toj skripti. Raspored je u `tools/layout_1530.json`. Kod promjene visina kula mijenja se `tools/build_1530_model.py`.
+Traži Python s `numpy` i `Pillow`, Blender 5.3 (`BLENDER=putanja`) i Node (`npx`). Teksture s Poly Havena se grade posebno: `python tools/build_1530_textures.py FOLDER`; nazivi izvornih slika su u toj skripti. Dolina, planine i tok Sane za računar: `python tools/build_1530_daljina.py`. Podloge, nebo i drveće: `python tools/build_1530_svijet.py PH EXR`. Logor: `bash tools/build_1530_logor.sh PH MPFB`. Raspored je u `tools/layout_1530.json`. Kod promjene visina kula mijenja se `tools/build_1530_model.py`.
 
 ## Šta bi najviše popravilo model
 

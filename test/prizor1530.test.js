@@ -91,3 +91,34 @@ test('mreža podijeljena na dijelove ima iste trouglove, a dijelovi su mali i od
   assert.deepEqual(clusters(new Float32Array([5, 5, 5, 5, 5, 5]), 1).map((l) => [...l]), [[0, 1]], 'iste tačke se ne mogu dijeliti u nedogled');
   assert.deepEqual(clusters(new Float32Array(), 5), []);
 });
+
+test('prizor za računar: Sana teče cijelom dolinom bez prekida i nizbrdo, a mreže imaju zapisanu veličinu', async () => {
+  const far = JSON.parse(await readFile(file('data/daljina1530.json')));
+  for (const n of ['dolina', 'planine']) assert.equal((await readFile(file(`data/${n}1530.bin`))).length, far[n].size ** 2 * 2, n);
+  let length = 0;
+  far.sana.forEach(([e, n, y, half], i) => {
+    assert.ok(half > 3 && half < 60, `širina ${half}`);
+    if (!i) return;
+    const [a, b, z] = far.sana[i - 1], d = Math.hypot(e - a, n - b);
+    length += d;
+    assert.ok(d < 60, `prekid od ${d} m`); assert.ok(y <= z + 0.01, 'voda teče uzbrdo');
+  });
+  assert.ok(length > 9000, `${length} m`);
+  const ends = [far.sana[0], far.sana.at(-1)].map(([e, n]) => Math.max(Math.abs(e), Math.abs(n)));
+  assert.ok(Math.min(...ends) > far.dolina.half * 0.95, 'rijeka mora doći do ruba doline');
+});
+
+test('logor za računar ima svoje slike i svjetlo, a stare figure se sklanjaju', async () => {
+  const g = await glb('logor1530.glb'), old = await glb('kljuc1530.glb'), world = await readFile(file('svijet1530.js'), 'utf8');
+  for (const { primitives } of g.meshes) for (const p of primitives) assert.ok('COLOR_0' in p.attributes);
+  for (const m of ['koza1', 'koza2', 'koza3', 'vuna', 'barsun', 'lan', 'kozac', 'platno', 'drvo', 'kora']) assert.ok(g.materials.find((q) => q.name === m)?.pbrMetallicRoughness.baseColorTexture, m);
+  assert.ok(old.nodes.some((n) => /^likovi_/.test(n.name)) && old.nodes.some((n) => /^logor_/.test(n.name)) && world.includes('/^(likovi|logor)_/'));
+  assert.ok((await readFile(file('data/logor1530.glb'))).length < 14e6);
+});
+
+test('sve slike koje traži prizor za računar postoje', async () => {
+  const world = await readFile(file('svijet1530.js'), 'utf8'), names = new Set([...world.matchAll(/'(trava|livada|put|stijena|lom|sljunak|listinac|kamenjar|krosnje-\w+)'/g)].map((m) => m[1]));
+  assert.ok(names.size >= 8, [...names].join());
+  for (const n of names) for (const end of ['', '_n']) await access(file(`tex/svijet/${n}${end}.webp`));
+  for (const n of ['drvece', 'grmlje']) for (const end of ['', '_a', '_n']) await access(file(`tex/svijet/${n}${end}.webp`));
+});

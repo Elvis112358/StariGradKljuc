@@ -15,7 +15,7 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 ## Struktura
 
 - `public/` — sve što server objavljuje:
-  - `index.html`, `app.js` — prizor, pogledi s ispisom porijekla („Šta je odakle?“) i kontrole; `scene1530.js` — teren, šuma, voda, nebo i svjetlo 1530.
+  - `index.html`, `app.js` — prizor, pogledi s ispisom porijekla („Šta je odakle?“) i kontrole; `svijet1530.js` — prizor 1530. za računar (cijela dolina, snimljeni materijali, trava, voda, logor), `scene1530.js` — lakši prizor za telefon i ono što im je zajedničko.
   - `uvod.js`, `uvod/` — uvodni video (oko 15 sekundi) koji ide dok se prizor učitava i na kraju prelazi u početnu. Pušta se jednom po posjeti; `/?uvod` ga pušta uvijek. `uvod/*.webp` je njegov zadnji kadar, potamnjen osim starog grada i logorske vatre, i ostaje kao pozadina početne
   - `kamera.js`, `brzina.js` — mirna kamera i prilagođavanje oštrine i opterećenja grafici posjetioca
   - `menu.js` — meni na telefonu, zajednički za sve stranice. „Zakorači u 1530.“ otvara prizor preko cijelog ekrana (klasa `immersive`); „Nazad“ i „Izlaz“ vraćaju naslovnicu
@@ -26,6 +26,8 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
   - `data/`, `tex/` — generisani podaci i teksture, ne uređuju se ručno. Računar učitava punu verziju, a telefon `*-lako` i `tex/lako/`
 - `tools/build_1530.sh` — teren, proceduralne teksture i Blender model sa svjetlom za 1530, u dvije verzije; raspored je u `tools/layout_1530.json`, oblik stijene u `tools/stijena.py`
 - `tools/build_1530_textures.py` — kamen, stijena i trava iz CC0 materijala s Poly Havena
+- `tools/build_1530_daljina.py`, `tools/build_1530_svijet.py`, `tools/build_1530_logor.sh`, `tools/blender/` — samo za računar: dolina i tok Sane, podloge i drveće, ljudi i konji u logoru
+- `tools/artefakt.mjs` — samostalna stranica s prizorom, za pregled prije spajanja na `main`
 - `tools/build_knjiga.py` — slike za knjigu iz skeniranih strana
 - `tools/build_geodata.py` — ponovo gradi `public/data/` iz otvorenih izvora
 - `tools/poredi.mjs`, `tools/poredi.html` — poređenje brzine i slike dvije verzije
