@@ -6,6 +6,7 @@ import { steady } from './kamera.js';
 import { first } from './uvod.js';
 import { filmed } from './film/film.js';
 import { ulazi } from './film/ulaz.js';
+import { hurry } from './film/sazmi.js';
 import { buildMapped, buildSpeculative, buildTerrain } from './layers.js';
 
 const $ = (id) => document.getElementById(id);
@@ -238,6 +239,7 @@ async function start() {
     unfilm(); feet(false); pending = back = null;
     if (live && !v.krug && v.film !== 'soba' && v.film !== 'tabor') enliven(false);
     if (films && v.film) films.load(v.film).catch(() => {});
+    if (films && v.krug) wake().catch(() => {}); // učitava se već dok kamera putuje prema tvrđavi
     current = name; intro = false;
     for (const b of document.querySelectorAll('button[data-view]')) {
       const chosen = era === '1530' && b.dataset.view === name;
@@ -402,8 +404,8 @@ async function start() {
   // Snimljena površina tvrđave dolazi poslije ostalog; dok ne stigne, vidi se model.
   let stone = null, life = null, hum = null, waking = null;
   /** Snimljeni kamen, zastave, ptice i ljudi; učitava se kad se posjetilac približi tvrđavi. */
-  const wake = () => waking ??= Promise.all([import('./film/tvrdjava.js').then((m) => m.tvrdjava({ renderer, group: past.group, layers: past.layers, scene, camera })), import('./film/zivot.js').then((m) => m.zivot({ group: past.group, model: past.model, sun: past.sun, ground, camera }))])
-    .then(([s, l]) => { stone = s; life = l; Object.assign(window.kljuc, { stone, life }); redraw(); }).catch((e) => { waking = null; throw e; });
+  const wake = () => waking ??= Promise.all([import('./film/tvrdjava.js').then((m) => m.tvrdjava({ renderer, group: past.group, layers: past.layers, scene, camera })), import('./film/zivot.js').then((m) => m.zivot({ group: past.group, model: past.model, sun: past.sun, ground, camera })).then((l) => { life = window.kljuc.life = l; life.show(live); redraw(); })])
+    .then(([s]) => { stone = window.kljuc.stone = s; redraw(); }).catch((e) => { waking = null; throw e; });
   const spot = () => ({ from: camera.position.clone(), to: control.target.clone(), fov, camp, name: current });
   /** Šta je sada otvoreno: od toga zavise dugme za povratak i zvuk. */
   function tell() {
@@ -418,7 +420,8 @@ async function start() {
     tell(); // zvuk smije krenuti samo uz klik, pa se pravi odmah
     import('./film/zvuk.js').then(({ zvuk }) => { hum ??= zvuk({ river: 0.6, fire: 0.45, mix: [0.13, 0.1, 0.95], birds: 1.7, flags: 1.1, work: 1.7 }); tell(); }).catch((e) => console.warn(e));
     gates.busy('tvrdjava', true);
-    try { await wake(); } catch (e) { console.warn(e); } finally { gates.busy('tvrdjava', false); }
+    hurry(true);
+    try { await wake(); } catch (e) { console.warn(e); } finally { gates.busy('tvrdjava', false); hurry(false); }
     if (!live) return;
     if (morning()) stone?.reveal(true, heart); life?.show(true); redraw();
   }

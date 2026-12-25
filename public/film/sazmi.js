@@ -64,7 +64,9 @@ async function shrink(blob, pause) {
   }
 }
 
-let line = Promise.resolve(), nit = null;
+let line = Promise.resolve(), nit = null, slice = 6;
+/** Dok posjetilac čeka poslije klika, sažimanje smije uzeti više vremena po slici. */
+export const hurry = (on) => { slice = on ? 28 : 6; };
 /** Slike idu jedna po jedna, da memorija ne poraste odjednom. */
 export function compressed(blob) {
   return (line = line.catch(() => {}).then(() => work(blob)));
@@ -80,6 +82,6 @@ async function work(blob) {
     } catch (e) { nit = false; }
   }
   let t = performance.now();
-  return shrink(blob, () => (performance.now() - t < 6 ? null : new Promise((ok) => setTimeout(() => { t = performance.now(); ok(); }, 4))));
+  return shrink(blob, () => (performance.now() - t < slice ? null : new Promise((ok) => setTimeout(() => { t = performance.now(); ok(); }, 4))));
 }
 export const done = () => { if (nit) nit.terminate(); nit = null; };
