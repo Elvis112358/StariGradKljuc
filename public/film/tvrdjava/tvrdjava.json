@@ -451,61 +451,61 @@
   }
  },
  "podgradje": {
-  "slika": 2,
+  "slika": 1,
   "maska": true,
   "gustoca": 26,
-  "ponavljanje": 13.37591652734375,
+  "ponavljanje": 11.956147240234374,
   "od": [
    82.2847,
    98.4703,
-   -92.8733
+   -91.1993
   ],
-  "korak": 0.0016142523381859064,
+  "korak": 0.0016134429024532437,
   "dijelovi": [
    {
     "slika": 0,
-    "tacaka": 1496,
-    "trouglova": 740
+    "tacaka": 2233,
+    "trouglova": 1164
    },
    {
     "slika": 0,
-    "tacaka": 59729,
-    "trouglova": 33975,
+    "tacaka": 68188,
+    "trouglova": 39262,
     "snimak": "brvno",
     "metara": 2.0
    },
    {
     "slika": 0,
-    "tacaka": 2599,
-    "trouglova": 1342,
+    "tacaka": 5438,
+    "trouglova": 2703,
     "snimak": "daske",
     "metara": 2.0
    },
    {
     "slika": 0,
-    "tacaka": 2765,
-    "trouglova": 2004,
+    "tacaka": 3021,
+    "trouglova": 2103,
     "snimak": "kamen",
     "metara": 3.0
    },
    {
     "slika": 0,
-    "tacaka": 3021,
-    "trouglova": 1509,
+    "tacaka": 4419,
+    "trouglova": 2239,
     "snimak": "malter",
     "metara": 2.0
    },
    {
     "slika": 0,
-    "tacaka": 760,
-    "trouglova": 544,
+    "tacaka": 831,
+    "trouglova": 568,
     "snimak": "malter",
     "metara": 3.0
    },
    {
     "slika": 0,
-    "tacaka": 149185,
-    "trouglova": 70585,
+    "tacaka": 242790,
+    "trouglova": 112224,
     "snimak": "simla",
     "metara": 1.7
    },
@@ -515,72 +515,11 @@
     "trouglova": 20,
     "snimak": "sindra",
     "metara": 2.0
-   },
-   {
-    "slika": 0,
-    "tacaka": 87291,
-    "trouglova": 38437,
-    "snimak": "slama",
-    "metara": 1.8
-   },
-   {
-    "slika": 1,
-    "tacaka": 570,
-    "trouglova": 310
-   },
-   {
-    "slika": 1,
-    "tacaka": 43833,
-    "trouglova": 23204,
-    "snimak": "brvno",
-    "metara": 2.0
-   },
-   {
-    "slika": 1,
-    "tacaka": 1022,
-    "trouglova": 512,
-    "snimak": "daske",
-    "metara": 2.0
-   },
-   {
-    "slika": 1,
-    "tacaka": 144,
-    "trouglova": 72,
-    "snimak": "kamen",
-    "metara": 3.0
-   },
-   {
-    "slika": 1,
-    "tacaka": 1464,
-    "trouglova": 734,
-    "snimak": "malter",
-    "metara": 2.0
-   },
-   {
-    "slika": 1,
-    "tacaka": 96,
-    "trouglova": 48,
-    "snimak": "malter",
-    "metara": 3.0
-   },
-   {
-    "slika": 1,
-    "tacaka": 98474,
-    "trouglova": 44700,
-    "snimak": "simla",
-    "metara": 1.7
-   },
-   {
-    "slika": 1,
-    "tacaka": 14161,
-    "trouglova": 5405,
-    "snimak": "slama",
-    "metara": 1.8
    }
   ],
   "raspon": 1.6,
   "umjesto": {
-   "ime": "podgradje_",
+   "ime": "podgradje_(?!slama|greda_oblo|gvozdje_oblo|lonac|zar)",
    "dio": [
     82,
     188,
