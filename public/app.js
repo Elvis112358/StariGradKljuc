@@ -166,15 +166,16 @@ async function start() {
     scene.background = new T.Color(0xdfe5df);
     today.add(buildTerrain(grid, osm, { simple }), buildSpeculative(grid, osm, { simple }));
   } else {
-    const [{ buildScene1530 }, patchMeta, patchBuffer, marks] = await Promise.all([
-      import('./scene1530.js'), get('data/terrain1530.json', 'json'), get('data/terrain1530.bin', 'arrayBuffer'), get('data/oznake1530.json', 'json')]);
-    past = await buildScene1530({ grid, patchMeta, patchBuffer, marks, renderer, small });
+    // Računar dobija prizor od snimljenih materijala, telefon ostaje na lakšem.
+    const [build, patchMeta, patchBuffer, marks] = await Promise.all([
+      small ? import('./scene1530.js').then((m) => m.buildScene1530) : import('./svijet1530.js').then((m) => m.buildSvijet1530), get('data/terrain1530.json', 'json'), get('data/terrain1530.bin', 'arrayBuffer'), get('data/oznake1530.json', 'json')]);
+    past = await build({ grid, patchMeta, patchBuffer, marks, renderer, small });
     scene.add(past.group);
   }
   scene.add(today);
   let todayBuilt = simple;
 
-  const camera = new T.PerspectiveCamera(45, 1, 0.3, 14000);
+  const camera = new T.PerspectiveCamera(45, 1, 0.3, past?.far ?? 14000);
   const control = new OrbitControls(camera, renderer.domElement);
   const follow = steady(control);
   control.minDistance = 4;
@@ -252,7 +253,7 @@ async function start() {
       scene.fog = era === '1530' ? past.fog : new T.Fog(0xdfe5df, 2500, 7500);
       scene.background = era === '1530' ? null : new T.Color(0xdfe5df);
       if (era === '1530') past.light(document.querySelector('button[data-light][aria-pressed=true]').dataset.light, scene);
-      else { scene.environment = null; renderer.toneMappingExposure = 1; }
+      else { scene.environment = null; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; }
     }
     for (const b of document.querySelectorAll('button[data-era]')) b.setAttribute('aria-pressed', b.dataset.era === era);
     document.body.dataset.era = era;

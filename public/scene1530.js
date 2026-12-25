@@ -35,8 +35,8 @@ export class Patch {
   }
 }
 
-const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-function noise(x, y) {
+export const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+export function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j;
   const u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
   return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, j), hash(i + 1, j), u), T.MathUtils.lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v);
@@ -59,14 +59,14 @@ export const LIGHT = {
 };
 
 /** Šum se čita iz gotove tabele: jedan uzorak umjesto četiri računanja sinusa. */
-const NOISE = `
+export const NOISE = `
   uniform sampler2D tNoise;
   float n2(vec2 p){ vec2 i = floor(p), f = p - i; return textureLod(tNoise, (i + f*f*(3.-2.*f) + .5) / 256., 0.).r; }`;
 
 /** Sunce kao u Blenderu (SUNS u tools/build_1530_model.py): `uSun` je osvijetljenost, `uPhase` 0 jutro, 1 zalazak. */
-const baked = { uSun: { value: new T.Color() }, uPhase: { value: 0 }, tNoise: { value: null }, tSky: { value: null } };
+export const baked = { uSun: { value: new T.Color() }, uPhase: { value: 0 }, tNoise: { value: null }, tSky: { value: null } };
 /** Svjetlo izračunato u Blenderu: x je otvorenost prema nebu, y i z korijen sunca odbijenog od okoline ujutro i u zalazak. */
-const BAKED = (v) => `
+export const BAKED = (v) => `
   float bounce = mix(${v}.y * ${v}.y, ${v}.z * ${v}.z, uPhase);
   reflectedLight.indirectDiffuse *= ${v}.x;
   reflectedLight.indirectSpecular *= ${v}.x * ${v}.x;
@@ -76,7 +76,7 @@ const BAKED = (v) => `
  * Gruba površina vidi nebo potpuno zamućeno. Zato se ono jednom upiše u malu kocku i čita jednim uzorkom,
  * umjesto da se za svaku tačku na ekranu miješa iz četiri.
  */
-function softSky(s) {
+export function softSky(s) {
   s.uniforms.tSky = baked.tSky;
   s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', `
     #ifdef USE_ENVMAP
@@ -88,7 +88,7 @@ function softSky(s) {
 }
 
 /** Slike koje grafika izračuna jednom, a materijali poslije samo čitaju. */
-function prepared(renderer) {
+export function prepared(renderer) {
   const scene = new T.Scene(), eye = new T.Camera(), quad = new T.Mesh(new T.PlaneGeometry(2, 2));
   quad.frustumCulled = false; scene.add(quad);
   const table = new T.WebGLRenderTarget(256, 256, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, minFilter: T.LinearFilter, format: T.RedFormat, depthBuffer: false });
@@ -117,7 +117,7 @@ function prepared(renderer) {
   };
 }
 
-const toSun = ({ az, el }) => {
+export const toSun = ({ az, el }) => {
   const a = az * T.MathUtils.DEG2RAD, h = el * T.MathUtils.DEG2RAD;
   return new T.Vector3(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
 };
@@ -266,7 +266,7 @@ function groundMaterial(tex, { forest = null, mask = null, bounds = new T.Vector
   return m;
 }
 
-function gridGeometry(size, span, x0, z0, height) {
+export function gridGeometry(size, span, x0, z0, height) {
   const g = new T.PlaneGeometry(span, span, size - 1, size - 1).rotateX(-Math.PI / 2);
   g.translate(x0 + span / 2, 0, z0 + span / 2);
   const p = g.attributes.position;
@@ -279,7 +279,7 @@ function gridGeometry(size, span, x0, z0, height) {
 }
 
 /** Sitni reljef stijene oko tvrđave i Ljubice i njegovo svjetlo; zapis opisuju tools/build_1530_terrain.py i build_1530_model.py. */
-function insetGeometry({ west, north, cols, rows, step, data: d }, light) {
+export function insetGeometry({ west, north, cols, rows, step, data: d }, light) {
   const g = new T.PlaneGeometry(1, 1, cols - 1, rows - 1), p = g.attributes.position, hollow = new Uint8Array(p.count), lit = new Uint8Array(p.count * 4);
   for (let i = 0; i < p.count; i++) {
     p.setXYZ(i, west + (i % cols) * step + d[i * 4] / 100, d[i * 4 + 1] / 100, -north + ((i / cols) | 0) * step - d[i * 4 + 2] / 100);
@@ -294,7 +294,7 @@ function insetGeometry({ west, north, cols, rows, step, data: d }, light) {
 }
 
 /** Polja grube mreže koja pokriva sitna. */
-function punch(meta, insets) {
+export function punch(meta, insets) {
   return (c, r) => {
     const e = meta.west + (c + 0.5) * meta.step, s = meta.north - (r + 0.5) * meta.step;
     return insets.some((q) => e > q.west && e < q.west + (q.cols - 1) * q.step && s < q.north && s > q.north - (q.rows - 1) * q.step);
@@ -450,7 +450,7 @@ function scatter(points, geometry, material, tint, { limit = 300, order = 2 } = 
 const inTwo = (meshes, away, distance) => meshes.map((m) => { m.userData.detail = { full: m.geometry, away, distance }; return m; });
 
 /** Velika mreža u dijelovima koji dijele iste tačke; crtaju se samo oni u kadru. */
-function divide(geometry, limit = 9000) {
+export function divide(geometry, limit = 9000) {
   const p = geometry.attributes.position;
   if (!geometry.index || geometry.index.count / 3 <= limit) return [geometry];
   let xyz = p.array;
@@ -534,7 +534,7 @@ function water(river, patch) {
   return mesh;
 }
 
-function smokeTexture() {
+export function smokeTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 31);
   r.addColorStop(0, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
@@ -563,7 +563,7 @@ function weathered(m, wear) {
   return m;
 }
 
-function modelMaterials(loader, small, tex) {
+export function modelMaterials(loader, small, tex) {
   const loaded = {}; // isti malter koristi dvanaest materijala; u memoriji smije biti jednom
   const shared = (name, options) => (loaded[name] ??= texture(loader, name, options)), folder = small ? 'lako/' : '';
   const both = { side: T.DoubleSide };
@@ -590,7 +590,7 @@ function modelMaterials(loader, small, tex) {
 }
 
 /** Dva paketa: računar dobija punu mrežu i teksture, telefon isti grad u lakšoj verziji (nastavak „-lako“). */
-async function loadDetail(insets, small) {
+export async function loadDetail(insets, small) {
   const end = small ? '-lako' : '';
   const read = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); };
   return Promise.all(insets.map(async (q) => {
