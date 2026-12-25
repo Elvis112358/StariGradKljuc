@@ -91,11 +91,14 @@ export async function soba(canvas, { folder, start, az: deg, at: eye, flames, he
   const az = deg * Math.PI / 180, c0 = Math.cos(az), s0 = Math.sin(az), loc = ([x, y, z]) => { const a = x - eye[0], b = y - eye[1]; return [a * c0 - b * s0, z - eye[2], -(a * s0 + b * c0)]; }, dir = ([x, y, z]) => [x * c0 - y * s0, z, -(x * s0 + y * c0)];
   const F = flames.map(loc), FIRE = loc(hearth), P = [loc(portrait.at), dir(portrait.right).map((v) => v * portrait.w / 2), dir(portrait.up).map((v) => v * portrait.h / 2), dir(portrait.out)];
   const cards = king.map((k) => { const a = k.az * Math.PI / 180 - az, e = k.el * Math.PI / 180; return { dir: [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)], ...k }; });
-  let info, at, prog, pp, pat, dust = null, count = 0, story = -1, sum = 0; const seen = [0, 0];
+  const turnTo = king.map((k) => { const a = k.az * Math.PI / 180 - az; return Math.atan2(Math.sin(a), Math.cos(a)); });
+  let info, at, prog, pp, pat, dust = null, count = 0, story = -1, sum = 0, began = 0; const seen = [0, 0];
   const { gl, api, set, sharpen, noise, begin } = okvir(canvas, { start, low: -0.55, top: 0.55, wide: 74, draw({ t, dt, still, look, step, width, height, triangle }) {
     if (story >= 0) { story += dt || 0.016; if (story > PRICA) { story = -1; api.done?.(); } }
     const T = story, on = T >= 0, stir = on ? ease(0, 2.2, T) * (1 - ease(4.6, 6, T)) + ease(20.6, 21.8, T) * (1 - ease(23.4, 24.8, T)) : 0, gone = on ? ease(2.4, 4.8, T) * (1 - ease(22.2, 24.2, T)) : 0;
     seen[0] = on ? ease(3.2, 5.8, T) * (1 - ease(11, 13, T)) : 0; seen[1] = on ? ease(12.4, 14.8, T) * (1 - ease(20.2, 22.2, T)) : 0;
+    // pogled polako prati kralja do prozora i nazad; čim posjetilac sam okrene sliku, dalje gleda kuda on hoće
+    if (on && !still && api.touched < began) { const to = T < 2.6 || T > 21.6 ? [api.portraitAt[0] - 0.06, -0.03] : T < 11.4 ? [turnTo[0], -0.05] : [turnTo[1] + 0.12, -0.03]; api.lead(...to, 1 - Math.exp(-(dt || 0.016) * 0.75)); }
     const leg = !on ? [0, 0, 0] : T < 7 ? [0, (T - 1.4) / 4.6, 1] : T < 16 ? [1, (T - 10.8) / 4.2, 1] : [2, (T - 20) / 4.2, 1]; if (leg[1] <= 0 || leg[1] >= 1) leg[2] = 0;
     const w = (f, k) => Math.sin(t * f) * 0.5 + Math.sin(t * f * 1.73 + k) * 0.3 + Math.sin(t * f * 3.1 + 2 * k) * 0.2; sum += ((Math.random() - 0.5) * 0.5 - sum) * Math.min(1, dt * 14);
     const glow = [1 + 0.05 * Math.sin(t * 0.11), GAIN[0] *(1 + (still ? 0 : 0.20 * w(5.3, 1) + sum * 0.7)), GAIN[1] * (1 + (still ? 0 : 0.05 * w(7.1, 2) + sum * 0.18 + stir * (0.35 * w(11, 3) - 0.18)))];
@@ -124,6 +127,6 @@ export async function soba(canvas, { folder, start, az: deg, at: eye, flames, he
     while (rows.length < N && guard++ < N * 2) { const m = onCard(A, cards[0]), n = onCard(B, cards[1]); if (!m || !n) continue; const x = 0.12 + Math.random() * 0.76, y = 0.18 + Math.random() * 0.8, i = (Math.floor(y * R.h) * R.w + Math.floor(x * R.w)) * 4; rows.push([...[0, 1, 2].map((j) => P[0][j] + P[1][j] * (x * 2 - 1) + P[2][j] * (1 - y * 2)), ...m.p, ...n.p, R.d[i] / 255, R.d[i + 1] / 255, R.d[i + 2] / 255, Math.random(), ...m.c]); }
     dust = gl.createVertexArray(); gl.bindVertexArray(dust); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rows.flat()), gl.STATIC_DRAW); let off = 0; for (const [i, n] of [3, 3, 3, 4, 3].entries()) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 64, off); off += n * 4; } count = rows.length; api.sharp = true;
   }).catch((e) => console.error(e));
-  Object.assign(api, { done: null, awake: () => story >= 0, call(from = 0) { if (story < 0 && api.sharp) story = from; }, at: (T) => { story = T; }, portraitAt: [Math.atan2(P[0][0], -P[0][2]), Math.atan2(P[0][1], Math.hypot(P[0][0], P[0][2]))] });
+  Object.assign(api, { done: null, awake: () => story >= 0, call(from = 0) { if (story < 0 && api.sharp) { story = from; began = performance.now() + 60; } }, at: (T) => { story = T; }, portraitAt: [Math.atan2(P[0][0], -P[0][2]), Math.atan2(P[0][1], Math.hypot(P[0][0], P[0][2]))] });
   return api;
 }

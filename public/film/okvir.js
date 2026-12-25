@@ -42,11 +42,11 @@ export function okvir(canvas, { start, low = -0.40, top = 0.95, wide = 72, draw 
   // šum: jedan kanal gladak (talasi, vjetar), drugi zrno
   const N = 256, noise = new Uint8Array(N * N * 4); let seed = 1530; const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   for (let i = 0; i < N * N; i++) { noise[i * 4] = rnd() * 255; noise[i * 4 + 1] = (rnd() + rnd() + rnd()) / 3 * 255; }
-  let yaw = start.yaw, pitch = start.pitch, fov = start.fov, ty = yaw, tp = pitch, tf = fov, drag = null, last = performance.now(), t = 0, stop = false, ratio = Math.min(devicePixelRatio || 1, 2), slow = 0, seen = 0, moved = 0, rest = false; const step = [0, 0, 0];
+  let yaw = start.yaw, pitch = start.pitch, fov = start.fov, ty = yaw, tp = pitch, tf = fov, drag = null, last = performance.now(), t = 0, stop = false, ratio = Math.min(devicePixelRatio || 1, 2), slow = 0, seen = 0, moved = 0, rest = false, touched = 0; const step = [0, 0, 0];
   const size = () => { const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio); if (w && h && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; } };
   const tilt = (a) => Math.min(top, Math.max(low, a));
   canvas.style.touchAction = 'none';
-  canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, ty, tp]; moved = 0; canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag'); });
+  canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, ty, tp]; moved = 0; touched = performance.now(); canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag'); });
   canvas.addEventListener('pointermove', (e) => { if (!drag) return; const k = (tf * Math.PI / 180) / canvas.clientHeight; moved = Math.max(moved, Math.hypot(e.clientX - drag[0], e.clientY - drag[1])); ty = drag[2] - (e.clientX - drag[0]) * k; tp = tilt(drag[3] + (e.clientY - drag[1]) * k); });
   /** Smjer u kojem je tačka ekrana, u radijanima: skretanje i nagib. */
   const aim = (x, y) => { const h = Math.tan(fov * Math.PI / 360), sx = (x / canvas.clientWidth * 2 - 1) * h * canvas.clientWidth / canvas.clientHeight, sy = (1 - y / canvas.clientHeight * 2) * h, c = Math.cos(pitch), s = Math.sin(pitch), f = c - s * sy, u = s + c * sy; return [yaw + Math.atan2(sx, f), Math.atan2(u, Math.hypot(f, sx))]; };
@@ -70,6 +70,7 @@ export function okvir(canvas, { start, low = -0.40, top = 0.95, wide = 72, draw 
     } });
     api.hear?.(yaw);
   }
-  const api = { sharp: false, hear: null, click: null, look: (a, b, c) => { ty = a; tp = b; tf = c ?? tf; }, get state() { return { yaw, pitch, fov, ratio, slow }; }, step, aim, sync: (a, b, c) => { yaw = ty = a; pitch = tp = tilt(b); fov = tf = c; }, turn: (a, b) => { ty += a; tp = tilt(tp + b); }, pause: (v) => { rest = v; }, stop: () => { stop = true; gl.getExtension('WEBGL_lose_context')?.loseContext(); } };
+  const api = { sharp: false, hear: null, click: null, look: (a, b, c) => { ty = a; tp = b; tf = c ?? tf; }, get state() { return { yaw, pitch, fov, ratio, slow }; }, step, aim, sync: (a, b, c) => { yaw = ty = a; pitch = tp = tilt(b); fov = tf = c; }, get touched() { return touched; }, lead(a, b, k) { ty += Math.atan2(Math.sin(a - ty), Math.cos(a - ty)) * k; tp += (tilt(b) - tp) * k; },
+    turn: (a, b) => { touched = performance.now(); ty += a; tp = tilt(tp + b); }, pause: (v) => { rest = v; }, stop: () => { stop = true; gl.getExtension('WEBGL_lose_context')?.loseContext(); } };
   return { gl, api, set, sharpen, noise: { data: noise, width: N, height: N }, begin: () => requestAnimationFrame(frame) };
 }
