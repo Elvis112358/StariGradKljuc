@@ -211,7 +211,10 @@ def build_patch():
     town = np.maximum(town, 0.55 * (1 - smooth(8, 22, np.hypot(e - camp["at"][0], n - camp["at"][1]))))
     town = np.maximum(town, 0.8 * (1 - smooth(-3, 1, f["dg"])) * smooth(108, 124, e))
     town = np.maximum(town, 0.75 * (1 - smooth(-3, 1, f["dt"])))
-    mask = np.dstack([(1 - smooth(1.4, 3.6, f["way"])) * (1 - smooth(.8, 1.3, f["slope"])), f["rocky"], town])
+    bare = np.zeros_like(h)  # dvorišta: gola, ugažena zemlja nepravilnog ruba
+    for x, y, r in L["dvorista"]:
+        bare = np.maximum(bare, 1 - smooth(r * .55, r * 1.1, np.hypot(e - x, n - y) + (fbm(e, n, 7, 77) - .5) * r * .9))
+    mask = np.dstack([np.maximum((1 - smooth(1.4, 3.6, f["way"])) * (1 - smooth(.8, 1.3, f["slope"])), bare * .9), f["rocky"], town])
     Image.fromarray((mask * 255).astype("u1")).save(DATA / "mask1530.png")
     print("patch", h.min().round(1), h.max().round(1), levels)
 

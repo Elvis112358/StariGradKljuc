@@ -1,9 +1,12 @@
-"""Slike drveca iz 8 uglova i 2 visine: boja+alfa, normala (u sistemu kamere) i zaklonjenost. impostor.py -- MODELI IZLAZ ime objekt px samples"""
+"""Slike drveca iz 8 uglova i 2 visine: boja+alfa, normala (u sistemu kamere) i zaklonjenost. drvece.py -- MODELI IZLAZ ime objekt px samples; MODELI je folder s Poly Havena ili flora.blend (tools/film/flora.py)"""
 import bpy,sys,math,numpy as np
 from mathutils import Vector
 root,out,name,obj,px,spp=sys.argv[sys.argv.index('--')+1:]; px=int(px); spp=int(spp)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=f"{root}/{name}/{name}.gltf")
+if root.endswith('.blend'):
+    with bpy.data.libraries.load(root) as (src,dst): dst.objects=[obj]
+    bpy.context.scene.collection.objects.link(dst.objects[0])
+else: bpy.ops.import_scene.gltf(filepath=f"{root}/{name}/{name}.gltf")
 for o in list(bpy.data.objects):
     if o.name!=obj: bpy.data.objects.remove(o)
 o=bpy.data.objects[obj]; o.location=(0,0,0); bpy.context.view_layer.update()

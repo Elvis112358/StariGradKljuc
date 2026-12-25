@@ -13,10 +13,11 @@ const VERT = steps(`uniform sampler2D tScene, tMask; uniform float uHigh;
 const FRAG = `#version 300 es
 precision highp float;
 in vec2 q; in vec3 vDir; in float vFar; flat in float vLight; out vec4 o;
-uniform sampler2D tScene, tSky, tMask, tNoise;
+uniform sampler2D tScene, tSky, tMask, tNoise, tLoop;
 uniform vec4 uLook;            // skretanje, nagib, tan(pola visine), odnos stranica
 uniform float uTime, uHigh, uSkyHigh, uAz, uGrain, uLevel;
-uniform vec3 uFire, uSmokeWind; uniform vec2 uPix, uFloor; uniform vec4 uBirds[7]; uniform vec4 uFlags[3];
+uniform vec3 uFire, uSmokeWind; uniform vec2 uPix, uFloor; uniform vec4 uBirds[7]; uniform vec4 uFlags[4];
+uniform vec4 uLoop, uGrid; // pokret koji se ponavlja: gdje je u panorami; mreža slika, koja je na redu i koliko ih je
 const float PI = 3.14159265;
 float nz(vec2 p){ return textureLod(tNoise, p / 256., 0.).r; }
 float fbm(vec2 p){ return nz(p) * .55 + nz(p * 2.13 + 7.7) * .29 + nz(p * 4.31 + 3.1) * .16; }
@@ -31,6 +32,7 @@ vec3 heaven(vec2 uv, vec2 dx, vec2 dy){ float v = min(uv.y, uSkyHigh - .002) / u
   // oblaci plove, viši brže od onih na horizontu
   vec2 k = vec2(uv.x + uTime * 4.5e-5, v); k += (vec2(nz(uv * vec2(1100., 700.) + uTime * .05), nz(uv * vec2(1100., 700.) + 90. - uTime * .04)) - .5) * .0016 * up;
   return textureGrad(tSky, k, vec2(dx.x, dx.y / uSkyHigh), vec2(dy.x, dy.y / uSkyHigh)).rgb; }
+vec4 still(float n, vec2 k, float lod){ n = mod(n, uGrid.w); vec2 cell = vec2(mod(n, uGrid.x), floor(n / uGrid.x)); return textureLod(tLoop, (cell + k) / uGrid.xy, lod); }
 vec3 whole(vec3 d, vec2 dx, vec2 dy){ vec2 u = toUv(d); vec4 c = scene(u, dx, dy); return mix(heaven(u, dx, dy), c.rgb, c.a); }
 void main(){
   float cy = cos(uLook.x), sy = sin(uLook.x), cp = cos(uLook.y), sp = sin(uLook.y);
@@ -50,11 +52,15 @@ void main(){
   vec2 lean = vec2(sin(uTime * (m.g > .75 ? 1.3 : 2.3) + fbm(at.xz * .35) * 9.) * .6 + rough * 1.4, (rough + sin(uTime * 1.9 + at.x * .7) * .3) * .35) * amp;
   vec2 to = uv + lean; if (m.g > .02) { vec4 there = textureLod(tMask, vec2(to.x, to.y / uHigh), 0.); to = mix(uv, to, smoothstep(.02, .3, there.g) * (1. - smoothstep(.010, .025, m.r - there.r))); }
   // zastave na šatorima: talas ide od koplja prema kraju platna
-  for (int i = 0; i < 3; i++) { vec4 z = uFlags[i]; if (z.w <= 0.) continue; float x = (z.x - (uv.x - .5) * 2. * PI) / z.z, y = ((.5 - uv.y) * PI - z.y) / z.w; if (x > -.05 && x < 1.5 && abs(y) < 2.) {
+  for (int i = 0; i < 4; i++) { vec4 z = uFlags[i]; if (z.w <= 0.) continue; float x = (z.x - (uv.x - .5) * 2. * PI) / z.z, y = ((.5 - uv.y) * PI - z.y) / z.w; if (x > -.05 && x < 1.5 && abs(y) < 2.) {
     float k = smoothstep(0., .8, x) * smoothstep(1.5, 1.15, x) * smoothstep(2., 1.3, abs(y)); float w = sin(x * 7.5 - uTime * 6.3) * .6 + sin(x * 12.6 - uTime * 9.1 + 1.) * .25 + (nz(vec2(uTime * .8, float(i) * 9.)) - .5) * 1.2; to = uv + vec2(cos(x * 7.5 - uTime * 6.3) * z.z * .035 / (2. * PI), w * z.w * .30 / PI) * k; } }
   // ljudi i konji se jedva primjetno njišu i dišu, svako u svom ritmu
   if (body > .05) { float ph = nz(at.xz * .4) * 40., up = clamp(at.y - uFloor.x + uFloor.y * at.z, 0., 2.); to = uv + vec2(sin(uTime * .83 + ph) * .6 + sin(uTime * 1.9 + ph * 1.7) * .25, sin(uTime * 1.45 + ph) * .35 + .1) * body * calm * up * .0085 / max(dist, 1.) / PI; }
   vec4 c = scene(to, dx, dy); vec3 col = c.rgb;
+  // čovjek koji se zaista kreće: slike izračunate jedna po jedna, a između dvije se pretapa
+  if (uLoop.z > 0.) { vec2 k = (uv - uLoop.xy) / uLoop.zw; if (all(greaterThan(k, vec2(0.))) && all(lessThan(k, vec2(1.)))) {
+    vec2 px = vec2(textureSize(tLoop, 0)) / uGrid.xy; float lod = clamp(log2(max(dy.y / uLoop.w * px.y, 1.)), 0., 2.); vec2 rim2 = exp2(lod) * .5 / px; k = clamp(k, rim2, 1. - rim2);
+    float n = floor(uGrid.z); vec4 a = mix(still(n, k, lod), still(n + 1., k, lod), uGrid.z - n); col = mix(col, a.rgb, a.a); } }
   float nearFire = length(at - uFire); if (nearFire < 6.) col *= 1. + vec3(.42, .20, .06) * exp(-nearFire * .75) * (nz(vec2(uTime * 11., 2.)) + nz(vec2(uTime * 27., 9.)) - .7);
   col *= 1. + m.g * (gust - .5) * .22 * smoothstep(120., 8., dist);
   // sjene oblaka idu preko padina
@@ -64,14 +70,14 @@ void main(){
   if (m.b > .01 && d.y < -.0005) {
     float t = uLevel / d.y; vec2 w = d.xz * t, flow = vec2(.62, .78); w = vec2(dot(w, flow), dot(w, vec2(-flow.y, flow.x)));
     float e = .05 + t * .0035, foot = t * t * pix * PI / -uLevel, w1 = 1. - smoothstep(.2, .9, foot), w2 = 1. - smoothstep(.06, .28, foot), w3 = 1. - smoothstep(.8, 3.4, foot); vec2 p1 = vec2(w.x * .55 - uTime * .75, w.y * 1.15), p2 = vec2(w.x * 1.7 - uTime * 1.25, w.y * 3.1 + uTime * .2), p3 = vec2(w.x * .16 - uTime * .3, w.y * .42);
-    #define H(o) (nz(p1 + (o) * vec2(.55, 1.15)) * .55 * w1 + nz(p2 + (o) * vec2(1.7, 3.1)) * .2 * w2 + nz(p3 + (o) * vec2(.16, .42)) * 1.1 * w3)
+    #define H(o) (nz(p1 + (o) * vec2(.55, 1.15)) * .55 * w1 + nz(p2 + (o) * vec2(1.7, 3.1)) * .2 * w2 + nz(p3 + (o) * vec2(.16, .42)) * .55 * w3)
     float h0 = H(vec2(0.)); vec2 g = vec2(H(vec2(e, 0.)) - h0, H(vec2(0., e)) - h0) / e * .062;
     vec3 n = normalize(vec3(-(g.x * flow.x - g.y * flow.y), 1., -(g.x * flow.y + g.y * flow.x)));
     vec3 rf = reflect(d, n); rf.y = abs(rf.y) + .004; float fr = .02 + .98 * pow(1. - clamp(dot(-d, n), 0., 1.), 5.);
-    vec3 re = whole(normalize(rf), dx * (2. + 3. * (1. - w1)), dy * (2. + 14. * (1. - w1))), bed = mix(col, vec3(.10, .17, .15), .62);
+    vec3 re = whole(normalize(rf), dx * (2. + 3. * (1. - w1)), dy * (2. + 14. * (1. - w1))), bed = mix(col, vec3(.075, .265, .215), .55);
     float leaf = clamp(re.g * 1.15 - re.b, 0., .5) * 2.; re *= mix(vec3(1.), vec3(.56, .68, .70), leaf);  // obala se u vodi vidi tamnija i zelenija nego što jeste
     vec3 wet = sqrt(mix(bed * bed, re * re, clamp(fr * 1.25, 0., 1.)));
-    float glint = smoothstep(.60, .86, nz(p1 * .9 + 3.) * .6 + nz(p3 * 2.3 + 8.) * .5) * (.35 + .65 * w1); wet += vec3(.62, .72, .80) * glint * .16;
+    float glint = smoothstep(.60, .86, nz(p1 * .9 + 3.) * .6 + nz(p3 * 2.3 + 8.) * .5) * (.35 + .65 * w1); wet += vec3(.62, .72, .80) * glint * mix(.045, .20 * smoothstep(.5, .8, nz(p2 * vec2(1.3, 2.2) + 5.)), w2);
     col = mix(col, wet, m.b * .9);
   }
   col = mix(heaven(uv, dx, dy), col, c.a);
@@ -94,20 +100,24 @@ void main(){
   col += gr * uGrain * (1. - .5 * dot(col, vec3(.33))); o = vec4(col, 1.);
 }`;
 
-export async function snimak(canvas, { folder, start, fire, level, floor = [level + 2.6, 0], flags = [], ready }) {
-  const birds = new Float32Array(28), cloth = new Float32Array(12); cloth.set(flags.flat());
-  let info, at, prog;
+export async function snimak(canvas, { folder, start, fire, level, floor = [level + 2.6, 0], flags = [], loop, ready }) {
+  const birds = new Float32Array(28), cloth = new Float32Array(16); cloth.set(flags.flat());
+  let info, at, prog, play = null, now = 0;
   const { gl, api, set, sharpen, noise, begin } = okvir(canvas, { start, draw({ t, look, step, width, height, triangle }) {
+    now = t;
     for (let i = 0; i < 7; i++) { const a = t * (0.075 + i * 0.007) + i * 1.1, r = 26 + i * 7; birds[i * 4] = -78 + i * 6 + Math.cos(a) * r; birds[i * 4 + 1] = 62 + i * 4 + Math.sin(a * 1.7) * 5; birds[i * 4 + 2] = -104 + Math.sin(a) * r; birds[i * 4 + 3] = Math.sin(t * 8 + i * 2) * 0.45 * (Math.sin(t * 0.55 + i) > 0.1 ? 1 : 0.1) + 0.14; }
-    for (const [i, n] of ['tScene', 'tSky', 'tMask', 'tNoise'].entries()) gl.uniform1i(at[n], i);
+    for (const [i, n] of ['tScene', 'tSky', 'tMask', 'tNoise', 'tLoop'].entries()) gl.uniform1i(at[n], play ? i : Math.min(i, 3));
+    if (play) { gl.uniform4f(at.uLoop, ...play.gdje); gl.uniform4f(at.uGrid, ...play.mreza, (t - play.from) / play.trajanje % 1 * play.slika, play.slika); }
     gl.uniform4f(at.uLook, ...look); gl.uniform3f(at.uStep, ...step); gl.uniform1f(at.uTime, t); gl.uniform1f(at.uHigh, info.visina); gl.uniform1f(at.uSkyHigh, info.nebo); gl.uniform1f(at.uGrain, 0.05); gl.uniform1f(at.uLevel, level); gl.uniform3f(at.uFire, ...fire); gl.uniform2f(at.uFloor, ...floor); gl.uniform2f(at.uPix, 1 / width, 1 / height); gl.uniform4fv(at.uBirds, birds); gl.uniform4fv(at.uFlags, cloth);
     triangle();
   } });
-  prog = compile(gl, VERT, FRAG); gl.useProgram(prog); at = places(gl, prog, ['tScene', 'tSky', 'tMask', 'tNoise', 'uLook', 'uStep', 'uTime', 'uHigh', 'uSkyHigh', 'uGrain', 'uLevel', 'uFire', 'uFloor', 'uPix', 'uBirds', 'uFlags']);
+  prog = compile(gl, VERT, FRAG); gl.useProgram(prog); at = places(gl, prog, ['tScene', 'tSky', 'tMask', 'tNoise', 'tLoop', 'uLoop', 'uGrid', 'uLook', 'uStep', 'uTime', 'uHigh', 'uSkyHigh', 'uGrain', 'uLevel', 'uFire', 'uFloor', 'uPix', 'uBirds', 'uFlags']);
   set(3, noise, false);
   const [data, small, sky, mask] = await Promise.all([fetch(`${folder}/prizor.json`).then((r) => r.json()), picture(`${folder}/prizor-mali.webp`), picture(`${folder}/nebo.webp`), picture(`${folder}/maska.webp`)]);
   info = data; const first = set(0, small, true); set(1, sky, true); set(2, mask, false);
   ready?.(); begin();
-  sharpen(0, first, `${folder}/prizor.webp`).then(() => { api.sharp = true; }).catch((e) => console.error(e));
+  sharpen(0, first, `${folder}/prizor.webp`).then(() => { api.sharp = true; return loop && moving(); }).catch((e) => console.error(e));
+  /** Pokret stigne poslije velike slike; ona već pokazuje njegov prvi kadar, pa nema skoka. */
+  async function moving() { const [d, img] = await Promise.all([fetch(`${folder}/${loop}.json`).then((r) => r.json()), picture(`${folder}/${loop}.webp`)]); set(4, img, true, true); img.close(); play = { ...d, from: now }; api.moving = true; }
   return api;
 }

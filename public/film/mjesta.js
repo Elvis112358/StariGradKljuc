@@ -5,9 +5,9 @@ const SUN = [212, 46].map((v) => v * Math.PI / 180), tilt = -3 * Math.PI / 180, 
 
 export const FILMS = {
   logor: {
-    folder: 'logor', eye: [475.2, 303.6, 2.5], az: 223.32, reach: 1.6, start: { yaw: 0.02, pitch: 0.075, fov: 56 },
+    folder: 'logor', eye: [475.2, 303.6, 2.9], az: 223.32, reach: 1.6, start: { yaw: 0.02, pitch: 0.0, fov: 58 },
     label: 'Snimak iz logora: šatori i ljudi na livadi, iza njih Sana i tvrđava na stijeni. Povucite da se osvrnete.',
-    fire: [4.50, -2.45, -13.59], level: -4.99, flags: [[-0.713, 0.342, 0.14, 0.03], [2.600, 0.306, -0.15, 0.022]], sound: { river: 0.95, fire: 0.32 },
+    fire: [4.50, -3.40, -13.59], level: -5.94, flags: [[-0.729, 0.240, 0.095, 0.027], [2.600, 0.195, -0.150, 0.022], [-1.363, 0.141, 0.032, 0.013], [-1.955, 0.287, -0.016, 0.020]], loop: 'grije', sound: { river: 0.95, fire: 0.32 },
   },
   sokak: {
     folder: 'selo', eye: [154, 141.5, 1.66], az: 192.6, reach: 1.6, start: { yaw: 0, pitch: 0.06, fov: 60 },

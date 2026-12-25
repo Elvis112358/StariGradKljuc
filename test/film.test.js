@@ -14,6 +14,10 @@ test('svako snimljeno mjesto ima svoje slike, pogled i opis porijekla', async ()
     for (const n of files) await access(file(`film/${f.folder}/${n}.webp`));
     await access(file(`film/${f.folder}/${f.inside ? 'soba' : 'prizor'}.json`));
     assert.ok((await stat(file(`film/${f.folder}/${files[0]}.webp`))).size < 4e6, `${name}: slika je prevelika`);
+    if (f.loop) { // lik koji se kreće u krug: slike u mreži i mjesto u panorami
+      const loop = JSON.parse(await readFile(file(`film/${f.folder}/${f.loop}.json`), 'utf8'));
+      assert.ok((await stat(file(`film/${f.folder}/${f.loop}.webp`))).size < 4e6 && loop.slika <= loop.mreza[0] * loop.mreza[1] && loop.trajanje > 0 && loop.gdje.every((v) => v > 0 && v < 1), `${name}: ${f.loop}`);
+    }
     assert.ok(f.label && f.eye.length === 3 && f.az > -360 && f.az < 360, name);
     assert.match(app, new RegExp(`\\n\\s*${name}:`), `${name} nema pogled`);
     assert.ok(docs.includes(`\`${name}\``), `${name} nije u docs/REKONSTRUKCIJA-1530.md`);
@@ -46,6 +50,18 @@ test('žbunje na stijeni je isto u snimljenoj površini i u modelu', async () =>
   assert.ok(bushes.length > 500 && bushes.every((b) => b.length === 8 && b[3] > 0.1 && b[3] < 3));
 });
 
+test('gajevi su isti na snimljenim mjestima i u modelu: nisu u vodi, u logoru ni među kućama', async () => {
+  const [trees, far] = await Promise.all(['data/stabla1530.json', 'data/daljina1530.json'].map(async (f) => JSON.parse(await readFile(file(f), 'utf8'))));
+  assert.ok(trees.length > 800 && trees.length < 4000, String(trees.length));
+  for (const [e, n, h, kind, wide] of trees) {
+    assert.ok(h > 4 && h < 16 && Number.isInteger(kind) && kind >= 0 && kind < 8 && wide > 0.9 && wide < 1.4, `${e}, ${n}`);
+    const [, , , half] = far.sana.reduce((a, b) => (Math.hypot(a[0] - e, a[1] - n) < Math.hypot(b[0] - e, b[1] - n) ? a : b));
+    const near = Math.min(...far.sana.slice(1).map(([c, d], i) => { const [a, b] = far.sana[i], x = c - a, y = d - b, t = Math.min(1, Math.max(0, ((e - a) * x + (n - b) * y) / (x * x + y * y))); return Math.hypot(e - a - x * t, n - b - y * t); }));
+    assert.ok(near > half - 2, `u vodi: ${e}, ${n}`);
+    assert.ok(Math.hypot(e - 470, n - 299) > 39 && Math.hypot(e - 128, n - 142) > 69, `na otvorenom mjestu: ${e}, ${n}`);
+  }
+});
+
 test('dugmad vode samo s mjesta na mjesto, a snimljena mjesta se vide s jednog od njih', () => {
   for (const name of Object.keys(FILMS)) {
     if (name === 'logor') { assert.ok(page.includes('data-view="logor"')); continue; }
@@ -73,9 +89,14 @@ test('vrata ostaju u slobodnom dijelu ekrana i ne preklapaju se', () => {
 
 test('ljudi na tvrđavi imaju cijele datoteke i hodaju bez skokova', async () => {
   const info = JSON.parse(await readFile(file('film/ljudi/ljudi.json'), 'utf8'));
-  for (const [name, q] of Object.entries(info)) {
-    const wide = q.tacaka > 65535 ? 4 : 2;
-    assert.equal((await stat(file(`film/ljudi/${name}.bin`))).size, q.tacaka * 24 + Math.ceil(q.trouglova * 3 * wide / 4) * 4 + q.slika * q.kostiju * 48, name);
+  const { slike, ...people } = info;
+  const mesh = (q, point) => q.tacaka * point + Math.ceil(q.trouglova * 3 * (q.tacaka > 65535 ? 4 : 2) / 4) * 4;
+  for (const n of slike) await access(file(`film/ljudi/${n}.webp`));
+  for (const [name, q] of Object.entries(people)) {
+    assert.equal((await stat(file(`film/ljudi/${name}.bin`))).size, mesh(q, 24) + q.slika * q.kostiju * 48, name);
+    assert.equal((await stat(file(`film/ljudi/${name}-blizu.bin`))).size, mesh(q.blizu, 28), `${name} izbliza`);
+    assert.equal(q.blizu.dijelovi.reduce((s, d) => s + d[2], 0), q.blizu.trouglova, `${name}: dijelovi ne pokrivaju cijeli lik`);
+    for (const [skin] of q.blizu.dijelovi) assert.ok(slike.includes(skin) || !slike.some((n) => n.startsWith(skin)), `${name}: ${skin} nije na popisu slika`);
   }
   for (const a of CAST) {
     assert.ok(info[a.who], a.who);

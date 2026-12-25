@@ -1,10 +1,10 @@
 {
  "drvosjeca": {
-  "tacaka": 17432,
-  "trouglova": 19450,
+  "tacaka": 7857,
+  "trouglova": 9300,
+  "mjera": 1.727051,
   "kostiju": 40,
   "slika": 30,
-  "mjera": 1.741051,
   "klipovi": {
    "radi": {
     "od": 0,
@@ -12,14 +12,75 @@
     "trajanje": 3.1,
     "korak": 0.0
    }
+  },
+  "blizu": {
+   "tacaka": 42716,
+   "trouglova": 52054,
+   "mjera": 1.726954,
+   "dijelovi": [
+    [
+     "lan",
+     0,
+     17918,
+     8.91139
+    ],
+    [
+     "vuna",
+     17918,
+     7440,
+     6.33831
+    ],
+    [
+     "koza1",
+     25358,
+     10241,
+     1.0
+    ],
+    [
+     "oko",
+     35599,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     35771,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     35963,
+     2549,
+     1.78347
+    ],
+    [
+     "kosa",
+     38512,
+     13422,
+     1.0
+    ],
+    [
+     "drvo",
+     51934,
+     108,
+     5.70133
+    ],
+    [
+     "gvozdje",
+     52042,
+     12,
+     1.0
+    ]
+   ]
   }
  },
  "straza1": {
-  "tacaka": 18324,
-  "trouglova": 21231,
+  "tacaka": 8399,
+  "trouglova": 10393,
+  "mjera": 2.85285,
   "kostiju": 40,
   "slika": 48,
-  "mjera": 2.85285,
   "klipovi": {
    "hod": {
     "od": 0,
@@ -33,14 +94,75 @@
     "trajanje": 13.0,
     "korak": 0.0
    }
+  },
+  "blizu": {
+   "tacaka": 39757,
+   "trouglova": 47950,
+   "mjera": 2.85285,
+   "dijelovi": [
+    [
+     "lan",
+     0,
+     8959,
+     9.12397
+    ],
+    [
+     "vuna",
+     8959,
+     11664,
+     6.53233
+    ],
+    [
+     "koza3",
+     20623,
+     10510,
+     1.0
+    ],
+    [
+     "oko",
+     31133,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     31305,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     31497,
+     2905,
+     4.6657
+    ],
+    [
+     "kosa",
+     34402,
+     13364,
+     1.0
+    ],
+    [
+     "drvo",
+     47766,
+     136,
+     5.82
+    ],
+    [
+     "gvozdje",
+     47902,
+     48,
+     1.0
+    ]
+   ]
   }
  },
  "straza2": {
-  "tacaka": 20698,
-  "trouglova": 25806,
+  "tacaka": 9830,
+  "trouglova": 13098,
+  "mjera": 2.85285,
   "kostiju": 40,
   "slika": 48,
-  "mjera": 2.85285,
   "klipovi": {
    "hod": {
     "od": 0,
@@ -54,14 +176,69 @@
     "trajanje": 16.0,
     "korak": 0.0
    }
+  },
+  "blizu": {
+   "tacaka": 43547,
+   "trouglova": 53353,
+   "mjera": 2.85285,
+   "dijelovi": [
+    [
+     "vuna",
+     0,
+     26141,
+     6.80758
+    ],
+    [
+     "koza1",
+     26141,
+     10458,
+     1.0
+    ],
+    [
+     "oko",
+     36599,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     36771,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     36963,
+     2858,
+     4.59348
+    ],
+    [
+     "kosa",
+     39821,
+     13348,
+     1.0
+    ],
+    [
+     "drvo",
+     53169,
+     136,
+     5.82
+    ],
+    [
+     "gvozdje",
+     53305,
+     48,
+     1.0
+    ]
+   ]
   }
  },
  "vlastelin": {
-  "tacaka": 26878,
-  "trouglova": 33597,
+  "tacaka": 13864,
+  "trouglova": 17939,
+  "mjera": 1.822702,
   "kostiju": 40,
   "slika": 48,
-  "mjera": 1.811882,
   "klipovi": {
    "stoji": {
     "od": 0,
@@ -73,22 +250,65 @@
     "od": 24,
     "slika": 24,
     "trajanje": 1.26,
-    "korak": 1.028
+    "korak": 1.03
    }
+  },
+  "blizu": {
+   "tacaka": 57335,
+   "trouglova": 68321,
+   "mjera": 1.822868,
+   "dijelovi": [
+    [
+     "vuna",
+     0,
+     36515,
+     6.96158
+    ],
+    [
+     "kosa",
+     36515,
+     17926,
+     1.0
+    ],
+    [
+     "koza1",
+     54441,
+     10510,
+     1.0
+    ],
+    [
+     "oko",
+     64951,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     65123,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     65315,
+     3006,
+     4.71511
+    ]
+   ]
   }
  },
  "vojnik1": {
-  "tacaka": 21332,
-  "trouglova": 24001,
+  "tacaka": 9580,
+  "trouglova": 11605,
+  "mjera": 2.85285,
   "kostiju": 40,
   "slika": 48,
-  "mjera": 2.85285,
   "klipovi": {
    "hod": {
     "od": 0,
     "slika": 24,
     "trajanje": 1.18,
-    "korak": 1.175
+    "korak": 1.176
    },
    "stoji": {
     "od": 24,
@@ -96,20 +316,81 @@
     "trajanje": 12.0,
     "korak": 0.0
    }
+  },
+  "blizu": {
+   "tacaka": 55011,
+   "trouglova": 60561,
+   "mjera": 2.85285,
+   "dijelovi": [
+    [
+     "vuna",
+     0,
+     15070,
+     6.85278
+    ],
+    [
+     "lan",
+     15070,
+     9200,
+     9.34629
+    ],
+    [
+     "koza3",
+     24270,
+     10295,
+     1.0
+    ],
+    [
+     "oko",
+     34565,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     34737,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     34929,
+     2628,
+     1.78394
+    ],
+    [
+     "kosa",
+     37557,
+     22820,
+     1.0
+    ],
+    [
+     "drvo",
+     60377,
+     136,
+     5.82
+    ],
+    [
+     "gvozdje",
+     60513,
+     48,
+     1.0
+    ]
+   ]
   }
  },
  "vojnik2": {
-  "tacaka": 21251,
-  "trouglova": 23838,
+  "tacaka": 9998,
+  "trouglova": 11792,
+  "mjera": 1.819092,
   "kostiju": 40,
   "slika": 48,
-  "mjera": 1.825097,
   "klipovi": {
    "hod": {
     "od": 0,
     "slika": 24,
     "trajanje": 1.22,
-    "korak": 1.163
+    "korak": 1.164
    },
    "stoji": {
     "od": 24,
@@ -117,14 +398,63 @@
     "trajanje": 15.0,
     "korak": 0.0
    }
+  },
+  "blizu": {
+   "tacaka": 54661,
+   "trouglova": 60018,
+   "mjera": 1.821193,
+   "dijelovi": [
+    [
+     "vuna",
+     0,
+     15071,
+     6.60232
+    ],
+    [
+     "lan",
+     15071,
+     9199,
+     9.26742
+    ],
+    [
+     "koza1",
+     24270,
+     10246,
+     1.0
+    ],
+    [
+     "oko",
+     34516,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     34688,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     34880,
+     2616,
+     1.78874
+    ],
+    [
+     "kosa",
+     37496,
+     22522,
+     1.0
+    ]
+   ]
   }
  },
  "zena": {
-  "tacaka": 5051,
-  "trouglova": 9719,
+  "tacaka": 3209,
+  "trouglova": 5663,
+  "mjera": 1.550564,
   "kostiju": 40,
   "slika": 48,
-  "mjera": 1.540572,
   "klipovi": {
    "hod": {
     "od": 0,
@@ -138,6 +468,836 @@
     "trajanje": 11.0,
     "korak": 0.0
    }
+  },
+  "blizu": {
+   "tacaka": 25434,
+   "trouglova": 36112,
+   "mjera": 1.549034,
+   "dijelovi": [
+    [
+     "lan",
+     0,
+     17919,
+     7.95863
+    ],
+    [
+     "vuna",
+     17919,
+     7439,
+     5.15106
+    ],
+    [
+     "koza4",
+     25358,
+     8366,
+     1.0
+    ],
+    [
+     "oko",
+     33724,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow001",
+     33896,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     34088,
+     1736,
+     1.64668
+    ],
+    [
+     "drvo",
+     35824,
+     160,
+     1.0
+    ],
+    [
+     "gvozdje",
+     35984,
+     128,
+     2.42883
+    ]
+   ]
+  }
+ },
+ "kmet": {
+  "tacaka": 10711,
+  "trouglova": 14163,
+  "mjera": 1.704251,
+  "kostiju": 40,
+  "slika": 48,
+  "klipovi": {
+   "hod": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 1.3,
+    "korak": 0.88
+   },
+   "stoji": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 9.0,
+    "korak": 0.0
+   }
+  },
+  "blizu": {
+   "tacaka": 54537,
+   "trouglova": 68458,
+   "mjera": 1.704333,
+   "dijelovi": [
+    [
+     "lan",
+     0,
+     18211,
+     7.785
+    ],
+    [
+     "vuna",
+     18211,
+     21839,
+     6.26854
+    ],
+    [
+     "koza1",
+     40050,
+     10573,
+     1.0
+    ],
+    [
+     "oko",
+     50623,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     50795,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     50987,
+     2489,
+     1.7708
+    ],
+    [
+     "kosa",
+     53476,
+     13838,
+     1.0
+    ],
+    [
+     "kora",
+     67314,
+     1144,
+     3.17123
+    ]
+   ]
+  }
+ },
+ "slike": [
+  "drvo",
+  "drvo_n",
+  "kora",
+  "kora_n",
+  "koza1",
+  "koza2",
+  "koza3",
+  "koza4",
+  "koza5",
+  "koza6",
+  "kozac",
+  "kozac_n",
+  "lan",
+  "lan_n",
+  "obrva_eyebrow001",
+  "obrva_eyebrow006",
+  "oko",
+  "stijena",
+  "stijena_n",
+  "vuna",
+  "vuna_n"
+ ],
+ "kovac": {
+  "tacaka": 8054,
+  "trouglova": 9642,
+  "mjera": 1.745793,
+  "kostiju": 40,
+  "slika": 60,
+  "klipovi": {
+   "radi": {
+    "od": 0,
+    "slika": 60,
+    "trajanje": 4.2,
+    "korak": 0.0
+   }
+  },
+  "blizu": {
+   "tacaka": 44027,
+   "trouglova": 54918,
+   "mjera": 1.74582,
+   "dijelovi": [
+    [
+     "lan",
+     0,
+     17919,
+     9.02023
+    ],
+    [
+     "kozac",
+     17919,
+     7013,
+     6.20067
+    ],
+    [
+     "vuna",
+     24932,
+     7200,
+     6.40245
+    ],
+    [
+     "koza1",
+     32132,
+     9586,
+     1.0
+    ],
+    [
+     "oko",
+     41718,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     41890,
+     192,
+     1.0
+    ],
+    [
+     "kosa",
+     42082,
+     12748,
+     1.0
+    ],
+    [
+     "drvo",
+     54830,
+     28,
+     4.9309
+    ],
+    [
+     "gvozdje",
+     54858,
+     60,
+     5.02518
+    ]
+   ]
+  }
+ },
+ "mladic": {
+  "tacaka": 5278,
+  "trouglova": 6498,
+  "mjera": 1.665268,
+  "kostiju": 40,
+  "slika": 48,
+  "klipovi": {
+   "hod": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 1.2,
+    "korak": 0.882
+   },
+   "stoji": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 8.0,
+    "korak": 0.0
+   }
+  },
+  "blizu": {
+   "tacaka": 31591,
+   "trouglova": 40085,
+   "mjera": 1.667579,
+   "dijelovi": [
+    [
+     "lan",
+     0,
+     17918,
+     8.57779
+    ],
+    [
+     "koza3",
+     17918,
+     9859,
+     1.0
+    ],
+    [
+     "oko",
+     27777,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     27949,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     28141,
+     2512,
+     4.43039
+    ],
+    [
+     "kosa",
+     30653,
+     9000,
+     1.0
+    ],
+    [
+     "stijena",
+     39653,
+     432,
+     4.49017
+    ]
+   ]
+  }
+ },
+ "dijete": {
+  "tacaka": 4482,
+  "trouglova": 5053,
+  "mjera": 1.366788,
+  "kostiju": 40,
+  "slika": 44,
+  "klipovi": {
+   "hod": {
+    "od": 0,
+    "slika": 20,
+    "trajanje": 0.62,
+    "korak": 0.934
+   },
+   "stoji": {
+    "od": 20,
+    "slika": 24,
+    "trajanje": 6.0,
+    "korak": 0.0
+   }
+  },
+  "blizu": {
+   "tacaka": 24483,
+   "trouglova": 29345,
+   "mjera": 1.375271,
+   "dijelovi": [
+    [
+     "lan",
+     0,
+     9200,
+     6.32659
+    ],
+    [
+     "koza5",
+     9200,
+     10781,
+     1.0
+    ],
+    [
+     "oko",
+     19981,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow001",
+     20153,
+     192,
+     1.0
+    ],
+    [
+     "kosa",
+     20345,
+     9000,
+     1.0
+    ]
+   ]
+  }
+ },
+ "starica": {
+  "tacaka": 4283,
+  "trouglova": 7760,
+  "mjera": 1.705439,
+  "kostiju": 40,
+  "slika": 40,
+  "klipovi": {
+   "radi": {
+    "od": 0,
+    "slika": 40,
+    "trajanje": 7.0,
+    "korak": 0.0
+   }
+  },
+  "blizu": {
+   "tacaka": 30959,
+   "trouglova": 44042,
+   "mjera": 1.705439,
+   "dijelovi": [
+    [
+     "lan",
+     0,
+     17934,
+     7.90239
+    ],
+    [
+     "vuna",
+     17934,
+     15071,
+     5.04572
+    ],
+    [
+     "koza6",
+     33005,
+     8685,
+     1.0
+    ],
+    [
+     "oko",
+     41690,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow001",
+     41862,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     42054,
+     1884,
+     1.60198
+    ],
+    [
+     "drvo",
+     43938,
+     104,
+     4.03746
+    ]
+   ]
+  }
+ },
+ "trgovac": {
+  "tacaka": 9950,
+  "trouglova": 13068,
+  "mjera": 1.757522,
+  "kostiju": 40,
+  "slika": 64,
+  "klipovi": {
+   "stoji": {
+    "od": 0,
+    "slika": 40,
+    "trajanje": 9.0,
+    "korak": 0.0
+   },
+   "hod": {
+    "od": 40,
+    "slika": 24,
+    "trajanje": 1.24,
+    "korak": 1.053
+   }
+  },
+  "blizu": {
+   "tacaka": 44275,
+   "trouglova": 53903,
+   "mjera": 1.75754,
+   "dijelovi": [
+    [
+     "vuna",
+     0,
+     26111,
+     6.436
+    ],
+    [
+     "koza1",
+     26111,
+     10490,
+     1.0
+    ],
+    [
+     "oko",
+     36601,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     36773,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     36965,
+     2830,
+     4.6117
+    ],
+    [
+     "kosa",
+     39795,
+     14108,
+     1.0
+    ]
+   ]
+  }
+ },
+ "cobanin": {
+  "tacaka": 11464,
+  "trouglova": 15028,
+  "mjera": 1.853963,
+  "kostiju": 40,
+  "slika": 48,
+  "klipovi": {
+   "stoji": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 17.0,
+    "korak": 0.0
+   },
+   "hod": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 1.3,
+    "korak": 0.993
+   }
+  },
+  "blizu": {
+   "tacaka": 61494,
+   "trouglova": 77992,
+   "mjera": 1.853963,
+   "dijelovi": [
+    [
+     "lan",
+     0,
+     17919,
+     9.0097
+    ],
+    [
+     "vuna",
+     17919,
+     28798,
+     6.78785
+    ],
+    [
+     "koza2",
+     46717,
+     10488,
+     1.0
+    ],
+    [
+     "oko",
+     57205,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     57377,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     57569,
+     2693,
+     4.60594
+    ],
+    [
+     "kosa",
+     60262,
+     17594,
+     1.0
+    ],
+    [
+     "drvo",
+     77856,
+     136,
+     4.62
+    ]
+   ]
+  }
+ },
+ "fratar": {
+  "tacaka": 6381,
+  "trouglova": 8923,
+  "mjera": 1.738266,
+  "kostiju": 40,
+  "slika": 48,
+  "klipovi": {
+   "stoji": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 13.0,
+    "korak": 0.0
+   },
+   "hod": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 1.28,
+    "korak": 0.859
+   }
+  },
+  "blizu": {
+   "tacaka": 30604,
+   "trouglova": 38159,
+   "mjera": 1.73758,
+   "dijelovi": [
+    [
+     "vuna",
+     0,
+     15199,
+     5.77218
+    ],
+    [
+     "koza2",
+     15199,
+     10642,
+     1.0
+    ],
+    [
+     "oko",
+     25841,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     26013,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     26205,
+     2604,
+     1.78696
+    ],
+    [
+     "lan",
+     28809,
+     240,
+     5.85697
+    ],
+    [
+     "kosa",
+     29049,
+     9110,
+     1.0
+    ]
+   ]
+  }
+ },
+ "gradjanka": {
+  "tacaka": 3289,
+  "trouglova": 6069,
+  "mjera": 1.586845,
+  "kostiju": 40,
+  "slika": 48,
+  "klipovi": {
+   "stoji": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 10.0,
+    "korak": 0.0
+   },
+   "hod": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 1.16,
+    "korak": 0.73
+   }
+  },
+  "blizu": {
+   "tacaka": 21243,
+   "trouglova": 29546,
+   "mjera": 1.58572,
+   "dijelovi": [
+    [
+     "vuna",
+     0,
+     14399,
+     5.25823
+    ],
+    [
+     "lan",
+     14399,
+     4479,
+     8.1295
+    ],
+    [
+     "koza5",
+     18878,
+     8248,
+     1.0
+    ],
+    [
+     "oko",
+     27126,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow001",
+     27298,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     27490,
+     2056,
+     4.19806
+    ]
+   ]
+  }
+ },
+ "subasa": {
+  "tacaka": 9807,
+  "trouglova": 12717,
+  "mjera": 1.85165,
+  "kostiju": 40,
+  "slika": 64,
+  "klipovi": {
+   "stoji": {
+    "od": 0,
+    "slika": 40,
+    "trajanje": 11.0,
+    "korak": 0.0
+   },
+   "hod": {
+    "od": 40,
+    "slika": 24,
+    "trajanje": 1.26,
+    "korak": 0.994
+   }
+  },
+  "blizu": {
+   "tacaka": 55679,
+   "trouglova": 63871,
+   "mjera": 1.854169,
+   "dijelovi": [
+    [
+     "vuna",
+     0,
+     22270,
+     6.74849
+    ],
+    [
+     "lan",
+     22270,
+     9199,
+     10.41962
+    ],
+    [
+     "koza1",
+     31469,
+     10196,
+     1.0
+    ],
+    [
+     "oko",
+     41665,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow006",
+     41837,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     42029,
+     2616,
+     1.7903
+    ],
+    [
+     "kosa",
+     44645,
+     19226,
+     1.0
+    ]
+   ]
+  }
+ },
+ "vlastelinka": {
+  "tacaka": 4125,
+  "trouglova": 7724,
+  "mjera": 1.647127,
+  "kostiju": 40,
+  "slika": 48,
+  "klipovi": {
+   "stoji": {
+    "od": 0,
+    "slika": 24,
+    "trajanje": 12.0,
+    "korak": 0.0
+   },
+   "hod": {
+    "od": 24,
+    "slika": 24,
+    "trajanje": 1.2,
+    "korak": 0.706
+   }
+  },
+  "blizu": {
+   "tacaka": 25941,
+   "trouglova": 36740,
+   "mjera": 1.646157,
+   "dijelovi": [
+    [
+     "vuna",
+     0,
+     21599,
+     5.3486
+    ],
+    [
+     "lan",
+     21599,
+     4480,
+     8.4263
+    ],
+    [
+     "koza5",
+     26079,
+     8171,
+     1.0
+    ],
+    [
+     "oko",
+     34250,
+     172,
+     1.0
+    ],
+    [
+     "obrva_eyebrow001",
+     34422,
+     192,
+     1.0
+    ],
+    [
+     "kozac",
+     34614,
+     2126,
+     4.26189
+    ]
+   ]
   }
  }
 }

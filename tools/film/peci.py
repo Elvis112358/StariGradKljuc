@@ -25,11 +25,7 @@ DIJELOVI = {
     "stijene": dict(ob=ROCKS, where=box(40, 215, -110, 5), cone=.7),
     "tabor": dict(ob=("tabor_",), where=lambda c: np.ones(len(c), bool)),
     "ljubica": dict(ob=("ljubica_",), where=lambda c: np.ones(len(c), bool)),
-    "podgradje": dict(ob=("podgradje_",), where=box(82, 188, 97, 200), cone=.85),
-    # proba spoja: stijena i tlo oko osmougaone kule. Samo svjetlo na sivoj podlozi, pa boja ostaje ona koju stijena ima na stranici
-    "spoj": dict(ob=ROCKS + ("tlo_tvrdjava",), where=near(71, -48, 30), k=.65, cone=.7, sivo=.25),
-    # stijena i tlo pod tvrđavom: samo svjetlo na sivoj podlozi, jer boju i zrno daje živi materijal stranice
-    "podloga": dict(ob=ROCKS + ("tlo_tvrdjava",), where=box(40, 215, -125, 10), cone=.7, sivo=.25),
+    "podgradje": dict(ob=("podgradje_",), bez=("_slama", "greda_oblo", "gvozdje_oblo", "_lonac", "_zar"), where=box(82, 188, 97, 200), cone=.85),  # vlati slame i okruglo pruće su presitni za sliku, ostaju živi materijal
     "litica": dict(ob=("tlo_tvrdjava",), where=box(40, 215, -125, 10), k=.4, cone=.7),
 }
 KIND = {"tesan": 1, "simla": 2, "greda": 3, "gvozdje": 3, "daske": 4, "sjena": 5, "mrak": 5, "vrata": 6}  # ne dijele isti komad slike
@@ -68,11 +64,11 @@ def sky(P, N, free, rays=80):
     return out
 
 
-def gather(names, where, fix=None, coarse=False, known=None):
+def gather(names, where, fix=None, coarse=False, known=None, skip=()):
     """Kopija traženih ploha, spojena u jednu mrežu; na izvornim predmetima te plohe se brišu da ne bacaju dvostruku sjenu."""
     import bmesh
     out = []
-    for o in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(names)]:
+    for o in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(names) and not (skip and o.name.split(".")[0].endswith(skip))]:
         m = o.data
         k = len(m.polygons)
         c = np.empty(k * 3, "f4")
@@ -467,12 +463,7 @@ def run(A, S):
     if "dopuna" in A:
         fix, name = out / f"{name}-mimo.npz", name + "-dopuna"
     known = out / f"{name}.npz" if {"maska", "samo_boja", "raspored"} & set(A) else None  # raspored=1: nove slike na mreži koja već postoji
-    ob = gather(d["ob"], d["where"], fix, "grubo" in A, None if "grubo" in A else known)  # grubo=1: raspored iz ranijeg proračuna, da se nova slika slaže sa starom
-    if "sivo" in d:  # duboke pukotine u stijeni: nebo ne vide, ali posjetilac ih vidi, pa bi bez njih ostale rupe
-        q = bpy.data.objects["skriveno"].data
-        np.save(out / f"{name}-skriveno.npy", np.array([[q.vertices[i].co[:] for i in f.vertices] for f in q.polygons], "f4"))
-        if "samo_skriveno" in A:
-            return say("skriveno", len(q.polygons))
+    ob = gather(d["ob"], d["where"], fix, "grubo" in A, None if "grubo" in A else known, d.get("bez", ()))  # grubo=1: raspored iz ranijeg proračuna, da se nova slika slaže sa starom
     page, uv, order = unwrap(ob, dens, side, d.get("k", 1.), d.get("cone", .93))
     reorder(ob, order, page, uv)
     page, uv = page[order], uv[order]
@@ -506,12 +497,6 @@ def run(A, S):
                 e.inputs[0].default_value = (0, 0, 0, 1)
             nt.links.new(e.outputs[0], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output).inputs[0])
         side //= 2
-    if "sivo" in d:
-        for m in me.materials:
-            nt = m.node_tree
-            q = nt.nodes.new("ShaderNodeBsdfDiffuse")
-            q.inputs[0].default_value = (d["sivo"],) * 3 + (1,)
-            nt.links.new(q.outputs[0], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output).inputs[0])
     me.uv_layers.active = me.uv_layers["peka"]
     for l in me.uv_layers:
         l.active_render = l.name == "UVMap"

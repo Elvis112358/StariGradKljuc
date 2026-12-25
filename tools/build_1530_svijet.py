@@ -81,7 +81,7 @@ def bleed(col, a, steps=24):
 
 def sky(folder):
     import cv2
-    for out, name, warm in (("nebo-jutro", "table_mountain_2_puresky", (1, 1, 1)), ("nebo-zalazak", "kloppenheim_06_puresky", (1.0, .93, .84))):
+    for out, name, warm in (("nebo-jutro", "evening_road_01_puresky", (1, 1, 1)), ("nebo-zalazak", "kloppenheim_06_puresky", (1.0, .93, .84))):
         a = cv2.imread(str(folder / f"hdri/{name}_4k.hdr"), cv2.IMREAD_UNCHANGED)[..., ::-1].astype("f4")
         h, w = a.shape[:2]
         light = a @ np.array([.2126, .7152, .0722], "f4")
@@ -99,7 +99,7 @@ def sky(folder):
         print(out, "sunce u =", round((x + .5) / w, 4), "visina", round(90 - 180 * (y + .5) / h, 1), v.shape)
 
 
-KINDS = ["tree_small_02_LOD0", "island_tree_01_LOD0", "fir_tree_01_a_LOD0", "fir_tree_01_b_LOD0"]
+KINDS = ["stablo_lipa_0", "stablo_hrast_0", "stablo_bukva_0", "stablo_vrba_0", "fir_tree_01_a_LOD0", "fir_tree_01_b_LOD0"]
 SHRUBS = ["searsia_lucida_a_LOD0", "searsia_lucida_c_LOD0"]
 
 
@@ -157,7 +157,7 @@ def main(ph, renders):
     if "krosnje" in what:
         canopy(renders)
     if "drvece" in what:
-        trees = atlas(renders, KINDS, "drvece", 256, [(1, 1, .8), (.95, 1, .8), (1, 1, 1), (1, 1, 1)])
+        trees = atlas(renders, KINDS, "drvece", 256, [(1, 1, 1)] * 6)
         shrubs = atlas(renders, SHRUBS, "grmlje", 256, [(1, 1, .8), (1, 1, .8)])
         (OUT / "drvece.json").write_text(json.dumps({"drvece": trees, "grmlje": shrubs}), "utf8")
 

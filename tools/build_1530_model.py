@@ -1041,11 +1041,7 @@ def village(part):
         barrel(part, x, y, ground(x, y) - .05)
     well(part, (131, 126))
     cart(part, (168, 141), .5)
-    cart(part, (112, 152), 2.2)
-    fence(part, [(108, 144), (113, 156), (126, 156)])
-    fence(part, [(166, 160), (178, 164), (188, 172), (187, 182)])
-    fence(part, [(132, 100), (150, 101), (158, 110)])
-    fence(part, [(140, 168), (143, 188), (160, 190), (164, 180)])
+    cart(part, (105, 146.5), 2.2)
     # Plot duž puta prema rijeci, kao na drvorezu
     fence(part, [(391, 180), (391, 205), (396, 235), (404, 275), (411, 305), (424, 340)], 1.3)
     fence(part, [(404, 232), (386, 212), (352, 203), (336, 183)])
@@ -1307,8 +1303,9 @@ def add_layers(me, domain="CORNER"):
 
 def to_blender(part):
     out = []
-    for mat, (verts, faces, uvs) in part.mats.items():
-        me = bpy.data.meshes.new(f"{part.name}_{mat}")
+    for key, (verts, faces, uvs) in part.mats.items():
+        mat, round_ = key.rstrip("~"), key.endswith("~")  # „greda~“ je isti materijal, ali oblog, glatkog lica
+        me = bpy.data.meshes.new(f"{part.name}_{mat}{'_oblo' if round_ else ''}")
         me.from_pydata([uneven(p) for p in verts] if part.name in ("tvrdjava", "tabor", "ljubica") else verts, [], faces)
         layer = me.uv_layers.new(name="UVMap")
         # UV u [0, 1] radi kvantizacije; scene1530.js vraća razmjeru (UV_SCALE)
@@ -1324,7 +1321,9 @@ def to_blender(part):
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.mesh.remove_doubles(threshold=0.0008)
         bpy.ops.object.mode_set(mode="OBJECT")
-        if part.name == "logor":
+        if round_:
+            bpy.ops.object.shade_smooth()
+        elif part.name == "logor" or mat == "lonac":
             bpy.ops.object.shade_smooth_by_angle(angle=.5)
         out.append(ob)
     return out
@@ -1362,7 +1361,7 @@ def ground_meshes():
     return fine, grid_mesh("tlo_patch", np.stack([e, n, H], -1).reshape(-1, 3), k, k, outside)
 
 
-ALBEDO = {"brvno": .3, "brvno2": .24, "celo": .34, "glina": .3, "slama": .42, "tlo": .24, "litica": .42, "kamen": .5, "bedem": .5, "tesan": .55, "malter": .72, "simla": .25, "sindra": .25, "crijep": .18, "mrak": .01, "sjena": .02, "platno": .7, "platno2": .5}
+ALBEDO = {"brvno": .3, "brvno2": .24, "celo": .34, "glina": .3, "lonac": .16, "slama": .42, "tlo": .24, "litica": .42, "kamen": .5, "bedem": .5, "tesan": .55, "malter": .72, "simla": .25, "sindra": .25, "crijep": .18, "mrak": .01, "sjena": .02, "platno": .7, "platno2": .5}
 SUNS = {"jutro": (128, 39), "zalazak": (296, 15)}  # azimut i visina; isto kao LIGHT u scene1530.js
 
 

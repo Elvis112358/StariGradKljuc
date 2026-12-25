@@ -11,6 +11,6 @@ for t in malter crijep; do cp "public/tex/$t.webp" "public/tex/${t}_n.webp" publ
 cp public/tex/zemlja.webp public/tex/lako/
 for end in "" "-lako"; do
   "$BLENDER" --background --factory-startup --python-exit-code 3 --python tools/build_1530_model.py -- "$OUT/raw$end.glb" "$OUT/kljuc1530$end.blend" ${end:+-$end} | grep -E "TRIANGLES|Error" || true
-  npx --yes @gltf-transform/cli@4 meshopt "$OUT/raw$end.glb" "public/data/kljuc1530$end.glb" --level medium --quantize-texcoord 16
+  npx --yes @gltf-transform/cli@4 meshopt "$OUT/raw$end.glb" "public/data/kljuc1530$end.glb" --level high --quantize-normal 8 --quantize-texcoord 16
 done
 ls -l public/data/kljuc1530*.glb

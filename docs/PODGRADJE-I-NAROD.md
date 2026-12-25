@@ -57,7 +57,8 @@ Najvažnija posljedica: **krov je viši od zida.** Iz mjera u [5] izlazi nagib o
 **E. Pomoćne zgrade** (**P**): pletena staja, žitnica na četiri kamena, nadstrešnica za sijeno, kokošinjac.
 
 **Zajedničko**
-- Krov: 50 do 58°, streha 0,5 do 0,7 m. Cijepana hrastova ili jelova daščica 50 do 70 × 10 do 14 cm, vidljivo 18 do 22 cm, donja ivica neravna. Na dvije do tri zgrade ražena slama debela 25 do 30 cm. Sljeme: izdubljeno deblo ili par dasaka.
+- Krov: 50 do 58°, streha 0,5 do 0,7 m. Cijepana hrastova ili jelova daščica 50 do 70 × 10 do 14 cm, vidljivo 18 do 22 cm, donja ivica neravna. Sljeme: izdubljeno deblo ili par dasaka.
+- Pokrov (**P**): za Ključ nema izvora koji kaže šta je bilo na krovovima. Šindra ima oslonac u stećcima kod Olova [4] i u kasnijim građevinama [5]. U Lepenici su za kuće prije 1878. opisane drvene daščice, a ražena slama samo na malom toru [16]; to je drugi kraj i mnogo kasnije vrijeme. U modelu je od 25. 12. 2026. slama debela 25 do 30 cm na šest manjih zgrada, a šindra na većim kućama, kovačnici, žitnici i crkvi. Zamjena je jedan podatak po kući (`pokrov` u `layout_1530.json`).
 - Dim: tanak, sivoplav, izlazi kroz pukotine šindre uz sljeme i kroz otvor na zabatu, a ne iz jedne tačke. Čađ oko otvora.
 - Vrata: 0,8 do 0,9 × 1,6 do 1,7 m, tri debele daske, visok prag, drvena ili jednostavna gvozdena šarka.
 - Prozori: 0,3 do 0,5 m, unutra koža ili daščani zaklon. Bez stakla i bez ukrasa.
@@ -74,16 +75,16 @@ Mjesta ostaju ista. Glavnu grupu iz drvoreza čine kuće 0 do 6, ostalo su manje
 | 1 | 117, 118 | A | 8 × 5,5 | četverovodni krov |
 | 2 | 140, 110 | A | 7 × 5 | dvovodni |
 | 3 | 122, 142 | A | 7 × 5,5 | zabat prema dolini |
-| 4 | 142, 134 | C | 5,5 × 5 | kovač, nadstrešnica |
-| 5 | 104, 134 | A | 6,5 × 5,5 | četverovodni |
+| 4 | 142, 134 | C | 5,5 × 5 | kovač, nadstrešnica; zidano ognjište sa žarom, kožni mijeh i nakovanj na panju (**P**) |
+| 5 | 104, 134 | A | 6,5 × 5,5 | četverovodni, slama |
 | 6 | 160, 128 | B | 6 × 4,5 | slama |
-| 7 | 150, 156 | A | 7 × 5 | tkalja pred vratima |
-| 8 | 126, 164 | B | 5,5 × 4,5 | |
-| 9 | 172, 150 | E | 4 × 3 | staja od pletera |
+| 7 | 150, 156 | A | 7 × 5 | četverovodni, slama; tkalja pred vratima |
+| 8 | 126, 164 | B | 5,5 × 4,5 | slama |
+| 9 | 172, 150 | E | 4 × 3 | staja od pletera, slama |
 | 10 | 178, 176 | B | 6 × 4,5 | slama, tor za ovce |
 | 11 | 152, 180 | E | 3 × 2,5 | žitnica na kamenu |
 
-Između kuća: uske utabane staze i blato, a ne široka čistina. Pletene ograde visoke 1,0 do 1,2 m ostaju (nacrtane su na drvorezu). Male bašte: kupus, luk, bob. Bez graha, kukuruza, krompira, paradajza, paprike i duhana, jer su došli iz Amerike.
+Između kuća: uske utabane staze i blato, a ne široka čistina. Pletene ograde visoke 1,0 do 1,2 m ostaju (nacrtane su na drvorezu): kolci na svakih 40 cm i pruće upleteno između njih. Pred kućama su mala dvorišta od ugažene zemlje s loncima, klupom, koritom i panjem za cijepanje drva (**P**, `dvorista` i `dvoriste` u `layout_1530.json`). Male bašte: kupus, luk, bob. Bez graha, kukuruza, krompira, paradajza, paprike i duhana, jer su došli iz Amerike.
 
 **Mjesto podgrađa ostaje nesigurno.** Ostaje na padini prema crtaču, po drvorezu i ranijoj odluci vlasnika; odluka o nacionalnom spomeniku ga stavlja ispod južnih bedema.
 
@@ -141,6 +142,8 @@ Visine u prizoru: muškarci 1,62 do 1,72 m, žene 1,52 do 1,60 m (**P**). Lica r
 | 12 | Vlastelinka | duga haljina od uvozne tkanine, pojas s pločicama, tanki veo i vijenac ili ukras na kapi, prstenje | tamnozeleno ili modro, veo bijel | dvorište tvrđave | nakit i pojas D, cjelina P |
 | 13 | Pratilac vlastelina | kraća gonela, mač, pravougaoni štit ili koplje, jednostavna gvozdena kapa | smeđe, zagasitocrveno | drži konja | oružje D/Z |
 | 14 | Dva stražara | debela prošivena haljina, koplje, luk ili samostrel, gvozdena kapa | platno `#b3a688` | kapija i bedem | Z/P |
+
+Svi iz ove tabele su u prizoru za računar, zajedno s posadom Tabora ukupno 18 tipova (`tools/blender/hod.py`). Isti tip se ponavlja na više mjesta, a ko šta radi i kuda ide piše u `CAST` u `public/film/raspored.js`.
 
 Povelja iz 1446. imenuje gospodare Ključa: braću Pavla, Marka i Jurja, sinove vojvode Ivaniša Dragišića iz roda Hrvatinića. [1] Vlastelin br. 11 je zamišljen kao čovjek tog roda, ali **nije portret**.
 
@@ -244,3 +247,4 @@ Za kasniji telefonski paket najviše šest ljudi u kadru; tada `house()` vraća 
 13. „Simbolički aspekti nasljeđa bosanske kraljice Katarine u 16. stoljeću“, [hrcak](https://hrcak.srce.hr/file/485294); [Muzej Bosanskog kraljevstva](https://muzejbosanskogkraljevstva.ba/en/krist-i-donator-2/); slika na [Commonsu](https://commons.wikimedia.org/wiki/File:Donator_i_Krist.jpg).
 14. [Srednjovjekovne povelje i pečati bosanskih vladara i vlastele](https://www.muzejtesanj.org/images/pov-i-pec---katalog-za-stampu.pdf), katalog, Muzej Tešanj.
 15. [Gdje je nestala bosanska kraljevska kruna](https://stav.ba/vijest/gdje-je-nestala-bosanska-kraljevska-kruna/41244), Stav, 19. 6. 2026.
+16. N. Hadžidedić, „Seoska arhitektura“, u: *Lepenica*, 1963, str. 367 i 382, [PDF](https://bastina.anubih.ba/bitstreams/238fe8e7-05e1-418b-883a-5424c6b731aa/download).

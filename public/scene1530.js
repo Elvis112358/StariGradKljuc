@@ -581,7 +581,7 @@ export function modelMaterials(loader, small, tex) {
   return Object.fromEntries([
     make('kamen', 'kamen', 0xffffff, both, 0.9), make('bedem', 'bedem', 0xffffff, both, 1), make('simla', 'simla', 0xf4f1ea, both, 0.7), make('crijep', 'crijep', 0xc9b4a4, both, 0.9), make('zemlja', 'zemlja', 0x9a8468, both), make('tesan', 'malter', 0xc3bba9, both, 0.8), make('malter', 'malter', 0xffffff, both, 0.4),
     make('sindra', 'sindra', 0xfff8ee, both, 0.6), make('daske', 'daske', 0xe2ddd0, both), wood('greda', 'brvno', 0xcfc3b4, 0xc4b19c, 0.3), make('vrata', 'daske', 0x9a7c5e, both),
-    wood('brvno', 'brvno', 0xd6d2ca, 0xb3a996, 0.6), wood('brvno2', 'brvno', 0xb4a796, 0x9b8264, 0.5), wood('celo', 'brvno', 0xe2cfb4, 0xc0a47e, 0.3), make('glina', 'zemlja', 0xa98a66, both), wood('slama', 'slama', 0xf2ead8, 0xd9c48f, 0.6),
+    wood('brvno', 'brvno', 0xd6d2ca, 0xb3a996, 0.6), wood('brvno2', 'brvno', 0xb4a796, 0x9b8264, 0.5), wood('celo', 'brvno', 0xe2cfb4, 0xc0a47e, 0.3), make('glina', 'zemlja', 0xa98a66, both), make('lonac', 'zemlja', 0x8c6650, both, 0.2), wood('slama', 'slama', 0xf2ead8, 0xd9c48f, 0.6),
     make('zar', null, 0x3a1206, { emissive: 0xff5a14, emissiveIntensity: 1.6 }),
     make('sjena', null, 0x2a231c, both), make('mrak', null, 0x0b0908, both), make('gvozdje', null, 0x33312f, { metalness: 0.6, roughness: 0.55 }),
     make('platno', 'malter', 0xfff6e0), make('platno2', 'malter', 0xc0a070), make('platnoin', 'malter', 0x9c8c70),

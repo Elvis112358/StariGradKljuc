@@ -25,6 +25,59 @@ def dirt(ob, q, low, high, k=.45, seed=1):
     paint(ob, ((1 - t) * (1 + n * .16))[:, None] * np.array([1, 1 - .02, 1 - .05]))
 
 
+def hem_line(ob, turns=16):
+    """Rub odjeće prati stepenice mreže tijela: poravna se duž ivice, a pomak se blago prenese unutra."""
+    me = ob.data
+    f = [tuple(sorted(e)) for p in me.polygons for e in p.edge_keys]
+    e, n = np.unique(np.array(f), axis=0, return_counts=True)
+    rim = e[n == 1]
+    if not len(rim):
+        return
+    v0 = coords(ob)
+    v, count = v0.copy(), len(v0)
+    deg = np.bincount(rim.ravel(), minlength=count)
+    on = deg >= 2
+    for k in range(turns):
+        m = np.zeros((count, 3))
+        np.add.at(m, rim[:, 0], v[rim[:, 1]])
+        np.add.at(m, rim[:, 1], v[rim[:, 0]])
+        v[on] += (m[on] / deg[on, None] - v[on]) * (.5 if k % 2 == 0 else -.46)
+    d, all_ = v - v0, np.bincount(e.ravel(), minlength=count)
+    for _ in range(5):
+        m = np.zeros((count, 3))
+        np.add.at(m, e[:, 0], d[e[:, 1]])
+        np.add.at(m, e[:, 1], d[e[:, 0]])
+        d[~on] = (m / np.maximum(all_, 1)[:, None] * .85)[~on]
+    setco(ob, v0 + d)
+
+
+def ready(c):
+    """Priprema za kroj: uspravan kostur i komadi s ravnim rubom."""
+    c.rig_m, raw = Matrix.Identity(3), c.cut
+
+    def cut(*a, **k):
+        ob, q = raw(*a, **k)
+        hem_line(ob)
+        return ob, q
+    c.cut = cut
+
+
+def crease(p, seed=0):
+    """Oštar nabor: greben tamo gdje šum prolazi kroz nulu."""
+    return np.array([max(0., 1 - 3.2 * abs(noise.noise(Vector((a + seed * 3.7, b, d))))) for a, b, d in p]) ** 1.6
+
+
+def around(q, a, b):
+    """Ugao oko ose od a do b, kao par (sin, cos)."""
+    a, b = np.array(a), np.array(b)
+    d = (b - a) / np.linalg.norm(b - a)
+    x = np.cross(d, (0, 1, 0))
+    x /= np.linalg.norm(x)
+    y, r = np.cross(d, x), q - a
+    m = np.maximum(np.hypot(r @ x, r @ y), 1e-5)
+    return (r @ x) / m, (r @ y) / m
+
+
 def upper(c, mat, tint, loose, sleeves=True, bottom=0., neckline=.02, seed=0, fold=.007, cuff=.0):
     """Gornji dio odjeće preko trupa i ruku; loose je razmak od tijela."""
     keep = lambda p: (c.hip + bottom < p[2] < c.neck + neckline and not (abs(p[0]) > c.J["upperarm01.L"][0] * 1.12 and not sleeves)) or (sleeves and c.on_arm(p) and abs(p[0]) < c.wrist - c.wear.get("zavrnuto", .03) - cuff)
@@ -38,6 +91,14 @@ def upper(c, mat, tint, loose, sleeves=True, bottom=0., neckline=.02, seed=0, fo
     body = loose * (1 - .75 * waist) + c.folds(q, 6, (1, 1, .55), seed) * fold * 1.5 + .006
     hang = np.interp(t, [0, .3, .5, .9, 1], [.9, 1.1, 1.3, 1.0, .5]) * loose * 1.1
     sleeve = hang + c.folds(q, 11, (2.4, .8, .8), seed + 4) * fold * 1.6
+    # nabori: prstenovi oko lakta i zgloba, uspravni iznad pojasa, kosi preko grudi
+    side = np.where(q[:, :1] < 0, -1, 1) * np.array([[1, 0, 0]]) + np.array([[0, 1, 1]])
+    sx, cx = around(q * side, c.J["upperarm01.L"], c.J["wrist.L"])
+    ring = crease(np.c_[t * 11 + .5 * sx + (q[:, 0] < 0) * 9, sx * .75, cx * .75], seed)
+    sleeve += ring * np.interp(t, [0, .15, .38, .5, .62, .85, 1], [.25, .35, .5, 1., .75, .9, 1.2]) * loose * .62
+    w = np.arctan2(q[:, 1], q[:, 0])
+    body += crease(np.c_[np.cos(w) * 3.2, np.sin(w) * 3.2, q[:, 2] * 1.6], seed + 2) * np.exp(-((q[:, 2] - c.hip - .20) / .075) ** 2) * loose * .60
+    body += crease(np.c_[q[:, 0] * 5 + q[:, 2] * 4, q[:, 1] * 5, q[:, 2] * 5 - np.abs(q[:, 0]) * 6], seed + 5) * loose * .28
     n = normals(ob); off = body * (1 - arm) + sleeve * arm
     v = coords(ob) + n * off[:, None]; v[:, 2] -= arm * loose * .35  # platno na ruci visi
     setco(ob, v)
@@ -53,7 +114,7 @@ def lower(c, mat, tint, hem, loose, flare, seed=0, pleats=15, depth=.012, front=
     off = loose + s ** .8 * flare + wave * depth * np.clip(s * 2.2, 0, 1) + c.folds(q, 5, (1, 1, .3), seed) * .006
     if front is not None:  # otvoren sprijeda
         off = off + np.exp(-((ang + math.pi / 2) / .10) ** 2) * -.012
-    modify(ob, "SMOOTH", factor=.5, iterations=10)
+    modify(ob, "SMOOTH", factor=.5, iterations=40)
     v = coords(ob) + normals(ob) * off[:, None]
     v[:, 2] += s ** 4 * wild * .03  # rub nije ravan
     setco(ob, v); paint(ob, (1 - .22 * np.clip(-wave, 0, 1) * s)[:, None] * np.ones(3))
@@ -64,6 +125,9 @@ def trousers(c, tint, low, wide, mat="lan", seed=0):
     ob, q = c.cut(lambda p: low < p[2] < c.hip + .12 and not c.on_arm(p), mat, tone(tint), 2)
     u = np.clip((c.hip - q[:, 2]) / (c.hip - low), 0, 1)
     off = .010 + wide * np.interp(u, [0, .25, .5, .8, 1], [0, .15, .9, 1, .35]) + c.folds(q, 7, (1, 1, 1.4), seed) * .010
+    leg_ = np.abs(q[:, 0]) - c.J["upperleg01.L"][0]
+    m = np.maximum(np.hypot(leg_, q[:, 1]), 1e-4)
+    off += crease(np.c_[u * 9 + leg_ / m * .5 + (q[:, 0] < 0) * 7, leg_ / m * .8, q[:, 1] / m * .8], seed) * np.interp(u, [0, .1, .35, .6, .8, 1], [.2, .6, .4, 1, .8, .3]) * (.004 + wide * .30)
     inner = np.clip(np.abs(q[:, 0]) / .06, .25, 1)
     setco(ob, coords(ob) + normals(ob) * (off * inner)[:, None])
     dirt(ob, q, low, c.hip, .35, seed)
@@ -81,17 +145,42 @@ def wraps(c, tint, high, seed=0):
 
 
 def scarf(c, tint, seed=0, drape=.10, mat="lan"):
-    """Rubac preko kose, omotan ispod brade, krajevi na ramenima."""
-    lips = c.rest[list(c.group["lips"])]; ears = c.rest[list(c.group["ears"])]; ly, lz = lips[:, 1].min(), lips[:, 2].mean(); brow = lz + .098; ey = ears[:, 1].mean()
-    def keep(p):
-        face = p[1] < ey - .022 and lz - .036 < p[2] < brow and abs(p[0]) < .066
-        return p[2] > c.neck - drape and not face and abs(p[0]) < .17
-    ob, q = c.cut(keep, mat, tone(tint), 1, "body")
-    modify(ob, "SMOOTH", factor=.7, iterations=34)
-    head = np.clip((q[:, 2] - lz) / .06, 0, 1); back = np.clip((q[:, 1] - ey) / .05, 0, 1); low = np.clip((c.neck + .05 - q[:, 2]) / .1, 0, 1)
-    off = .017 + .012 * head * back + .020 * back * (1 - head) + .012 * low + c.folds(q, 9, (1.2, 1.2, .5), seed) * .006
-    setco(ob, coords(ob) + normals(ob) * off[:, None]); modify(ob, "SMOOTH", factor=.4, iterations=3)
-    modify(ob, "SOLIDIFY", thickness=.003, offset=0)
+    """Rubac preko kose: uz čelo i obraze priliježe, ispod brade se obavija, krajevi leže na ramenima."""
+    lips = c.rest[list(c.group["lips"])]
+    ey, lz = c.rest[list(c.group["ears"])][:, 1].mean(), lips[:, 2].mean()
+
+    def open_(p):  # 1 je rub otvora za lice
+        e = np.hypot(p[:, 0] / .058, (p[:, 2] - lz - .028) / np.where(p[:, 2] > lz + .028, .062, .064))
+        return np.where(p[:, 1] < ey - .018, e, np.maximum(e, 1.7))
+    ob, q = c.cut(lambda p: p[2] > c.neck - drape - .035 and abs(p[0]) < .185 and open_(np.array([p]))[0] > 1, mat, tone(tint), 2, "body")
+    k = np.clip((open_(q) - 1.02) / .55, 0, 1)
+    # platno je zategnuto preko glave: umjesto ušiju i udubljenja uzima se njen ispupčen omotač
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    ears, bm = c.group["ears"], bmesh.new()
+    for i in c.group["body"]:
+        if c.rest[i][2] > lz - .035 and i not in ears: bm.verts.new(c.P[i])
+    hull = bmesh.ops.convex_hull(bm, input=bm.verts)["geom"]
+    bm.verts.index_update()
+    tree = BVHTree.FromPolygons([x.co.copy() for x in bm.verts], [[x.index for x in f.verts] for f in hull if isinstance(f, bmesh.types.BMFace)])
+    bm.free()
+    v, mid = coords(ob), Vector(c.P[[i for i in c.group["body"] if c.rest[i][2] > lz]].mean(0))
+    for i in np.flatnonzero(q[:, 2] > lz - .03):
+        d = Vector(v[i]) - mid
+        hit = tree.ray_cast(mid, d.normalized(), .4)[0]
+        if hit is not None: v[i] += (np.array(hit) - v[i]) * min(1, k[i] * 1.6) * np.clip((q[i, 2] - lz + .03) / .03, 0, 1)
+    setco(ob, v)
+    g = ob.vertex_groups.new(name="glatko")
+    for i in range(len(q)):
+        g.add([i], float(.12 + .88 * k[i]), "REPLACE")
+    modify(ob, "SMOOTH", factor=.7, iterations=24, vertex_group="glatko")
+    head, back, low = np.clip((q[:, 2] - lz) / .06, 0, 1), np.clip((q[:, 1] - ey) / .05, 0, 1), np.clip((c.neck + .05 - q[:, 2]) / .1, 0, 1)
+    wild = np.array([noise.noise(Vector((p[0] * 9 + seed, p[1] * 9, p[2] * 9))) for p in q])
+    wrap = np.sin(open_(q) * 21 + wild * 4.5) * .0034 * k * (1 - .75 * head)  # pregibi teku oko lica i ispod brade
+    off = .0045 + .012 * k + .010 * head * back + .020 * back * (1 - head) + .013 * low + wrap + crease(q * np.array([7, 7, 4]), seed) * .006 * k
+    setco(ob, coords(ob) + normals(ob) * off[:, None])
+    modify(ob, "SMOOTH", factor=.35, iterations=2)
+    paint(ob, (1 - .20 * np.clip(-wrap / .0034, 0, 1))[:, None] * np.ones(3))
     return ob
 
 
@@ -178,26 +267,59 @@ def tuck(c, under, cape):
         if hit: setco(ob, v)
 
 
-def lay_over(c, ob, under, gap=.012):
-    """Rubac leži preko odjeće: tačka koja bi potonula izdigne se tik iznad nje."""
+def lay_over(ob, under, gap=.007, reach=.022, arms=.155, most=.026):
+    """Komad leži preko odjeće ispod: površina se izdigne iznad najdaljeg sloja, a pomak je gladak, da rub ne ispadne iskidan. Rukavi se ne gledaju."""
     from mathutils.bvhtree import BVHTree
-    trees = [BVHTree.FromPolygons([v.co.copy() for v in u.data.vertices], [tuple(p.vertices) for p in u.data.polygons]) for u in under]; v = coords(ob); mid = Vector(c.bones["spine05"]); up = Vector(c.bones["neck01"])
-    for tree in trees:
-        for i in np.flatnonzero(v[:, 2] < up.z + .06):
-            q = Vector(v[i]); loc, n, _, d = tree.find_nearest(q, .06)
-            if loc is None: continue
-            out = loc - Vector((mid.x, mid.y, min(loc.z, up.z) - .12)); n = n if n.dot(out) > 0 else -n
-            if (q - loc).dot(n) < gap: v[i] = q + n * (gap - (q - loc).dot(n))
-    setco(ob, v); return ob
+    trees = []
+    for u in under:
+        w = coords(u)
+        f = [tuple(q.vertices) for q in u.data.polygons]
+        f = [q for q in f if abs(w[list(q), 0].mean()) < arms]
+        if f:
+            trees.append(BVHTree.FromPolygons([Vector(x) for x in w], f))
+    e = np.array([x.vertices for x in ob.data.edges])
+    size = len(ob.data.vertices)
+    deg = np.maximum(np.bincount(e.ravel(), minlength=size), 1)
+    near = lambda q: (np.bincount(e[:, 0], q[e[:, 1]], size) + np.bincount(e[:, 1], q[e[:, 0]], size)) / deg
+    n = normals(ob)
+    for _ in range(14):
+        n = n * .4 + np.stack([near(n[:, k]) for k in range(3)], 1) * .6
+        n /= np.maximum(np.linalg.norm(n, axis=1), 1e-6)[:, None]
+    back, total = .03, np.zeros(size)
+    for turn in range(2):  # poslije ravnanja se provjeri je li negdje opet potonuo
+        v, d = coords(ob), np.zeros(size)
+        for i in range(size):
+            k = Vector(n[i])
+            at = Vector(v[i]) - k * back
+            for t in trees:
+                far = 0.
+                while (h := t.ray_cast(at + k * far, k, back + reach - far)[3]) is not None:
+                    far += h + .0005
+                    if far >= back + reach:
+                        break
+                if far:
+                    d[i] = max(d[i], far - back + gap)
+        if d.max() < .002:
+            break
+        q = d.copy()  # prvo se proširi na susjede, pa izravna
+        np.maximum.at(q, e[:, 0], d[e[:, 1]])
+        np.maximum.at(q, e[:, 1], d[e[:, 0]])
+        for _ in range(16):
+            q = q * .4 + near(q) * .6
+        q = np.minimum(q, most - total)
+        total += q
+        setco(ob, v + n * q[:, None])
+    return ob
 
 
 def apron(c, tint, hem, mat="lan", wide=.95, seed=0, bib=False):
     ob, q = c.cut(lambda p: hem < p[2] < c.hip + .15 and p[1] < 0 and abs(math.atan2(p[0], -p[1])) < wide, mat, tone(tint), 2, "helper-skirt")
-    s = np.clip((c.hip + .15 - q[:, 2]) / (c.hip + .15 - hem), 0, 1); modify(ob, "SMOOTH", factor=.5, iterations=12)
-    setco(ob, coords(ob) + normals(ob) * (.046 + .055 * s ** .8 + c.folds(q, 6, (1, 1, .25), seed) * .010)[:, None]); modify(ob, "SOLIDIFY", thickness=.004, offset=0)
+    hem_line(ob, 90); s = np.clip((c.hip + .15 - q[:, 2]) / (c.hip + .15 - hem), 0, 1); modify(ob, "SMOOTH", factor=.5, iterations=12)
+    setco(ob, coords(ob) + normals(ob) * (.030 + .045 * s ** .8 + c.folds(q, 6, (1, 1, .25), seed) * .010)[:, None])
     out = [ob]
     if bib:
-        b, q = c.cut(lambda p: c.hip + .10 < p[2] < c.shoulder - .08 and p[1] < 0 and abs(p[0]) < .125, mat, tone(tint), 2); modify(b, "SMOOTH", factor=.6, iterations=20); setco(b, coords(b) + normals(b) * .040); modify(b, "SOLIDIFY", thickness=.004, offset=0); out.append(b)
+        b, q = c.cut(lambda p: c.hip + .04 < p[2] < c.shoulder - .01 and p[1] < 0 and abs(p[0]) < .125 - .25 * max(0, p[2] - c.shoulder + .13), mat, tone(tint), 2); modify(b, "SMOOTH", factor=.6, iterations=20); setco(b, coords(b) + normals(b) * .034); out.append(b)
+        t, q = c.cut(lambda p: p[2] > c.shoulder - .05 and p[2] < c.neck + .06 and .062 < abs(p[0]) < .098, mat, tone(tint), 2); modify(t, "SMOOTH", factor=.5, iterations=8); setco(t, coords(t) + normals(t) * .030); out.append(t)  # naramenice
     return out
 
 
@@ -205,11 +327,9 @@ def vest(c, tint, hem, seed=0, mat="vuna"):
     """Gunj ili haljetak bez rukava. Bez ruba (hem) završava u pojasu, ispod pregače."""
     a, q = upper(c, mat, tone(tint), .030, sleeves=False, bottom=.10, neckline=-.005, seed=seed, fold=.006); v = coords(a) + normals(a) * .012; setco(a, v)
     if hem is None:
-        modify(a, "SOLIDIFY", thickness=.006, offset=0)
         return [a]
     b, q2 = lower(c, mat, tone(tint), hem, .048, .075, seed, 9, .008)
     dirt(b, q2, hem, c.hip, .25, seed)
-    for o in (a, b): modify(o, "SOLIDIFY", thickness=.006, offset=0)
     return [a, b]
 
 
@@ -217,7 +337,7 @@ def vest(c, tint, hem, seed=0, mat="vuna"):
 def peasant(boje, rub=.30, gunj=None, noge=.05, pregaca=None, kapa=None, kozna=None, vrh=0., prljavo=.35, haljina=False):
     """Košulja do koljena, gaće, obojci; gunj, pregača i kapa po potrebi. rub je visina ruba iznad koljena (haljina: iznad gležnja)."""
     def cloth(c):
-        c.rig_m = Matrix.Identity(3)
+        ready(c)
         hem = c.ankle + rub if haljina else c.knee + rub; mat = "vuna" if haljina == "sukno" else "lan"
         coat, q = upper(c, mat, tone(boje[0]), .017, True, .08, .015, c.seed); out = []
         dirt(coat, q, c.hip, c.neck, prljavo * .4, c.seed)
@@ -225,11 +345,17 @@ def peasant(boje, rub=.30, gunj=None, noge=.05, pregaca=None, kapa=None, kozna=N
         if not haljina:
             out += [trousers(c, boje[1], c.knee - .10, .030, "lan", c.seed)]
             if not c.wear.get("bos"): out.append(wraps(c, boje[2], c.knee - .02, c.seed))
-        if gunj: out += vest(c, gunj, None if haljina else c.knee + .22, c.seed)
-        if pregaca: out += apron(c, pregaca, hem + .06, seed=c.seed)
-        if kozna: out += apron(c, kozna, c.knee + .05, "kozac", .85, c.seed, True)
+        under = [coat, sk]
+        if gunj:
+            more = vest(c, gunj, None if haljina else c.knee + .22, c.seed)
+            for o in more: lay_over(o, under)
+            out += more; under = [*under, *more]
+        if pregaca or kozna:
+            more = apron(c, pregaca, hem + .06, seed=c.seed) if pregaca else apron(c, kozna, c.knee + .05, "kozac", .85, c.seed, True)
+            for o in more: lay_over(o, under, .012, .10, .19, .11)  # nabori suknje su dublji od nabora na prsima
+            out += more
         if kapa: out.append(cap(c, kapa, c.wear.get("obod", .055), .010, vrh))
-        if c.wear.get("rubac"): out.append(lay_over(c, scarf(c, c.wear["rubac"], c.seed), [coat]))
+        if c.wear.get("rubac"): out.append(lay_over(scarf(c, c.wear["rubac"], c.seed), under))
         if c.wear.get("ogrtac"): out += cloak(c, c.wear["ogrtac"], c.wear.get("ogrtac_do", .62), c.wear.get("ogrtac_oko", 1.9), "vuna", c.seed)
         return coat, c.hip + .13, out
     return cloth
@@ -238,7 +364,7 @@ def peasant(boje, rub=.30, gunj=None, noge=.05, pregaca=None, kapa=None, kozna=N
 def gown(boja, rub, siroko=.05, hlace=0x3a3230, mat="vuna", krzno=None, ogrtac=None, kapa=None, postava=None, porub=None, obrub=None):
     """Gonela, haljina ili habit od sukna; uz nju ogrtač s krznom."""
     def cloth(c):
-        c.rig_m = Matrix.Identity(3); hem = c.ankle + rub; coat, q = upper(c, mat, tone(boja), .016, True, .08, .022, c.seed, .005); out = []
+        ready(c); hem = c.ankle + rub; coat, q = upper(c, mat, tone(boja), .016, True, .08, .022, c.seed, .005); out = []
         sk, q2 = lower(c, mat, tone(boja), hem, .020, siroko, c.seed, 17, .017); dirt(sk, q2, hem, c.hip - .2, .22, c.seed); out.append(sk)
         if obrub:  # tkani ili krzneni rub na donjoj ivici, vratu i rukavima
             for o, r_ in ((sk, q2), (coat, q)):
@@ -247,7 +373,7 @@ def gown(boja, rub, siroko=.05, hlace=0x3a3230, mat="vuna", krzno=None, ogrtac=N
         if rub > .12: h, qh = c.cut(lambda p: c.ankle + .03 < p[2] < c.knee + .20 and not c.on_arm(p), "vuna", tone(hlace), 1); setco(h, coords(h) + normals(h) * (.004 + c.folds(qh, 9, (1, 1, 2.6), 2) * .0015)[:, None]); out.append(h)
         if ogrtac: cape = cloak(c, ogrtac, c.wear.get("ogrtac_do", .14), c.wear.get("ogrtac_oko", 2.15), c.wear.get("ogrtac_od", "vuna"), c.seed, postava, krzno); tuck(c, [coat, sk], cape[0]); out += cape
         if kapa: out.append(cap(c, kapa, c.wear.get("obod", .055), .016))
-        if c.wear.get("rubac"): out.append(lay_over(c, scarf(c, c.wear["rubac"], c.seed, .07, "lan"), [coat]))
+        if c.wear.get("rubac"): out.append(lay_over(scarf(c, c.wear["rubac"], c.seed, .07, "lan"), [coat]))
         if c.wear.get("kapuljaca"):  # spuštena kapuljača habita
             nb = c.bones["neck01"]; V, F, n = [], [], 40
             for i in range(n):
@@ -261,7 +387,7 @@ def gown(boja, rub, siroko=.05, hlace=0x3a3230, mat="vuna", krzno=None, ogrtac=N
 def kaftan(boja, rub, turban_=0xe9e2d0, velik=1., salvare=0x8a7a5c, preko=None, kape=0x7a2430, kopce=0xc79a3e):
     """Kaftan s kopčama, šalvare i turban, po čovjeku s drvoreza Kamengrada iz iste knjige."""
     def cloth(c):
-        c.rig_m = Matrix.Identity(3); hem = c.ankle + rub; coat, q = upper(c, "vuna", tone(boja), .018, True, .08, .020, c.seed, .005); out = []
+        ready(c); hem = c.ankle + rub; coat, q = upper(c, "vuna", tone(boja), .018, True, .08, .020, c.seed, .005); out = []
         sk, q2 = lower(c, "vuna", tone(boja), hem, .022, .07, c.seed, 11, .018, 1); dirt(sk, q2, hem, c.hip - .2, .2, c.seed); out.append(sk)
         out.append(trousers(c, salvare, c.ankle + .05, .040, "lan", c.seed))
         v, n_ = coords(coat), normals(coat); fr = np.flatnonzero((np.abs(q[:, 0]) < .016) & (q[:, 1] < 0) & (q[:, 2] > c.hip + .12) & (q[:, 2] < c.neck)); V, F = [], []

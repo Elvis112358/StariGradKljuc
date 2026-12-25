@@ -60,10 +60,17 @@ Potreban je [ffmpeg](https://ffmpeg.org). `npm run uvod`, zatim `http://localhos
 
 Traži Blender 5.3 i Python s `numpy`, `opencv-python`, `Pillow` i `OpenEXR`. `FILM_RAD` je radni folder izvan repozitorija, s materijalima s Poly Havena (`ph/tex`, `ph/hdri`) i modelima ljudi i logora iz `tools/blender/`.
 
-1. `blender -b -P tools/film/film.py -- izlaz=mjesto.exr pogled=ime pano=1 w=6144 h=3072 spp=20 narod=…` računa puni krug oko posjetioca. Mjesta su u `VIEWS` u toj skripti. Na procesoru sa osam niti traje 30 do 40 minuta.
-2. `blender -b -P tools/film/nebo.py -- nebo.hdr nebo.exr 128 SMJER 4096` daje samo nebo. `SMJER` je azimut početnog pogleda tog mjesta, a 128 azimut sunca.
-3. `python tools/film/pano.py mjesto.exr nebo.exr public/film/mjesto` pravi slike za stranicu.
+0. `blender -b -P tools/film/flora.py -- izlaz=FILM_RAD/film/flora.blend` jednom napravi raslinje: visoku i nisku travu, klasje, slamke, oblutke i osam stabala (lipa, hrast, bukva, vrba) s pravim listovima. Gajevi, stabla po livadama i vrbe uz vodu su u `public/data/stabla1530.json`, zajednički za snimljena mjesta i 3D model; `film.py` s `stabla=1` ga ponovo rasporedi. Poslije toga treba ponovo izračunati snimke na kojima se ta stabla vide.
+1. `blender -b -P tools/film/film.py -- izlaz=mjesto.exr pogled=ime pano=1 w=6144 h=3072 spp=20 narod=…` računa puni krug oko posjetioca. Mjesta su u `VIEWS` u toj skripti. Na procesoru sa osam niti traje 30 do 70 minuta. Svjetlo: `sunce=azimut,visina boja= jacina= svod= nebo=`. Za probu prije punog kruga: `oko=E,N,visina smjer=azimut,nagib,vidno_polje w=960 h=560`.
+2. `blender -b -P tools/film/nebo.py -- nebo.hdr nebo.exr SUNCE SMJER 4096` daje samo nebo. `SMJER` je azimut početnog pogleda tog mjesta, a `SUNCE` azimut sunca (128, u logoru 156).
+3. `python tools/film/pano.py mjesto.exr nebo.exr public/film/mjesto [ekspozicija] [izmaglica]` pravi slike za stranicu. `SVOD` mora biti isti kao `svod=` iz prvog koraka, `MAGLA` je gustoća magle u dolini, a `MAGLA_OKO` visina oka iznad vode.
 4. Mjesto upisati u `public/film/mjesta.js`, pogled u `VIEWS` u `app.js` (`kod` je pogled s dugmetom iz kojeg se vide vrata), vrata u `ulazi` u `app.js`, a porijeklo u `docs/REKONSTRUKCIJA-1530.md`. `npm test` provjerava da je sve tu.
+
+Trava ne smije zakloniti Sanu, puteve i ljude: `seen()` u `film.py` joj ograničava visinu na pravcu između kamere i onoga što se mora vidjeti, a `village()` je drži nisko u naselju i oko crkve i gazi je u dvorištima. Kad se kamera pomjeri, prvo jedna proba u malom, pa tek onda pun krug.
+
+Klik na vrata vodi kameru modela tačno na mjesto i u smjer početnog kadra snimka (`frame()` u `film.js`: `eye`, `az` i `start` iz `mjesta.js`), pa se model pretopi u snimak bez skoka. Poslije novog snimka provjeriti da se model i snimak poklapaju; ako su ljudi na snimku viši ili niži nego u modelu, treba ispraviti visinu oka u `mjesta.js`.
+
+Čovjek koji u logoru grije ruke kreće se u krug od 8 sekundi (`loop: 'grije'` u `mjesta.js`). `tools/blender/grije.py` pravi lik i kosti, `film.py` s `gluma=…/grije mjesto=E,N prema=E,N slike=0:96:1 kadar=x0,y0,x1,y1` crta samo dio slike oko njega, prvo bez njega pa sliku po sliku, a `slojevi_glume.py` od toga pravi `grije.webp` i dio panorame s njegovom sjenom, koji zatim uzima `pano.py`.
 
 Soba u kuli ide drugačije: `soba.py` računa posebno dan, vatru i svijeće, `slojevi.py` ih pretvara u slojeve koje stranica miješa uživo, a `lik.py`, `lik_slika.py` i `tempera.py` prave kralja i portret.
 
@@ -75,14 +82,14 @@ Zidovi, krovovi i stijena tvrđave mogu se obilaziti sa svih strana, a izgledaju
 2. Isto s `peci=grad strana=4096 gustoca=40 spp=24` računa zidove i krovove (oko 25 minuta), a `peci=stijene` stijenu. Dijelovi su u `DIJELOVI` u `peci.py`. Još jednom s `maska=1` (dvije minute) daje raspored kamena, potreban za oštrinu izbliza.
 3. `python tools/film/peci_slike.py FILM_RAD/pec public/film/tvrdjava grad grad-dopuna tabor ljubica podgradje` pravi slike i mrežu za stranicu. Tu se skida i zrno i određuje boja kamena i sjene (`KRECNJAK`, `SJENA`, `DUBOKO`), pa za drugu nijansu ne treba ponovo računati svjetlo.
 
-Stijena i tlo uz zid idu drugačije, zasad samo kao proba oko osmougaone kule (`spoj`, krug od 29 m): `peci=spoj spp=64` računa samo svjetlo, na sivoj podlozi (`sivo` u `DIJELOVI`), a boju i zrno i dalje daje živi materijal stijene (`lightOnly()` u `tvrdjava.js`). Zato na ivici snimljenog dijela nema promjene boje. Kad se peče i boja, stijena ispadne smeđa: fotografija `marble_cliff_06` je sama smeđa (crvena prema zelenoj 1,46), a u Blenderu se koristi neispravljena, dok je za stranicu ispravlja `build_1530_svijet.py`.
+Stijena ispod zidova ostaje živi materijal. Proba sa snimljenim svjetlom oko osmougaone kule odbačena je 25.12.2026. (odluka vlasnika): razlika se jedva vidi, a krug od 29 m dodaje 1,1 MB. Kod probe je u historiji grane, commit `8458516`.
 
 Poslije svake izmjene tvrđave ili stijene u modelu površinu treba ponovo izračunati, inače se jutro i zalazak razlikuju.
 
 ### Ljudi na oživljenoj tvrđavi
 
-1. `blender -b -P tools/blender/hod.py -- PH/model MPFB/sys SLIKE konj.blend RADNI/hod straza1,zena` oblači lik i računa hod, stajanje ili rad (oko 25 sekundi po liku). Bez popisa pravi sve.
-2. `python -I tools/film/ljudi_zapis.py RADNI/hod public/film/ljudi` pakuje likove za stranicu.
+1. `blender -b -P tools/blender/hod.py -- PH/model MPFB/sys SLIKE konj.blend RADNI/hod straza1,zena` oblači lik i računa hod, stajanje ili rad (oko minutu i po po liku). Bez popisa pravi svih 18 tipova. Lica, boje odjeće i pokreti su u `hod.py`, a krojevi u `narod.py`.
+2. `python -I tools/film/ljudi_zapis.py RADNI/hod public/film/ljudi` pakuje likove za stranicu. Svaki tip ima dvije mreže: laku, koja se dijeli među svima istog tipa, i `-blizu.bin` s tkanjem, kožom i kosom, koja se učita tek kad mu posjetilac priđe.
 3. Ko je gdje i kojim putem hoda upisuje se u `CAST` u `public/film/raspored.js`. `npm test` provjerava da niko ne skače i da se datoteke slažu s popisom.
 
 ## Railway

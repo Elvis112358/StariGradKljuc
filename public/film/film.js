@@ -33,6 +33,9 @@ export function filmed({ host, camera, control, ground, changed, dropped }) {
   /** Gdje posjetilac stoji u modelu, uz korake koje je napravio u snimku. */
   function place(api) { const a = api.f.az * rad, [x, y, z] = api.eye, [sx, sy, sz] = api.step; return [x + sx * Math.cos(a) - sz * Math.sin(a), y + sy, z + sx * Math.sin(a) + sz * Math.cos(a)]; }
 
+  /** Početni kadar mjesta u modelu: odatle se model pretopi u snimak bez skoka. Prostorije nemaju takav kadar, u njih se ulazi kroz zid. */
+  function frame(name) { const f = FILMS[name]; if (f.inside) return null; const p = eye(f), a = f.az * rad + f.start.yaw, c = Math.cos(f.start.pitch) * 30; return { from: p, to: [p[0] + Math.sin(a) * c, p[1] + Math.sin(f.start.pitch) * 30, p[2] - Math.cos(a) * c], fov: f.start.fov }; }
+
   /** Pretopi prizor u snimak. `same` zadržava smjer kamere, inače se uzima početni kadar mjesta. */
   async function enter(name) {
     wanted = name;
@@ -73,7 +76,7 @@ export function filmed({ host, camera, control, ground, changed, dropped }) {
   function near(p, m) { let best = null; for (const [name, f] of Object.entries(FILMS)) { if (f.inside) continue; const e = eye(f), d = Math.hypot(e[0] - p.x, e[1] - p.y, e[2] - p.z); if (d < m) { m = d; best = name; } } return best; }
   document.addEventListener('visibilitychange', () => { if (sound) document.hidden ? sound.context.suspend() : sound.context.resume(); });
   return {
-    load, enter, leave, walk, near, eye: (name) => eye(FILMS[name]), FILMS, get on() { return on; }, ready: (name) => !!FILMS[name] && opened.has(name),
+    load, enter, leave, walk, near, frame, eye: (name) => eye(FILMS[name]), FILMS, get on() { return on; }, ready: (name) => !!FILMS[name] && opened.has(name),
     /** Snimak u potpunosti prekriva model, pa model ne treba crtati. */
     get covers() { return !!on && performance.now() - shown > 1100; },
     set loud(v) { loud = v; if (on?.f.sound) sound?.set(v); }, get loud() { return loud; },

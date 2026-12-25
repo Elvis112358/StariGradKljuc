@@ -38,14 +38,33 @@ export const CAST = [
   { who: 'vojnik1', path: wallwalk([[13.2, -8], [13.6, 4.4], [10.2, 11.4]], [9.7, 8.2, 8.4], 0.12, 0.86), rest: [8, 11], shift: 7, dark: 0.3 },
   { who: 'vojnik2', path: wallwalk([[5, 15.6], [-2.2, 14.6], [-11.4, 13.4], [-19.6, 11.2], [-27.4, 10.4]], [8.7, 8.7, 8.9, 10, 11.4], 0.05, 0.97), rest: [10, 9], shift: 26, dark: 0.3 },
   { who: 'vojnik1', path: wallwalk([[-33.6, 1.4], [-25, -4.3], [-14.6, -13]], [12.8, 12.4, 12.1], 0.12, 0.9), rest: [12, 12], shift: 51, dark: 0.3 },
-  { who: 'vojnik2', path: [[-6.5, 8.6], [0.5, 9.4], [7.5, 7.6]], rest: [15, 10], shift: 40, dark: 1 },
+  { who: 'vojnik2', path: [[-6.5, 8.6], [0.5, 9.4], [7.5, 7.6]], rest: [15, 10], shift: 40, dark: 1 },  { who: 'subasa', at: [-5.2, 4.2], look: 233, shift: 4, dark: 1 },
+  { who: 'vlastelinka', at: [101.2, -58.6], look: 69, shift: 2, dark: 1 },
+  // Podgrađe: svako ima svoj posao i svoj put; visina se uzima s tla
+  { who: 'kovac', at: [145.29, 136.83], look: 12.6, shift: 0, dark: 1 },
+  { who: 'starica', at: [147.6, 151.6], look: 125, shift: 0, dark: 1 },
+  { who: 'trgovac', at: [147.0, 139.6], look: 50, shift: 0, dark: 1 },
+  { who: 'gradjanka', at: [148.4, 140.8], look: 229, shift: 5, dark: 1 },
+  { who: 'dijete', path: [[146, 148.4], [150.5, 147.4], [150, 143.8], [143.5, 145.6]], rest: [5, 7], shift: 3, dark: 1 },
+  { who: 'dijete', path: [[124, 140], [120.5, 144], [121.5, 149.5]], rest: [9, 4], shift: 17, dark: 1, dye: [0.82, 0.88, 1.0], size: 0.92 },
+  { who: 'mladic', path: [[131.6, 128.4], [134, 136.8], [139.6, 142], [146, 143.6], [153, 144]], rest: [7, 8], shift: 12, dark: 1 },
+  { who: 'kmet', path: [[168.5, 145.2], [160, 144.4], [152, 141.6], [142, 142.4]], rest: [12, 9], shift: 6, dark: 1 },
+  { who: 'zena', path: [[110.4, 131.4], [114.6, 131.8], [122.4, 128.8], [129.4, 127.6]], rest: [10, 8], shift: 22, dark: 1, dye: [0.80, 0.84, 0.95] },
+  { who: 'kmet', path: [[171, 163.6], [178, 167.4], [184, 173]], rest: [14, 11], shift: 40, dark: 1, dye: [0.92, 0.86, 0.78], size: 1.03 },
+  { who: 'cobanin', path: [[196, 157.6], [208, 154.4], [222, 150]], rest: [20, 18], shift: 9, dark: 1 },
+  { who: 'fratar', path: [[96.6, 178.4], [101, 171.4], [108, 162.4]], rest: [15, 12], shift: 30, dark: 1 },
 ];
+
+/** Staza po tlu dobija tačku na svakih metar i po, da lik prati padinu. Staza sa zadanom visinom ostaje ista. */
+export function dense(path) {
+  return path.flatMap((p, i) => { const q = path[i + 1]; if (!q || p[2] !== undefined || q[2] !== undefined) return [p]; const k = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.5); return Array.from({ length: k }, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
+}
 
 /** Raspored jednog lika kroz vrijeme: hoda do kraja staze, zastane, okrene se i vrati. Vraća mjesto, smjer i sliku pokreta. */
 export function schedule(actor, clips) {
   const t0 = actor.shift ?? 0;
   if (actor.at) { const c = clips.stoji ?? clips.radi, yaw = actor.look * Math.PI / 180; return (t) => ({ p: actor.at, yaw, a: frame(c, t + t0), b: null, k: 0 }); }
-  const { path, rest } = actor, d = lengths(path), L = d.at(-1), v = clips.hod.korak / clips.hod.trajanje, go = L / v, all = 2 * go + rest[0] + rest[1], still = clips.stoji ?? clips.hod;
+  const { path, rest } = actor, d = lengths(path), L = d.at(-1), v = clips.hod.korak / clips.hod.trajanje * (actor.size ?? 1), go = L / v, all = 2 * go + rest[0] + rest[1], still = clips.stoji ?? clips.hod;
   const heading = (s, back) => { const a = along(path, d, Math.max(0, s - 0.45)), b = along(path, d, Math.min(L, s + 0.45)); return Math.atan2(b[0] - a[0], b[1] - a[1]) + (back ? Math.PI : 0); };
   return (t) => {
     let u = (t + t0) % all; const w = frame(clips.hod, t + t0), i = frame(still, t + t0);

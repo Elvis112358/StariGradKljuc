@@ -1,6 +1,8 @@
 """Ljudi u logoru: tijelo i koža iz MPFB/MakeHuman (CC0), odjeća iz 1530. izvedena iz oblika tijela.
 Uvozi ga build_1530_logor.py. Lik gleda prema -Y; stav se zadaje smjerom udova."""
 import math, random
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 import bpy, bmesh
 import numpy as np
@@ -114,6 +116,15 @@ def slim(ob, target):
     if n > target: modify(ob, "DECIMATE", ratio=target / n)
 
 
+def features(b, look):
+    """Crte lica po liku: look["lice"] je popis (oblik iz MakeHumana, jačina), a "lr-" znači obje strane."""
+    from bl_ext.user_default.mpfb.services.targetservice import TargetService
+    root = Path(sys.modules[TargetService.__module__].__file__).parents[1] / "data" / "targets"
+    for name, k in (look.get("lice") or {}).items():
+        for q in ([name.replace("lr-", "l-"), name.replace("lr-", "r-")] if "lr-" in name else [name]):
+            TargetService.load_target(b, str(root / f"{q}.target.gz"), weight=k, name=q.split("/")[-1])
+
+
 def rig_pose(rig, aims, twists=(), curls=()):
     """Kosti se redom okrenu u zadani smjer (x lijevo lika, -y naprijed, z gore), najkraćim okretom."""
     for b in rig.data.bones:
@@ -136,6 +147,7 @@ def man(name, look, pose, wear, seed=1):
     macro = {"gender": 1.0, "age": .62, "muscle": .58, "weight": .5, "proportions": .6, "height": .5, "cupsize": .5, "firmness": .5, "race": {"asian": 0., "caucasian": 1., "african": 0.}}
     macro.update({k: v for k, v in look.items() if k in macro})
     b = HumanService.create_human(mask_helpers=False, detailed_helpers=True, extra_vertex_groups=True, feet_on_ground=True, scale=.1, macro_detail_dict=macro)
+    features(b, look)
     rig = HumanService.add_builtin_rig(b, "default_no_toes")
     eyes = HumanService.add_mhclo_asset(f"{ASSETS}/eyes/low-poly/low-poly.mhclo", b, asset_type="Eyes", subdiv_levels=0, material_type="MAKESKIN")
     brows = HumanService.add_mhclo_asset(f"{ASSETS}/eyebrows/{look.get('brow', 'eyebrow006')}/{look.get('brow', 'eyebrow006')}.mhclo", b, asset_type="Eyebrows", subdiv_levels=0, material_type="MAKESKIN")
@@ -351,7 +363,7 @@ def man(name, look, pose, wear, seed=1):
             out.append(ribbons(S, .0024, "kosa", srgb(wear["pero"]), .15, seed))
     fine = look.get("fino", 1.)
     for ob in out:
-        m = ob.data.materials[0].name; slim(ob, int(fine * {"vuna": 13000, "barsun": 21000, "lan": 2600, "kozac": 1800}.get(m, 14000 if m.startswith("koza") else 1e9)))
+        m = ob.data.materials[0].name; slim(ob, int(fine * {"vuna": 13000, "barsun": 21000, "lan": 2600, "kozac": 1800, **look.get("mreza", {})}.get(m, 14000 if m.startswith("koza") else 1e9)))
     bpy.data.objects.remove(b); bpy.data.objects.remove(rig)
     for ob in out:
         if not ob.data.uv_layers or ob.data.materials[0].name in ("vuna", "barsun", "lan", "kozac"): boxuv(ob, {"vuna": .32, "barsun": .30, "lan": .22, "kozac": .3}.get(ob.data.materials[0].name, .3))

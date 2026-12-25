@@ -11,10 +11,8 @@ import numpy as np
 from PIL import Image
 
 RASPON = 1.6
-RASPON_SVJETLA = 4.  # svjetlo bez boje podloge je jače od obasjanog kamena
 SUNCE = (0.3, 1.0)  # logaritam svjetla: ispod prvog je sjena, iznad drugog puno sunce
 KRECNJAK = np.array([1.22, 1.11, .92], "f4")  # boja kamena u odnosu na svjetlinu snimka
-SIVA_PODLOGA = .25  # kao "sivo" u peci.py
 SIVO = np.array([1.07, .99, .85], "f4")  # posivjelo drvo; zbir s težinama za svjetlinu je 1
 DUBOKO = -1.75  # ispod ovog logaritma svjetla je duboka sjena
 SJENA = np.array([1.52, 1.55, 1.63], "f4")
@@ -26,9 +24,8 @@ UMJESTO = {
     "grad": dict(ime="tvrdjava_"),
     "grad-dopuna": dict(ime="samo-dopuna"),
     "tabor": dict(ime="tabor_"),
-    "spoj": dict(ime=STIJENE + "|tlo", krug=[71, -48, 29], rub=6, kasnije=True, svjetlo=True),  # proba: stijena i tlo oko osmougaone kule
     "ljubica": dict(ime="ljubica_", kasnije=True),
-    "podgradje": dict(ime="podgradje_", dio=[82, 188, 97, 200], kasnije=True),  # kasnije: učita se poslije tvrđave, da prvi klik ne čeka
+    "podgradje": dict(ime="podgradje_(?!slama|greda_oblo|gvozdje_oblo|lonac|zar)", dio=[82, 188, 97, 200], kasnije=True),  # kasnije: učita se poslije tvrđave, da prvi klik ne čeka
     "stijene": dict(ime=STIJENE, okvir=[40, 215, -110, 5], rub=6),
     "litica": dict(ime="tlo", okvir=[42, 213, -123, 8], rub=9),
 }
@@ -38,7 +35,6 @@ SNIMAK = {"kamen": "kamen", "bedem": "bedem", "malter": "malter", "tesan": "malt
 POSIVJELO = {"simla", "sindra", "greda", "brvno", "brvno2", "celo"}
 DRVO = {"simla", "sindra", "daske", "greda", "vrata", "brvno", "brvno2", "celo", "slama"}
 GUSTOCA = {"podgradje": 26}  # tačaka po metru, kao u peci.py; ostalo je 40
-sys.stdout.reconfigure(encoding="utf8")
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 
@@ -125,20 +121,6 @@ def clean(c, albedo, a, wood, old):
     return np.where((a > .5)[..., None], np.exp(soft + (light - soft) * sun) * b * (1 + (SJENA - 1) * (1 - sun)), c)
 
 
-def only_light(c, a):
-    """Svjetlo sa sive podloge, očišćeno i obojeno isto kao na zidovima (clean), da zid i stijena budu u istoj sjeni."""
-    light = np.log(np.clip(c / SIVA_PODLOGA, 1e-3, 1e3)).astype("f4")
-    light[a < .5] = -30
-    soft = light
-    for near_, wide in ((1.4, 2.5), (.5, 3.)):
-        soft = cv2.bilateralFilter(soft, 13, near_, wide)
-    lum = soft @ np.array([.3, .6, .1], "f4")
-    tint = hue(soft, lum, (a > .5).astype("f4"))
-    lum = np.where(lum < DUBOKO, DUBOKO + (lum - DUBOKO) * .35, lum)  # pukotine u stijeni su skoro crne i izgledaju kao rupe, pa se podignu više nego na zidu
-    sun = np.clip((lum - SUNCE[0]) / (SUNCE[1] - SUNCE[0]), 0, 1)[..., None]
-    return np.where((a > .5)[..., None], np.exp(lum[..., None] + tint) * (1 + (SJENA - 1) * (1 - sun)), c)
-
-
 def fill(c, a):
     """Prazno između komada popuni bojom susjeda, da umanjena slika ne dobije tamne rubove."""
     levels = [(c * a[..., None], a)]
@@ -175,46 +157,10 @@ def surface(c, solid, dark=.006, reach=40):
     return c
 
 
-def whole(d, path):
-    """Plohe u dubokim pukotinama nemaju svoj dio slike: dobiju svjetlo jedne tačke susjedne plohe s kojom dijele vrh."""
-    if not path.exists():
-        return d
-    from scipy.spatial import cKDTree
-    d, H = dict(d), np.load(path).astype(d["tocke"].dtype)
-    # Isto važi za prevrnute i uvučene plohe: ispekle su se skoro crne, a susjedi su svijetli, pa izgledaju kao rupe.
-    inner = np.einsum("kj,ijl->ikl", np.array([[2, 2, 2], [4, 1, 1], [1, 4, 1], [1, 1, 4]]) / 6, d["uv"])
-    m = np.zeros(len(d["uv"]))
-    for k in range(int(d["strana"].max()) + 1):
-        a = np.load(path.with_name(path.name.replace("skriveno", str(k))))
-        x, y = [np.clip((q * a.shape[0]).astype(int), 0, a.shape[0] - 1) for q in (inner[..., 0], 1 - inner[..., 1])]
-        m = np.where(d["strana"] == k, np.median(a[y, x, :3].astype("f4").mean(-1), 1) / SIVA_PODLOGA, m)
-    _, at = np.unique(np.round(d["tocke"].reshape(-1, 3) * 200).astype(int), axis=0, return_inverse=True)
-    at = at.ravel()
-    total, count = np.bincount(at, np.repeat(m, 3)), np.bincount(at)
-    near = ((total[at] - np.repeat(m, 3)) / np.maximum(count[at] - 1, 1)).reshape(-1, 3).mean(1)
-    bad = (m < .07) & (near > 2.2 * m + .02)
-    H = np.concatenate([H, d["tocke"][bad]])
-    print("crnih među svijetlim", int(bad.sum()))
-    for key in ("tocke", "uv", "strana", "vrsta", "uvt"):
-        d[key] = d[key][~bad]
-    corner = d["uv"] * .7 + d["uv"].mean(1, keepdims=True) * .3  # malo unutar plohe, ne na ivici komada
-    gap, at = cKDTree(d["tocke"].reshape(-1, 3)).query(H.reshape(-1, 3))
-    gap, at = gap.reshape(-1, 3), at.reshape(-1, 3)
-    best = np.take_along_axis(at, gap.argmin(1)[:, None], 1)[:, 0]
-    n = len(H)
-    print("skrivenih ploha", n, "bez susjeda", int((gap.min(1) > .01).sum()))
-    d["tocke"] = np.concatenate([d["tocke"], H])
-    d["uv"] = np.concatenate([d["uv"], np.repeat(corner.reshape(-1, 2)[best][:, None], 3, 1).astype(d["uv"].dtype)])
-    d["strana"] = np.concatenate([d["strana"], d["strana"][best // 3]])
-    d["vrsta"] = np.concatenate([d["vrsta"], d["vrsta"][best // 3]])
-    d["uvt"] = np.concatenate([d["uvt"], np.zeros((n, 3, 2), d["uvt"].dtype)])
-    return d
-
-
 info_path = out / "tvrdjava.json"
 info = json.loads(info_path.read_text("utf8")) if info_path.exists() else {}
 for name in sys.argv[3:]:
-    d = whole(np.load(src / f"{name}.npz"), src / f"{name}-skriveno.npy")
+    d = np.load(src / f"{name}.npz")
     P, uv, page = d["tocke"], d["uv"], d["strana"]
     uv = np.stack([uv[..., 0], 1 - uv[..., 1]], -1)  # slika počinje gornjim redom
     pages = int(page.max()) + 1
@@ -230,9 +176,7 @@ for name in sys.argv[3:]:
         # Kad se promijeni samo materijal, svjetlo ostaje: slika se preračuna s boje pri kojoj je ispečena na novu.
         if (src / f"{name}-boja-stara-{k}.npy").exists():
             c = c * np.clip(np.load(src / f"{name}-boja-{k}.npy")[..., :3].astype("f4") / np.maximum(np.load(src / f"{name}-boja-stara-{k}.npy")[..., :3].astype("f4"), .004), 0, 8)
-        if UMJESTO[name].get("svjetlo"):
-            c = only_light(surface(c, solid, dark=.05 * SIVA_PODLOGA, reach=14), solid)  # tlo pod samim zidom je crno, pa bi uz zid ostala crna crta
-        elif not (src / f"{name}-boja-{k}.npy").exists():
+        if not (src / f"{name}-boja-{k}.npy").exists():
             c = surface(c, solid)
         else:
             def painted(kinds):
@@ -242,10 +186,9 @@ for name in sys.argv[3:]:
                 return cv2.dilate(m, np.ones((3, 3), "u1")).astype("f4")
             c = clean(c, np.load(src / f"{name}-boja-{k}.npy")[..., :3].astype("f4"), solid, painted(DRVO), painted(POSIVJELO))
         c = fill(calm(c, solid), solid)
-        top_ = RASPON_SVJETLA if UMJESTO[name].get("svjetlo") else RASPON
-        im = np.sqrt(np.clip(c / top_, 0, 1)) * 255
+        im = np.sqrt(np.clip(c / RASPON, 0, 1)) * 255
         Image.fromarray((im + .5).astype("u1")).save(out / f"{name}-{k}.webp", quality=84, method=5)
-        print(name, k, a.shape[:2], "popunjeno", round(float(solid.mean()), 2), "preko raspona", round(float((c.max(-1) > top_).mean()), 4), (out / f"{name}-{k}.webp").stat().st_size // 1024, "KB")
+        print(name, k, a.shape[:2], "popunjeno", round(float(solid.mean()), 2), "preko raspona", round(float((c.max(-1) > RASPON).mean()), 4), (out / f"{name}-{k}.webp").stat().st_size // 1024, "KB")
     for k in range(pages):
         f = src / f"{name}-maska-{k}.npy"
         if f.exists():
@@ -291,6 +234,6 @@ for name in sys.argv[3:]:
         parts.append(dict(slika=k, tacaka=len(u), trouglova=len(tri), **(dict(snimak=snap, metara=size) if snap else {})))
     raw = b"".join(x.astype("<u2").tobytes() for x in V) + b"\0" * ((-sum(x.size for x in V) * 2) % 4) + b"".join(x.astype("<u4").tobytes() for x in I)
     (out / f"{name}.bin").write_bytes(raw)
-    info[name] = dict(slika=pages, maska=(out / f"{name}-0-m.webp").exists(), gustoca=GUSTOCA.get(name, 40), ponavljanje=top, od=[round(float(x), 4) for x in lo], korak=step, dijelovi=parts, raspon=RASPON_SVJETLA if UMJESTO[name].get("svjetlo") else RASPON, umjesto=UMJESTO[name])
+    info[name] = dict(slika=pages, maska=(out / f"{name}-0-m.webp").exists(), gustoca=GUSTOCA.get(name, 40), ponavljanje=top, od=[round(float(x), 4) for x in lo], korak=step, dijelovi=parts, raspon=RASPON, umjesto=UMJESTO[name])
     print(name, parts, len(raw) // 1024, "KB")
 info_path.write_text(json.dumps(info, indent=1), "utf8")

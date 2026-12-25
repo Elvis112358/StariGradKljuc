@@ -441,9 +441,12 @@ async function start() {
       if (!VIEWS[current].krug) { view(Object.keys(VIEWS).filter(k).sort((a, b) => far(a) - far(b))[0]); }
       back = was; enliven(true); if (!calm) orbit(true); return;
     }
-    const v = Object.keys(VIEWS).find((k) => VIEWS[k].film === name), eye = place(VIEWS[v].from, VIEWS[v].abs), there = camera.position.distanceTo(eye) < 1.5;
+    const v = Object.keys(VIEWS).find((k) => VIEWS[k].film === name), f = films.frame(name), eye = f ? new T.Vector3(...f.from) : place(VIEWS[v].from, VIEWS[v].abs), there = camera.position.distanceTo(eye) < 0.3;
     view(v); back = was; pending = name;
-    if (there) { flight = null; arrive(); }
+    if (there) flight = null;
+    else if (f && flight) Object.assign(flight, { b: eye, tb: new T.Vector3(...f.to), fb: f.fov });
+    else if (f) { camera.position.copy(eye); control.target.set(...f.to); fov = f.fov; lens(); }
+    if (!flight) arrive();
   }
   /** Jedan klik vraća na isto mjesto u modelu. */
   function home() {
@@ -551,6 +554,7 @@ async function start() {
 
   status.hidden = true;
   document.body.classList.add('ready');
+  const whole = Promise.resolve(past?.later?.()).then(redraw).catch((e) => console.warn('Logor:', e));
   const enter = $('enter');
   enter.disabled = false;
   enter.textContent = simple ? 'Otvori prikaz' : 'Zakorači u 1530.';
@@ -574,7 +578,7 @@ async function start() {
     setTimeout(() => { if (!document.body.classList.contains('entered')) return; $('intro').hidden = true; document.querySelector('button[data-view=logor]').focus({ preventScroll: true }); }, calm ? 0 : 900);
   };
   // Za provjeru iz konzole.
-  window.kljuc = { get ratio() { return [ratio, used, full]; }, get cost() { return clock.cost(); }, scene, camera, control, renderer, grid, films, gates, step, home, tap, view, setEra, setArt, past, today, VIEWS };
+  window.kljuc = { get ratio() { return [ratio, used, full]; }, get cost() { return clock.cost(); }, scene, camera, control, renderer, grid, films, gates, whole, step, home, tap, view, setEra, setArt, past, today, VIEWS };
 }
 
 start().catch((error) => {
