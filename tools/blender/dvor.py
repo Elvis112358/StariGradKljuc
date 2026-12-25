@@ -1,10 +1,11 @@
-"""Dvorište Tabora za snimak: posada oko vatre, subaša, konj, oružje i pokućstvo (docs/PODGRADJE-I-NAROD.md, dio 6).
+"""Ljudi i predmeti za snimke na jednom mjestu: dvorište Tabora, ulaz u tvrđavu i plato kod crkve (docs/PODGRADJE-I-NAROD.md, dijelovi 5 i 6).
 
-  blender -b -P tools/blender/dvor.py -- <ph/model> <mpfb/sys> <slike> <konj.blend> <izlaz.blend> [ko,ko,...]
+  MJESTO=tabor|kapija|crkva blender -b -P tools/blender/dvor.py -- <ph/model> <mpfb/sys> <slike> <konj.blend> <izlaz.blend> [ko,ko,...]
 
-Odjeća ide po čovjeku s drvoreza Kamengrada; raspored, lica, boje i predmeti su zamišljeni.
+Osmanska odjeća ide po čovjeku s drvoreza Kamengrada, a vlastela po dubrovačkim knjigama i stećcima; raspored, lica, boje i predmeti su zamišljeni.
 Mjesta su zadana prema oku snimka: P(d, s) je d metara pravo ispred posjetioca i s metara udesno."""
 import math
+import os
 import time
 
 import bpy
@@ -17,9 +18,10 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import selo  # noqa: E402
 from selo import ALL, KONJ, OUT, PH, blade, blob, bucket, g, grip, ground, konji, ljudi, person, place, r, shield, spear, stone, tube  # noqa: E402
 from ljudi import boxuv, coords, mesh, srgb  # noqa: E402
-from narod import HANGL, HANGR, arm, fist, kaftan, leg, stand  # noqa: E402
+from narod import HANGL, HANGR, LAN, SUKNO, arm, fist, gown, kaftan, leg, peasant, stand, step  # noqa: E402
 
-EYE, LOOK = Vector((1.6, 8.6, 0)), math.radians(232.74)
+SPOT = os.environ.get("MJESTO", "tabor")
+EYE, LOOK = {"tabor": (Vector((1.6, 8.6, 0)), math.radians(232.74)), "kapija": (Vector((97.4, -32., 0)), math.radians(138.87)), "crkva": (Vector((81.5, 177., 0)), math.radians(33.69))}[SPOT]
 AHEAD, RIGHT = Vector((math.sin(LOOK), math.cos(LOOK), 0)), Vector((math.cos(LOOK), -math.sin(LOOK), 0))
 FIRE = (5.4, -1.2)
 
@@ -177,7 +179,7 @@ def rack(at, turn):
     tube([put(1.142, .06, 1.25), put(1.142, .06, .09)], .002, "lan", srgb(0xd8cdb0), 5)
 
 
-def horse_at(at, heading, coat, gear, seed, post):
+def horse_at(at, heading, coat, gear, seed, post=None, hand=None):
     with bpy.data.libraries.load(KONJ) as (src, dst):
         dst.objects = ["konj"]
     base = dst.objects[0]
@@ -186,9 +188,10 @@ def horse_at(at, heading, coat, gear, seed, post):
     bpy.context.view_layer.update()
     obs, chin = konji.horse(base, coat, seed, gear)
     c = place(obs, g(*at), heading + math.pi) @ chin
-    p = g(*post)
-    tube([p - Vector((0, 0, .3)), p + Vector((.01, 0, .6)), p + Vector((0, .01, 1.25))], [.07, .065, .055], "kora", (.85, .78, .68), 14)
-    e = p + Vector((0, 0, 1.1))
+    if post:
+        p = g(*post)
+        tube([p - Vector((0, 0, .3)), p + Vector((.01, 0, .6)), p + Vector((0, .01, 1.25))], [.07, .065, .055], "kora", (.85, .78, .68), 14)
+    e = hand or p + Vector((0, 0, 1.1))
     tube([c.lerp(e, k / 10) - Vector((0, 0, .2 * math.sin(math.pi * k / 10))) for k in range(11)], .009, "lan", srgb(0x8a7650), 6)
     bpy.data.objects.remove(base)
 
@@ -292,11 +295,205 @@ def tabor():
     prop("wooden_bucket_01", g(*P(5.9, .55)), .5, .36)
 
 
+def falcon(p, facing, up=Vector((0, 0, 1))):
+    """Soko na ruci: tamna leđa, svijetla prsa s poprečnim prugama."""
+    f = Vector((facing.x, facing.y, 0)).normalized()
+    s = f.cross(up).normalized()
+    back, pale, bar, yellow = srgb(0x474540), srgb(0xd9cdb4), srgb(0x5a4a3a), srgb(0xc9982c)
+    axis = (up * .94 - f * .34).normalized()
+    prof = [(-.150, .014), (-.120, .030), (-.075, .050), (-.02, .063), (.04, .064), (.085, .052), (.11, .040), (.135, .041), (.16, .040), (.182, .028), (.192, .006)]
+    base, V, C, n = p + up * .20, [], [], 26
+    front = s.cross(axis) * -1
+    if front.dot(f) < 0:
+        front = -front
+    for i, (h, w) in enumerate(prof):
+        c = base + axis * min(h, .10) + (up * max(0, h - .10)) + f * max(0, h - .10) * .22
+        for j in range(n):
+            t = 2 * math.pi * j / n
+            V.append(c + (front * math.cos(t) + s * math.sin(t)) * w)
+            face = math.cos(t)
+            k = pale if face > .15 else back
+            if face > .15 and h < .10 and (i + int(j * 1.7)) % 3 == 0:
+                k = bar
+            if h > .15:
+                k = back
+            C.append(k)
+    ALL.append(mesh("soko", V, [(i * n + j, i * n + (j + 1) % n, i * n + n + (j + 1) % n, i * n + n + j) for i in range(len(prof) - 1) for j in range(n)], "vuna", tints=C))
+    boxuv(ALL[-1], .2)
+    for k in (-1, 1):  # krila sklopljena uz tijelo
+        a = base + axis * .095 + s * k * .052 - front * .012
+        b = base - axis * .16 - front * .045 + s * k * .012
+        W, F = [], []
+        for i in range(9):
+            u = i / 8
+            c = a.lerp(b, u) - front * .012 * math.sin(math.pi * u)
+            w = .040 * math.sin(math.pi * min(1, u * .8 + .18)) + .004
+            W += [c + front * w + s * k * .010, c + s * k * .022, c - front * w + s * k * .004]
+        F = [(i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3) for i in range(8) for j in range(2)]
+        ALL.append(mesh("krilo", W, F, "vuna", tuple(x * .85 for x in back)))
+        boxuv(ALL[-1], .2)
+        tube([base - axis * .085 + s * k * .022 + front * .02, p + s * k * .020 + up * .02, p + s * k * .020 + f * .03], [.017, .008, .006], "vuna", yellow, 8)
+    tube([base - axis * .13 - front * .02, base - axis * .22 - front * .045, base - axis * .29 - front * .06], [.022, .026, .020], "vuna", back, 8)
+    head = base + axis * .10 + up * .055 + f * .012
+    tube([head + f * .030, head + f * .052 - up * .004, head + f * .058 - up * .020], [.013, .008, .002], "gvozdje", srgb(0x4a4640), 8)
+    for k in (-1, 1):
+        blob(head + f * .026 + s * k * .028 + up * .006, (.007, .007, .007), "staklo", (.01, .01, .01), 1, 0, 10, 8)
+    for k in (-1, 1):  # kožni remenčići
+        tube([p + s * k * .02 + up * .02, p + s * k * .035 - up * .06, p + s * k * .02 - up * .16], .003, "kozac", srgb(0x5a3220), 5)
+
+
+def lift(at, z, make):
+    """Čovjek na bedemu: isti sklop, podignut sa tla na visinu z."""
+    n = len(ALL)
+    b, M = make()
+    dz = z - ground(*at)
+    for o in ALL[n:]:
+        o.data.transform(Matrix.Translation((0, 0, dz)))
+    return b, M
+
+
+def basket(p, size=.34):
+    """Pletena korpa na ruci."""
+    c = Vector(p) - Vector((0, 0, .30))
+    prof = [(.30, 0), (.42, .06), (.49, .35), (.50, .62), (.47, .62), (.44, .3), (.01, .10)]
+    V, C, n = [], [], 40
+    for i, (k, h) in enumerate(prof):
+        for j in range(n):
+            t = 2 * math.pi * j / n
+            w = 1 + .03 * math.sin(j * math.pi / 2 + i * math.pi)
+            V.append(c + Vector((math.cos(t) * k * size * w, math.sin(t) * k * size * w, h * size)))
+            C.append([x * (.65 if (j // 2 + i) % 2 else 1.05) for x in srgb(0x9a7a4c)])
+    ALL.append(mesh("korpa", V, [(i * n + j, i * n + (j + 1) % n, i * n + n + (j + 1) % n, i * n + n + j) for i in range(len(prof) - 1) for j in range(n)], "drvo", tints=C))
+    boxuv(ALL[-1], .5)
+    tube([c + Vector((math.cos(t) * size * .48, 0, size * .6 + math.sin(t) * size * .52)) for t in np.linspace(0, math.pi, 13)], .011, "drvo", srgb(0x8a6a40), 8)
+    for i in range(16):
+        blob(c + Vector((r.uniform(-.11, .11), r.uniform(-.11, .11), size * .58 + r.uniform(0, .04))), (.034, .034, .031), "vuna", srgb(r.choice((0x9a2a1c, 0xb8862c, 0x7f8a2c))), i, .08, 12, 9)
+
+
+def kapija():
+    st = stand
+    # Vlastelin sa sokolom, konj i konjušar
+    b, M = person("vlastelin", P(4.7, -1.15), P(.6, -1.9), dict(age=.66, koza="koza1", kosa=0x5a4636, duzina=.13, height=.56, muscle=.6, brada=.035),
+                  ([("neck01", (.16, -.10, 1)), *arm("L", (.34, -.22, -.9), (.10, -.93, .22)), *arm("R", (-.36, -.05, -.92), (.05, -.60, -.60)), *st(.12, -.14)], [], [fist("L", 62), fist("R", 35)]),
+                  dict(kroj=gown(0x4a2018, .30, .07, 0x2a2430, kapa=0x5c1f1a, obrub=0x9a6a3a, ogrtac=0x8e2a22, krzno=0x9a5a2c, postava=0x6b4a30), pojas=0x2a1a10, cipele=0x2b1e16, ogrtac_do=.2), 14)
+    if b:
+        blade(M, b, tilt=80)  # strmo, da korice ostanu pod ogrtačem
+        h = grip(b, "L")
+        F = (M.to_3x3() @ Vector((0, -1, 0))).normalized()
+        side = (M.to_3x3() @ Vector((1, 0, 0))).normalized()
+        falcon(h + Vector((0, 0, .045)), F * .55 + side * .85)
+    b, M = person("konjusar", P(5.35, 1.15), P(3.2, -.8), dict(age=.42, koza="koza3", kosa=0x6a4a2c, duzina=.10, height=.5, muscle=.62, brada=.008),
+                  ([("neck01", (.06, -.12, 1)), *arm("L", (.34, .02, -.93), (.05, -.45, -.88)), *arm("R", (-.42, -.35, -.80), (.05, -.80, .30)), *st(.12, -.10)], [], [fist("L", 30), fist("R", 65)]),
+                  dict(kroj=gown(0x5a4030, .42, .06, 0x6a2a24, kapa=0x3a3028), pojas=0x2a1a10, cipele=0x2b1e16), 15)
+    if not selo.WHO or "konj" in selo.WHO:
+        d = AHEAD * -.80 - RIGHT * .60
+        horse_at(P(7.3, 1.15), math.atan2(d.y, d.x), dict(dlaka=0x4a2917, tamno=0x120d0a, svijetlo=0x755338, griva=0x120d0a, noge=.55, lisa=1), dict(boja=0x7a2a1e, rub=0xc9a55a, sedlo=1), 1, None, grip(b, "R") if b else g(*P(5.4, .8), 1.3))
+    # Vlastelinka i pratilja
+    person("vlastelinka", P(5.9, -2.35), P(2.4, -.9), dict(gender=0., age=.48, koza="koza5", kosa=0x6a4326, height=.52, cupsize=.5, brow="eyebrow001"),
+           ([("neck01", (.05, -.10, 1)), *arm("L", (.28, -.26, -.9), (-.60, -.72, .02)), *arm("R", (-.28, -.26, -.9), (.58, -.74, 0)), *st(.05, -.06)], [], [fist("L", 40), fist("R", 40)]),
+           dict(kroj=gown(0x2c4438, .02, .10, obrub=0x8a6a34, ogrtac=0x26354a, postava=0x6b4a30), pojas=0xa8894a, rubac=0xf1ecdf, cipele=0x2b1e16, ogrtac_do=.10, ogrtac_oko=1.9), 16)
+    b, _ = person("pratilja", P(6.9, -2.75), P(4.0, -1.6), dict(gender=0., age=.36, koza="koza5", kosa=0x4a3020, height=.46, cupsize=.45, brow="eyebrow001"),
+                  ([("neck01", (-.06, -.18, 1)), *arm("L", (.36, -.10, -.92), (.02, -.50, -.86)), *arm("R", (-.28, -.24, -.9), (.50, -.80, .05)), *st(.05, -.05)], [], [fist("L"), fist("R", 40)]),
+                  dict(kroj=gown(0x7a6a4c, .03, .08, obrub=0x5a4a34), pojas=0x3a2617, rubac=0xe6dfcc, cipele=0x33241a), 33)
+    if b:
+        basket(grip(b, "L"))
+    # Kmet tjera tovar uz put prema vratima
+    b, M = person("kmet", P(11.6, -1.7), P(20, -1.0), dict(age=.62, koza="koza1", kosa=0x4a3524, duzina=.10, height=.42, muscle=.6, brada=.03),
+                  ([("spine03", (0, -.14, 1)), ("neck01", (.05, -.16, 1)), *HANGL, *arm("R", (-.30, -.30, -.85), (-.05, -.75, -.20)), *step(.30)], [], [fist("L", 35), fist("R")]),
+                  dict(kroj=peasant((LAN, 0xb7ab92, 0xa39a84), gunj=SUKNO, kapa=0x5a4a3a), pojas=0x5c2420, pojas_od="vuna", cipele=0x4a3422, zavrnuto=.03), 3)
+    if not selo.WHO or "konj" in selo.WHO:
+        horse_at(P(12.7, -.4), math.atan2(AHEAD.y, AHEAD.x), dict(dlaka=0x5a3c22, tamno=0x1a120c, svijetlo=0x8a6a48, griva=0x1a120c, noge=.5), dict(boja=0x8a7a5a, rub=0x4a3a28, tovar=1), 4, None, grip(b, "R") if b else g(*P(12.4, -1.4), 1.2))
+    # Straža na vratima i na bedemu iznad njih
+    guard = lambda nm, at, face, i: person(nm, at, face, dict(age=.5 + .1 * (i % 2), koza=("koza3", "koza1")[i % 2], kosa=0x4a3524, duzina=.08, height=.52, muscle=.7, brada=.02 * (i % 2) + .012),
+                                           ([("neck01", (0, -.10, 1)), *HANGL, *arm("R", (-.42, -.42, -.78), (-.15, -.75, .55)), *st(.12, -.12)], [], [fist("L", 30), fist("R")]),
+                                           dict(kroj=gown((0xb3a688, 0x8a7a5c)[i % 2], .46, .05, 0x5a4a3a, "lan", kapa=0x55524e), pojas=0x3a2617, cipele=0x33241a), 17 + i)
+    for i, at in enumerate((P(23.9, -1.7), P(23.6, 2.3))):
+        b, M = guard(f"strazar{i + 1}", at, P(10, 0), i)
+        if b:
+            spear(grip(b, "R"), 2.35, (.02, .03 * (1 - 2 * i)))
+    b, M = lift(P(26.6, 2.2), -7.28, lambda: guard("strazar3", P(26.6, 2.2), P(6, -3), 2))
+    # Iza posjetioca: žena i dječak dolaze stazom iz podgrađa
+    b, _ = person("kmetica", P(-5.4, .9), P(0, -.3), dict(gender=0., age=.5, koza="koza4", kosa=0x5a3d26, height=.42, cupsize=.45, brow="eyebrow001"),
+                  ([("spine03", (.03, -.16, 1)), ("neck01", (.05, -.10, 1)), *arm("L", (.36, .02, -.92), (.05, -.40, -.90)), *arm("R", (-.28, -.10, -.95), (-.05, -.35, -.93)), *step(.20)], [], [fist("L"), fist("R", 30)]),
+                  dict(kroj=peasant((LAN, 0, 0), rub=.07, haljina=True, gunj=0x5d5348, pregaca=0xa39678), pojas=0x6a2a24, pojas_od="vuna", rubac=0xe6dfcc, cipele=0x4a3422), 4)
+    if b:
+        basket(grip(b, "L"), .38)
+    person("djecak", P(-4.6, 1.75), P(0, .2), dict(age=.20, koza="koza5", kosa=0x8a6a42, duzina=.09, height=.45, muscle=.45, brow="eyebrow001"),
+           ([("neck01", (-.10, .02, 1)), *HANGL, *arm("R", (-.25, -.30, -.92), (-.05, -.65, -.70)), *step(.24)], [], [fist("L", 30), fist("R", 40)]),
+           dict(kroj=peasant((LAN, 0, 0), rub=.24, haljina=True, prljavo=.7), pojas=0x5a4a34, pojas_od="lan", bos=1), 7)
+
+
+def crkva():
+    st = stand
+    lan = lambda rub, i, **k: dict(kroj=peasant((LAN, 0xb7ab92, 0xa39a84), rub=rub, prljavo=.4, **k), cipele=0x4a3422)
+    # Fratar razgovara sa starcem i mladom majkom
+    person("fratar", P(5.2, -.55), P(4.4, 1.3), dict(age=.68, koza="koza2", kosa=0x5f564c, duzina=.045, tonzura=1, height=.48, weight=.6),
+           ([("neck01", (-.05, -.18, 1)), *arm("L", (.34, -.30, -.88), (-.10, -.92, .28)), *arm("R", (-.3, -.35, -.9), (.55, -.75, .02)), *st(.08, -.08)], [], [("L", (16, 20, 26, 32)), fist("R", 40)]),
+           dict(kroj=gown(0x6f675c, .03, .08), pojas=0xd8cdb0, pojas_od="lan", kapuljaca=1, cipele=0x4a3422), 13)
+    b, _ = person("starac", P(4.5, 1.05), P(5.2, -.7), dict(age=.95, koza="koza2", kosa=0xa39c90, duzina=.13, height=.40, weight=.45, muscle=.4, brada=.07),
+                  ([("spine03", (0, -.20, 1)), ("neck01", (0, -.16, 1)), *arm("L", (.22, -.42, -.86), (-.15, -.85, -.15)), *arm("R", (-.30, -.20, -.92), (.10, -.70, -.30)), *st(.08, -.08)], [], [fist("L"), fist("R", 40)]),
+                  dict(**lan(.03, 0, gunj=0x4a4038), pojas=0x3a2617, ogrtac=0x8f836e, ogrtac_do=.55, ogrtac_oko=1.8), 41)
+    if b:
+        e = grip(b, "L")
+        tube([Vector((e.x, e.y, g(e.x, e.y).z)), e + Vector((0, 0, .02)), e + Vector((.01, 0, .24))], [.012, .014, .017], "kora", (.8, .7, .58), 9)
+    b, _ = person("majka", P(5.8, 1.55), P(5.1, -.3), dict(gender=0., age=.42, koza="koza5", kosa=0x5a3d26, height=.45, cupsize=.55, brow="eyebrow001"),
+                  ([("neck01", (.10, -.22, 1)), *arm("L", (.26, -.42, -.86), (-.70, -.62, .16)), *arm("R", (-.26, -.40, -.86), (.66, -.70, .02)), *st(.05, -.06)], [], [fist("L", 30), fist("R", 30)]),
+                  dict(kroj=peasant((LAN, 0, 0), rub=.06, haljina=True, gunj=0x6a4a3a, pregaca=0xb0a486), pojas=0x5c2420, pojas_od="vuna", rubac=0xefe9da, cipele=0x4a3422), 42)
+    if b:  # povijeno dijete
+        c = grip(b, "L").lerp(grip(b, "R"), .5) + Vector((0, 0, .09))
+        d = (grip(b, "L") - grip(b, "R")).normalized()
+        tube([c - d * .27, c - d * .18, c, c + d * .12, c + d * .20], [.035, .068, .088, .078, .058], "lan", srgb(0xd9cfb8), 20)
+        for k in (-.16, -.08, 0, .08):
+            q = [c + d * k + Vector((math.cos(t) * d.y * .086 , -math.cos(t) * d.x * .086, math.sin(t) * .086)) for t in np.linspace(0, 2 * math.pi, 19)]
+            tube(q, .007, "vuna", srgb(0x7a2a24), 6)
+        blob(c + d * .24 + Vector((0, 0, .02)), (.062, .060, .062), "lan", srgb(0xe6dfcc), 7, .06)
+    person("djevojcica", P(5.15, 2.15), P(4.4, -.6), dict(gender=0., age=.18, koza="koza5", kosa=0x7a5434, duzina=.16, height=.42, brow="eyebrow001"),
+           ([("neck01", (.05, .06, 1)), *arm("L", (.24, -.30, -.92), (-.35, -.80, -.1)), *arm("R", (-.24, -.30, -.92), (.35, -.80, -.1)), *st(.05, -.06)], [], [fist("L", 40), fist("R", 40)]),
+           dict(kroj=peasant((LAN, 0, 0), rub=.18, haljina=True, prljavo=.5), pojas=0x5a4a34, pojas_od="lan", bos=1), 43)
+    # Klesar dovršava stećak: čekić, dlijeto, okresine i alat
+    block = Vector((90.25, 183.87, 0))
+    d = Vector((EYE.x - block.x, EYE.y - block.y, 0)).normalized()
+    side = Vector((-d.y, d.x, 0))
+    at = block + d * .35 + side * 1.25
+    b, M = person("klesar", (at.x, at.y), (block.x, block.y), dict(age=.56, koza="koza1", kosa=0x4a3a2c, duzina=.07, height=.5, muscle=.78, weight=.55, brada=.04),
+                  ([("spine03", (0, -.42, 1)), ("neck01", (0, -.45, 1)), *arm("L", (.26, -.55, -.78), (-.12, -.80, -.55)), *arm("R", (-.52, -.45, -.45), (.05, -.62, .75)), *st(.18, -.16)], [], [fist("L"), fist("R")]),
+                  dict(kroj=peasant((0xb3a688, 0x8a7f6a, 0x8a806c), kozna=0x6a4a30, kapa=0x4a3a2c, prljavo=.7), pojas=0x3a2617, cipele=0x33241a, zavrnuto=.20), 44)
+    if b:
+        h, f = grip(b, "R"), (M.to_3x3() @ Vector((0, -1, 0))).normalized()
+        up = (Vector((0, 0, 1)) + f * .35).normalized()
+        tube([h - up * .10, h + up * .20], [.013, .012], "drvo", srgb(0x9a7c58), 8)
+        tube([h + up * .20 - f * .07, h + up * .20 - f * .069, h + up * .20 + f * .069, h + up * .20 + f * .07], [.01, .034, .034, .01], "gvozdje", (.16, .15, .14), 10)
+        e = grip(b, "L")
+        tube([e + Vector((0, 0, .08)), e, e + f * .06 - Vector((0, 0, .13))], [.010, .010, .006], "gvozdje", (.22, .21, .2), 8)
+    for i in range(46):
+        a_, q_ = r.uniform(0, 2 * math.pi), r.uniform(.75, 1.7)
+        p = g(block.x + math.cos(a_) * q_, block.y + math.sin(a_) * q_)
+        stone(p + Vector((0, 0, .015)), r.uniform(.10, .30))
+    # Dvoje dolazi stazom iz podgrađa; pratilac nosi svijeće i hljeb
+    b, _ = person("gradjanin", P(9.6, 6.6), P(5.5, 2.2), dict(age=.6, koza="koza1", kosa=0x33241a, duzina=.12, height=.5, weight=.62, brada=.022),
+                  ([("neck01", (0, -.08, 1)), *HANGL, *arm("R", (-.28, -.10, -.95), (-.05, -.45, -.88)), *step(.26)], [], [fist("L", 30), fist("R", 35)]),
+                  dict(kroj=gown(0x2f3e57, .36, .07, 0x4a2a24, kapa=0x3a2620, obrub=0x5a4630), pojas=0x2e1c10, cipele=0x2b1e16), 10)
+    b, _ = person("gradjanka", P(9.4, 7.7), P(5.5, 3.3), dict(gender=0., age=.5, koza="koza4", kosa=0x6a4326, height=.5, cupsize=.5, brow="eyebrow001"),
+                  ([("neck01", (.06, -.10, 1)), *arm("L", (.36, .02, -.92), (.05, -.45, -.88)), *arm("R", (-.28, -.12, -.94), (-.02, -.40, -.92)), *step(.18)], [], [fist("L"), fist("R", 35)]),
+                  dict(kroj=gown(0x7d2f28, .03, .09, obrub=0x4a1c18), pojas=0x2e1c10, rubac=0xefe9da, cipele=0x2b1e16), 11)
+    if b:
+        basket(grip(b, "L"), .32)
+    # Čobanin sa štapom gleda dolinu iza posjetioca
+    b, _ = person("cobanin", P(-6.5, 3.2), P(-14, 9), dict(age=.7, koza="koza2", kosa=0x6b5f50, duzina=.13, height=.52, brada=.05),
+                  ([("neck01", (.06, -.12, 1)), *arm("L", (.38, -.62, -.70), (-.05, -.80, .45)), *arm("R", (-.24, -.10, -1), (.30, -.70, -.45)), *st(.12, -.12)], [], [fist("L"), fist("R", 40)]),
+                  dict(kroj=peasant((0xc2b697, 0xada183, 0x8f8570), gunj=0x4a3a2c, kapa=0x4a3c30, vrh=.11), pojas=0x3a2617, cipele=0x4a3422, ogrtac=0x8f836e, ogrtac_do=.45, ogrtac_oko=1.95, obod=.06), 12)
+    if b:
+        spear(grip(b, "L"), 1.85, (.04, .02), False)
+    if not selo.WHO or "ovce" in selo.WHO:
+        for i, (a_, q_, t) in enumerate(((-9.5, 5.5, 1.), (-10.8, 3.6, 2.3), (-12.2, 6.4, .2), (-11.6, 8.4, 4.1), (-14.0, 4.9, 3.0), (-8.6, 7.6, 5.2))):
+            selo.sheep(P(a_, q_), t, i + 1)
+
+
 if __name__ == "__main__":
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     t0 = time.time()
-    tabor()
+    {"tabor": tabor, "kapija": kapija, "crkva": crkva}[SPOT]()
     selo.join()
     bpy.ops.wm.save_as_mainfile(filepath=OUT, compress=True)
-    print("\nVATRA", [round(x, 2) for x in g(*P(*FIRE))], "GOTOVO", round(time.time() - t0, 1))
+    print("\nVATRA", [round(x, 2) for x in g(*P(*FIRE))] if SPOT == "tabor" else "", "GOTOVO", round(time.time() - t0, 1))

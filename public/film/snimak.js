@@ -16,7 +16,7 @@ in vec2 q; in vec3 vDir; in float vFar; flat in float vLight; out vec4 o;
 uniform sampler2D tScene, tSky, tMask, tNoise;
 uniform vec4 uLook;            // skretanje, nagib, tan(pola visine), odnos stranica
 uniform float uTime, uHigh, uSkyHigh, uAz, uGrain, uLevel;
-uniform vec3 uFire, uSmokeWind; uniform vec2 uPix; uniform vec4 uBirds[7]; uniform vec4 uFlags[3];
+uniform vec3 uFire, uSmokeWind; uniform vec2 uPix, uFloor; uniform vec4 uBirds[7]; uniform vec4 uFlags[3];
 const float PI = 3.14159265;
 float nz(vec2 p){ return textureLod(tNoise, p / 256., 0.).r; }
 float fbm(vec2 p){ return nz(p) * .55 + nz(p * 2.13 + 7.7) * .29 + nz(p * 4.31 + 3.1) * .16; }
@@ -53,7 +53,7 @@ void main(){
   for (int i = 0; i < 3; i++) { vec4 z = uFlags[i]; if (z.w <= 0.) continue; float x = (z.x - (uv.x - .5) * 2. * PI) / z.z, y = ((.5 - uv.y) * PI - z.y) / z.w; if (x > -.05 && x < 1.5 && abs(y) < 2.) {
     float k = smoothstep(0., .8, x) * smoothstep(1.5, 1.15, x) * smoothstep(2., 1.3, abs(y)); float w = sin(x * 7.5 - uTime * 6.3) * .6 + sin(x * 12.6 - uTime * 9.1 + 1.) * .25 + (nz(vec2(uTime * .8, float(i) * 9.)) - .5) * 1.2; to = uv + vec2(cos(x * 7.5 - uTime * 6.3) * z.z * .035 / (2. * PI), w * z.w * .30 / PI) * k; } }
   // ljudi i konji se jedva primjetno njišu i dišu, svako u svom ritmu
-  if (body > .05) { float ph = nz(at.xz * .4) * 40., up = clamp(at.y - uLevel - 2.6, 0., 2.); to = uv + vec2(sin(uTime * .83 + ph) * .6 + sin(uTime * 1.9 + ph * 1.7) * .25, sin(uTime * 1.45 + ph) * .35 + .1) * body * calm * up * .0085 / max(dist, 1.) / PI; }
+  if (body > .05) { float ph = nz(at.xz * .4) * 40., up = clamp(at.y - uFloor.x + uFloor.y * at.z, 0., 2.); to = uv + vec2(sin(uTime * .83 + ph) * .6 + sin(uTime * 1.9 + ph * 1.7) * .25, sin(uTime * 1.45 + ph) * .35 + .1) * body * calm * up * .0085 / max(dist, 1.) / PI; }
   vec4 c = scene(to, dx, dy); vec3 col = c.rgb;
   float nearFire = length(at - uFire); if (nearFire < 6.) col *= 1. + vec3(.42, .20, .06) * exp(-nearFire * .75) * (nz(vec2(uTime * 11., 2.)) + nz(vec2(uTime * 27., 9.)) - .7);
   col *= 1. + m.g * (gust - .5) * .22 * smoothstep(120., 8., dist);
@@ -94,16 +94,16 @@ void main(){
   col += gr * uGrain * (1. - .5 * dot(col, vec3(.33))); o = vec4(col, 1.);
 }`;
 
-export async function snimak(canvas, { folder, start, fire, level, flags = [], ready }) {
+export async function snimak(canvas, { folder, start, fire, level, floor = [level + 2.6, 0], flags = [], ready }) {
   const birds = new Float32Array(28), cloth = new Float32Array(12); cloth.set(flags.flat());
   let info, at, prog;
   const { gl, api, set, sharpen, noise, begin } = okvir(canvas, { start, draw({ t, look, step, width, height, triangle }) {
     for (let i = 0; i < 7; i++) { const a = t * (0.075 + i * 0.007) + i * 1.1, r = 26 + i * 7; birds[i * 4] = -78 + i * 6 + Math.cos(a) * r; birds[i * 4 + 1] = 62 + i * 4 + Math.sin(a * 1.7) * 5; birds[i * 4 + 2] = -104 + Math.sin(a) * r; birds[i * 4 + 3] = Math.sin(t * 8 + i * 2) * 0.45 * (Math.sin(t * 0.55 + i) > 0.1 ? 1 : 0.1) + 0.14; }
     for (const [i, n] of ['tScene', 'tSky', 'tMask', 'tNoise'].entries()) gl.uniform1i(at[n], i);
-    gl.uniform4f(at.uLook, ...look); gl.uniform3f(at.uStep, ...step); gl.uniform1f(at.uTime, t); gl.uniform1f(at.uHigh, info.visina); gl.uniform1f(at.uSkyHigh, info.nebo); gl.uniform1f(at.uGrain, 0.05); gl.uniform1f(at.uLevel, level); gl.uniform3f(at.uFire, ...fire); gl.uniform2f(at.uPix, 1 / width, 1 / height); gl.uniform4fv(at.uBirds, birds); gl.uniform4fv(at.uFlags, cloth);
+    gl.uniform4f(at.uLook, ...look); gl.uniform3f(at.uStep, ...step); gl.uniform1f(at.uTime, t); gl.uniform1f(at.uHigh, info.visina); gl.uniform1f(at.uSkyHigh, info.nebo); gl.uniform1f(at.uGrain, 0.05); gl.uniform1f(at.uLevel, level); gl.uniform3f(at.uFire, ...fire); gl.uniform2f(at.uFloor, ...floor); gl.uniform2f(at.uPix, 1 / width, 1 / height); gl.uniform4fv(at.uBirds, birds); gl.uniform4fv(at.uFlags, cloth);
     triangle();
   } });
-  prog = compile(gl, VERT, FRAG); gl.useProgram(prog); at = places(gl, prog, ['tScene', 'tSky', 'tMask', 'tNoise', 'uLook', 'uStep', 'uTime', 'uHigh', 'uSkyHigh', 'uGrain', 'uLevel', 'uFire', 'uPix', 'uBirds', 'uFlags']);
+  prog = compile(gl, VERT, FRAG); gl.useProgram(prog); at = places(gl, prog, ['tScene', 'tSky', 'tMask', 'tNoise', 'uLook', 'uStep', 'uTime', 'uHigh', 'uSkyHigh', 'uGrain', 'uLevel', 'uFire', 'uFloor', 'uPix', 'uBirds', 'uFlags']);
   set(3, noise, false);
   const [data, small, sky, mask] = await Promise.all([fetch(`${folder}/prizor.json`).then((r) => r.json()), picture(`${folder}/prizor-mali.webp`), picture(`${folder}/nebo.webp`), picture(`${folder}/maska.webp`)]);
   info = data; const first = set(0, small, true); set(1, sky, true); set(2, mask, false);

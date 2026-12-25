@@ -119,6 +119,8 @@ Pet do osam niskih stećaka (**P**: nema podatka za baš ovo mjesto): ploče 1,8
 
 **D** sa stećaka Radimlje (pretežno kraj 15. i 16. st, Hercegovina, [9]): muškarci u dugoj košulji i gaćama, kape sa šiljkom nagnutim unazad, mač, koplje, luk, buzdovan, pravougaoni štit; žene u dugoj haljini stegnutoj u struku.
 
+**Sokolarstvo, D.** Lov sa sokolom prikazan je na stećcima, a minijatura u Hrvojevom misalu (početak 15. st, pisan za Hrvoja Vukčića Hrvatinića, gospodara Donjih Kraja) pokazuje vlastelina na konju sa sokolom na ruci. Bosanski kraljevi su sokole slali kao poklon. (M. Hodžić, „Zabava i razonoda u srednjovjekovnoj Bosni“, Pro tempore 13, 2018, https://hrcak.srce.hr/file/321351, prema E. Kurtoviću i V. Ćurčiću.) Zato vlastelin na ulazu u tvrđavu drži sokola. Da je iko u Ključu imao sokola, nema zapisa (**P**).
+
 **Kmet** je u srednjovjekovnoj Bosni zavisni seljak na vlastelinskoj zemlji, koji daje rad i namirnice, održava dvorove, tvrđave i puteve. [10] Zato ga treba prikazati **na poslu za grad**, a ne samo u polju.
 
 Visine u prizoru: muškarci 1,62 do 1,72 m, žene 1,52 do 1,60 m (**P**). Lica različite dobi, koža potamnjela od sunca, bez jednakih lica i bez savršenih zuba i frizura.

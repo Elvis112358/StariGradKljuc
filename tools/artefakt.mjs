@@ -18,7 +18,7 @@ copy('three/three.module.js', path.join(three, 'build/three.module.js')); copy('
 copy('uvod/racunar.webp', wide); copy('uvod/telefon.webp', tall);
 
 // Uzak prozor na računaru i dalje dobija pun prizor.
-put('app.js', change(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), [['small = phone.matches', 'small = false'], [/ <a href="cinjenice\.html#podgradje">Više o tome<\/a>\./g, '']]));
+put('app.js', change(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), [['small = phone.matches', 'small = false'], [/ <a href="cinjenice\.html#podgradje">Više o tome<\/a>\./g, ''], [/<a href="knjiga\.html">(.*?)<\/a>/g, 'putopisu']]));
 put('index.html', change(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), [
   ['<!doctype html>', '<!DOCTYPE html>'],
   [/<title>.*?<\/title>/, `<title>Ključ na Sani, 1530. Novi prizor</title>

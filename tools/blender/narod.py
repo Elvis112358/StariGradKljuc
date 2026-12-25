@@ -178,6 +178,19 @@ def tuck(c, under, cape):
         if hit: setco(ob, v)
 
 
+def lay_over(c, ob, under, gap=.012):
+    """Rubac leži preko odjeće: tačka koja bi potonula izdigne se tik iznad nje."""
+    from mathutils.bvhtree import BVHTree
+    trees = [BVHTree.FromPolygons([v.co.copy() for v in u.data.vertices], [tuple(p.vertices) for p in u.data.polygons]) for u in under]; v = coords(ob); mid = Vector(c.bones["spine05"]); up = Vector(c.bones["neck01"])
+    for tree in trees:
+        for i in np.flatnonzero(v[:, 2] < up.z + .06):
+            q = Vector(v[i]); loc, n, _, d = tree.find_nearest(q, .06)
+            if loc is None: continue
+            out = loc - Vector((mid.x, mid.y, min(loc.z, up.z) - .12)); n = n if n.dot(out) > 0 else -n
+            if (q - loc).dot(n) < gap: v[i] = q + n * (gap - (q - loc).dot(n))
+    setco(ob, v); return ob
+
+
 def apron(c, tint, hem, mat="lan", wide=.95, seed=0, bib=False):
     ob, q = c.cut(lambda p: hem < p[2] < c.hip + .15 and p[1] < 0 and abs(math.atan2(p[0], -p[1])) < wide, mat, tone(tint), 2, "helper-skirt")
     s = np.clip((c.hip + .15 - q[:, 2]) / (c.hip + .15 - hem), 0, 1); modify(ob, "SMOOTH", factor=.5, iterations=12)
@@ -216,7 +229,7 @@ def peasant(boje, rub=.30, gunj=None, noge=.05, pregaca=None, kapa=None, kozna=N
         if pregaca: out += apron(c, pregaca, hem + .06, seed=c.seed)
         if kozna: out += apron(c, kozna, c.knee + .05, "kozac", .85, c.seed, True)
         if kapa: out.append(cap(c, kapa, c.wear.get("obod", .055), .010, vrh))
-        if c.wear.get("rubac"): out.append(scarf(c, c.wear["rubac"], c.seed))
+        if c.wear.get("rubac"): out.append(lay_over(c, scarf(c, c.wear["rubac"], c.seed), [coat]))
         if c.wear.get("ogrtac"): out += cloak(c, c.wear["ogrtac"], c.wear.get("ogrtac_do", .62), c.wear.get("ogrtac_oko", 1.9), "vuna", c.seed)
         return coat, c.hip + .13, out
     return cloth
@@ -234,7 +247,7 @@ def gown(boja, rub, siroko=.05, hlace=0x3a3230, mat="vuna", krzno=None, ogrtac=N
         if rub > .12: h, qh = c.cut(lambda p: c.ankle + .03 < p[2] < c.knee + .20 and not c.on_arm(p), "vuna", tone(hlace), 1); setco(h, coords(h) + normals(h) * (.004 + c.folds(qh, 9, (1, 1, 2.6), 2) * .0015)[:, None]); out.append(h)
         if ogrtac: cape = cloak(c, ogrtac, c.wear.get("ogrtac_do", .14), c.wear.get("ogrtac_oko", 2.15), c.wear.get("ogrtac_od", "vuna"), c.seed, postava, krzno); tuck(c, [coat, sk], cape[0]); out += cape
         if kapa: out.append(cap(c, kapa, c.wear.get("obod", .055), .016))
-        if c.wear.get("rubac"): out.append(scarf(c, c.wear["rubac"], c.seed, .07, "lan"))
+        if c.wear.get("rubac"): out.append(lay_over(c, scarf(c, c.wear["rubac"], c.seed, .07, "lan"), [coat]))
         if c.wear.get("kapuljaca"):  # spuštena kapuljača habita
             nb = c.bones["neck01"]; V, F, n = [], [], 40
             for i in range(n):

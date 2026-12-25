@@ -12,12 +12,12 @@ export const FILMS = {
   sokak: {
     folder: 'selo', eye: [154, 141.5, 1.66], az: 192.6, reach: 1.6, start: { yaw: 0, pitch: 0.06, fov: 60 },
     label: 'Snimak iz podgrađa: kuće od brvana pokrivene šimlom, kmetovi, vlastela i stoka, a gore tvrđava. Povucite da se osvrnete, klikom idite dalje.',
-    fire: [0, -1000, -1], level: -120, sound: { river: 2.6, mix: [0.16, 0, 1.5] },
+    fire: [0, -1000, -1], level: -120, floor: [-1.66, 0], sound: { river: 2.6, mix: [0.16, 0, 1.5] },
   },
   tabor: {
-    folder: 'tabor', eye: [1.6, 8.4, 1.65], az: 232.74, reach: 1.4, start: { yaw: 0.02, pitch: 0.05, fov: 62 },
-    label: 'Snimak iz dvorišta Tabora: osmanska posada, bunar i zgrade između bedema i kula. Povucite da se osvrnete, klikom idite dalje.',
-    fire: [0, -1000, -1], level: -120, sound: { mix: [0.05, 0, 1.3] },
+    folder: 'tabor', eye: [1.6, 8.6, 1.65], az: 232.74, reach: 1.4, start: { yaw: 0.02, pitch: 0.05, fov: 62 },
+    label: 'Snimak iz dvorišta Tabora: osmanska posada oko vatre, zapovjednik, konj i oružje između bedema i kula. Povucite da se osvrnete, klikom idite dalje.',
+    fire: [-1.2, -1.66, -5.4], level: -120, floor: [-1.65, 0], sound: { fire: -0.22, mix: [0.05, 0.9, 1.1] },
   },
   soba: {
     folder: 'kula', inside: true, abs: true, eye: [71, -48, 12], az: -39.54, reach: 0.7, start: { yaw: -0.10, pitch: -0.04, fov: 62 },
