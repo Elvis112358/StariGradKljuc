@@ -63,7 +63,7 @@ def density(e, n, bk):
     return np.where(rg > 900, wild, d + (wild - d) * step(rg, 650, 900))
 def slope(e, n, w=2.): return np.hypot(ground(e + w, n) - ground(e - w, n), ground(e, n + w) - ground(e, n - w)) / (2 * w)
 
-VIEWS = {"logor": dict(eye=(475.2, 303.6, 1.95), to=(452, 279, 6.4), fov=56), "podgradje": dict(eye=(182, 208, -64), to=(116, 60, -30), fov=50, abs=1), "ulica": dict(eye=(166, 144, 1.75), to=(134, 128, 3.5), fov=62), "kuca": dict(eye=(158, 116, 1.75), to=(140, 110, 1.6), fov=50), "crkva": dict(eye=(79, 176, 1.75), to=(92, 190, 5.), fov=62), "dvor": dict(eye=(97.5, -27., 1.7), to=(107.5, -41.5, 2.6), fov=52), "tabor": dict(eye=(1.6, 8.6, 1.65), to=(-5.5, 3.2, 1.75), fov=58), "taborulaz": dict(eye=(27, -5.5, 1.7), to=(14, -5, 4.2), fov=56), "cobanin": dict(eye=(106, 146, 1.7), to=(94, 154, 1.6), fov=50), "sredina": dict(eye=(154, 141.5, 1.66), to=(143.6, 95, 9.), fov=60), "prozor": dict(eye=(68.84, -52.56, 6.9), to=(58.84, -52.56, 6.9), fov=60, abs=1), "bunar": dict(eye=(139.5, 125.5, 1.65), to=(130, 131, 2.2), fov=58), "kovacnica": dict(eye=(150.5, 131.5, 1.65), to=(143, 133, 1.6), fov=48)}
+VIEWS = {"logor": dict(eye=(475.2, 303.6, 1.95), to=(452, 279, 6.4), fov=56), "podgradje": dict(eye=(182, 208, -64), to=(116, 60, -30), fov=50, abs=1), "ulica": dict(eye=(166, 144, 1.75), to=(134, 128, 3.5), fov=62), "kuca": dict(eye=(158, 116, 1.75), to=(140, 110, 1.6), fov=50), "crkva": dict(eye=(81.5, 177., 1.66), to=(90.5, 190.5, 5.2), fov=62), "kapija": dict(eye=(97.4, -32., 1.66), to=(110.5, -47., 8.2), fov=62), "tabor": dict(eye=(1.6, 8.6, 1.65), to=(-5.5, 3.2, 1.75), fov=58), "taborulaz": dict(eye=(27, -5.5, 1.7), to=(14, -5, 4.2), fov=56), "cobanin": dict(eye=(106, 146, 1.7), to=(94, 154, 1.6), fov=50), "sredina": dict(eye=(154, 141.5, 1.66), to=(143.6, 95, 9.), fov=60), "prozor": dict(eye=(68.84, -52.56, 6.9), to=(58.84, -52.56, 6.9), fov=60, abs=1), "bunar": dict(eye=(139.5, 125.5, 1.65), to=(130, 131, 2.2), fov=58), "kovacnica": dict(eye=(150.5, 131.5, 1.65), to=(143, 133, 1.6), fov=48)}
 v = VIEWS[A.get("pogled", "logor")]; EYE = np.array(v["eye"], "f8"); TO = np.array(v["to"], "f8")
 if not v.get("abs"): EYE[2] += float(ground(EYE[0], EYE[1])); TO[2] += float(ground(TO[0], TO[1]))
 say("oko", EYE.round(1))
@@ -207,9 +207,14 @@ for name in {o.data.materials[0].name for o in walls if o.type == "MESH"}:
     if name == "litica": bpy.data.materials[name].name = "x"; [o.data.materials.clear() or o.data.materials.append(bpy.data.materials["tlo"]) or give(o, stijena=np.full(len(o.data.vertices), 2.), prag=np.full(len(o.data.vertices), .24), obala=np.full(len(o.data.vertices), 99.), dubina=np.full(len(o.data.vertices), -9.)) for o in walls if o.data.materials[0].name == "x"]; continue
     s = Net(name); t, *rgb = TINT.get(name, (None, .5, .45, .4))
     if t:
-        uv = s.n("UVMap").outputs[0]; q = s.scale(uv, 256.); col = s.tex(TEX / f"{t}.webp", q).outputs[0]; nn = None
+        uv = s.n("UVMap").outputs[0]; q = s.scale(uv, 256.); col = s.tex(TEX / f"{t}.webp", q).outputs[0]; nn = None; again = t in ("kamen", "bedem", "malter")
+        if again: q2 = s.scale(uv, 256., add=(.37, .43, 0)); part = s.step(s.add(s.mul(s.noise(3.1, 3), .75), s.mul(s.noise(.42, 2), .25)), .478, .522); part.node.label = "drugo"; col = s.mix(part, col, s.tex(TEX / f"{t}.webp", q2).outputs[0])  # isti zid s drugog mjesta snimka, da se uzorak ne ponavlja
         dirt = s.noise(2.3, 6, None, .62); col = s.mix(1., col, tuple(rgb), "MULTIPLY"); col = s.mix(1., col, s.mix(s.step(dirt, .33, .66), (.62, .60, .56), (1.08, 1.06, 1.02)), "MULTIPLY"); rain = s.noise(.8, 4, s.scale(s.pos, (1, 1, .09))); col = s.mix(1., col, s.mix(s.step(rain, .36, .62), (.72, .72, .70), (1.03, 1.02, 1)), "MULTIPLY")
-        if (TEX / f"{t}_n.webp").exists(): k = s.n("NormalMap"); s.set(k.inputs[1], s.tex(TEX / f"{t}_n.webp", q, data=True).outputs[0]); k.inputs[0].default_value = 1.2; nn = k.outputs[0]
+        if t in ("kamen", "bedem", "malter", "crijep"):  # mahovina na gornjim ivicama, lišaj i zelenilo u vlažnim prugama
+            up = s.n("SeparateXYZ"); s.set(up.inputs[0], s.nor); moss = s.mul(s.step(s.add(up.outputs[2], s.mul(s.noise(.31, 5), .7)), .72, 1.05), s.step(s.noise(1.9, 4), .40, .56)); green = s.mul(s.mul(s.math("SUBTRACT", 1., s.step(rain, .30, .50)), s.step(s.noise(3.7, 5), .50, .64)), .45)
+            col = s.mix(s.mul(moss, .85), col, s.mix(s.noise(.12, 3), (.040, .052, .016), (.110, .118, .040))); col = s.mix(green, col, s.mix(1., col, (.62, .74, .50), "MULTIPLY"))
+            liche = s.mul(s.step(s.noise(.21, 4, None, .6), .60, .66), s.step(s.noise(2.7, 2), .50, .62)); col = s.mix(s.mul(liche, .55), col, (.52, .50, .40))
+        if (TEX / f"{t}_n.webp").exists(): k = s.n("NormalMap"); nt_ = s.tex(TEX / f"{t}_n.webp", q, data=True).outputs[0]; s.set(k.inputs[1], s.mix(part, nt_, s.tex(TEX / f"{t}_n.webp", q2, data=True).outputs[0]) if again else nt_); k.inputs[0].default_value = 1.2; nn = k.outputs[0]
         s.done(s.bsdf(col, .92, s.bump(dirt, .012, nn), Specular_IOR_Level=.25))
     else: s.done(s.bsdf(tuple(rgb), .7))
 camp = append(S / "lj/out/logor.blend") + [o for f_ in A.get("narod", "").split(",") if f_ for o in append(S / f_)]
@@ -287,15 +292,19 @@ if "suma" not in A.get("bez", ""):
     w = np.maximum(clump * .34, np.maximum(step(d, .1, .3) * (1 - step(d, .5, .75)) * .9, step(b, 2, 4) * (1 - step(b, 6, 14)) * .55 * step(noise(e / 14, n / 14), .35, .6))) * (dline(e, n, PATHS) > 7) * (dline(e, n, FORT) > 15) * (s_ < 1.5) * (b > 1.5) * step(np.hypot(e - 466, n - 296), 20, 30) * ~((e > 82) & (e < 196) & (n > 92) & (n < 206)); ok = rng.random(k) < w; w = rng.integers(0, len(scrub), ok.sum()); scatter("zbunje", scrub, e[ok], n[ok], (.5 + rng.random(ok.sum()) ** 2.6 * 2.9) / hb[w], w, .08, .08, wide=rng.uniform(1.0, 1.7, ok.sum()))
     e, n = ring(5, 70, .02); stones = models("rock_moss_set_01", ["rock"], (.85, .85, .8), 0) + models("rock_moss_set_02", ["rock"], (.85, .85, .8), 0); e, n = rng.uniform(-330, 700, 9000), rng.uniform(-330, 560, 9000); b, _ = bank(e, n); s_ = slope(e, n, 3); w = np.maximum(step(s_, .5, .9) * .22 * step(noise(e / 19, n / 19), .45, .65), (abs(b) < 3) * .35) * (dline(e, n, PATHS) > 4) * (np.hypot(e - 466, n - 296) > 16); ok = rng.random(9000) < w; scatter("kamenje", stones, e[ok], n[ok], rng.uniform(.12, 1., ok.sum()) ** 1.8 * .9 + .1, sink=.15, lean=.3)
 
+if (ROOT / "public/film/tvrdjava/bilje.json").exists():  # žbunje na stijeni oko tvrđave, isto kao na stranici
+    if not bpy.data.collections.get("zbunje"): scrub = models("searsia_lucida", ["_a", "_b", "_c", "_d", "_e"], (.62, .72, .46), .4); hb = np.array([h_of(o) for o in scrub])
+    q = np.array(json.loads((ROOT / "public/film/tvrdjava/bilje.json").read_text("utf8"))); w = (q[:, 6] * 97).astype(int) % len(scrub); scatter("zbunje2", scrub, q[:, 0], q[:, 1], q[:, 3] / hb[w], w, .08, .08, z=q[:, 2], wide=q[:, 7])
+
 # ---------- svjetlo, kamera ----------
 az, el = [math.radians(float(x)) for x in A.get("sunce", "128,39").split(",")]; sd = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
-sun = bpy.data.objects.new("sunce", bpy.data.lights.new("sunce", "SUN")); sc = bpy.context.scene; sc.collection.objects.link(sun); sun.rotation_euler = sd.to_track_quat("Z", "Y").to_euler(); sun.data.energy = float(A.get("jacina", 4.2)); sun.data.angle = math.radians(.55); sun.data.color = (1, .90, .76)
+sun = bpy.data.objects.new("sunce", bpy.data.lights.new("sunce", "SUN")); sc = bpy.context.scene; sc.collection.objects.link(sun); sun.rotation_euler = sd.to_track_quat("Z", "Y").to_euler(); sun.data.energy = float(A.get("jacina", 4.2)); sun.data.angle = math.radians(.55); sun.data.color = tuple(float(x) for x in A.get("boja", "1,.90,.76").split(","))
 hdr = bpy.data.images.load(str(S / f"ph/hdri/{A.get('nebo', 'table_mountain_2_puresky')}_4k.hdr")); W_, H_ = hdr.size; px = np.empty(W_ * H_ * 4, "f4"); hdr.pixels.foreach_get(px); lum = px.reshape(H_, W_, 4)[..., :3].sum(-1); r_, c_ = np.unravel_index(lum[H_ // 2:].argmax(), lum[H_ // 2:].shape); saz = c_ / W_; say("sunce na nebu: el", round(r_ / (H_ / 2) * 90, 1), "az", round(saz * 360, 1), "maks", lum.max(), "srednje", lum[H_ // 2:].mean() / 3); del px
 w = bpy.data.worlds.new("nebo"); sc.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); tc, mp, ev, bg, ou = [nt.nodes.new("ShaderNode" + x) for x in ("TexCoord", "Mapping", "TexEnvironment", "Background", "OutputWorld")]; ev.image = hdr
 # slika neba: u = .5 je smjer +Y... Blender: u = atan2(y,-x)/2pi + .5; okreni tako da sunce sa slike padne na az
 u_dir = (saz - .5) * 2 * math.pi; img_ang = math.pi - u_dir; want = math.pi / 2 - az; mp.inputs["Rotation"].default_value = (0, 0, img_ang - want)
 cl = nt.nodes.new("ShaderNodeVectorMath"); cl.operation = "MINIMUM"; cl.inputs[1].default_value = (6, 6, 6); nt.links.new(tc.outputs[0], mp.inputs[0]); nt.links.new(mp.outputs[0], ev.inputs[0]); nt.links.new(ev.outputs[0], cl.inputs[0]); nt.links.new(cl.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = float(A.get("svod", 1.)); nt.links.new(bg.outputs[0], ou.inputs[0])
-fire = json.loads((D / "oznake1530.json").read_text("utf8"))["vatra"]; lamp = bpy.data.objects.new("vatra", bpy.data.lights.new("vatra", "POINT")); sc.collection.objects.link(lamp); lamp.location = (fire[0], fire[1], fire[2] + .5); lamp.data.energy = 90; lamp.data.color = (1, .42, .12); lamp.data.shadow_soft_size = .25
+fire = json.loads((D / "oznake1530.json").read_text("utf8"))["vatra"] if "vatra" not in A else [float(x) for x in A["vatra"].split(",")]; lamp = bpy.data.objects.new("vatra", bpy.data.lights.new("vatra", "POINT")); sc.collection.objects.link(lamp); lamp.location = (fire[0], fire[1], fire[2] + .5); lamp.data.energy = float(A.get("plamen", 90)); lamp.data.color = (1, .42, .12); lamp.data.shadow_soft_size = .25
 cam = bpy.data.objects.new("kamera", bpy.data.cameras.new("kamera")); sc.collection.objects.link(cam); sc.camera = cam; cam.location = EYE; cam.rotation_euler = Vector(TO - EYE).to_track_quat("-Z", "Y").to_euler(); cam.data.clip_end = 60000; cam.data.clip_start = .05
 rw, rh = int(A.get("w", 1600)), int(A.get("h", 800)); cam.data.sensor_fit = "VERTICAL"; cam.data.angle_y = math.radians(v["fov"])
 if "pano" in A: cam.data.type = "PANO"; cam.data.panorama_type = "EQUIRECTANGULAR"; d_ = TO - EYE; cam.rotation_euler = (math.pi / 2, 0, -math.atan2(d_[0], d_[1]))
@@ -304,11 +313,18 @@ sc.render.threads_mode = "FIXED"; sc.render.threads = int(A.get("niti", 6)); sc.
 if "kadar" in A: x0, y0, x1, y1 = map(float, A["kadar"].split(",")); sc.render.use_border = sc.render.use_crop_to_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = x0, x1, 1 - y1, 1 - y0
 vl = sc.view_layers[0]; vl.use_pass_z = True; vl.use_pass_normal = True; vl.use_pass_diffuse_color = True; vl.use_pass_object_index = True; vl.cycles.denoising_store_passes = True; sc.render.film_transparent = "prozirno" in A
 f = sc.render.image_settings; f.media_type = "MULTI_LAYER_IMAGE"; f.file_format = "OPEN_EXR_MULTILAYER"; f.color_depth = "32" if False else "16"; f.exr_codec = "ZIP"; sc.render.filepath = A["izlaz"]
-CLASS = {**{k: 2 for k in ("trava1", "trava2", "trava3", "trava4", "bilje", "obala")}, "suma": 3, "zbunje": 3, "sana": 1}
+CLASS = {**{k: 2 for k in ("trava1", "trava2", "trava3", "trava4", "bilje", "obala")}, "suma": 3, "zbunje": 3, "zbunje2": 3, "sana": 1}
 for o in bpy.data.objects:
     if o.name in CLASS: o.pass_index = CLASS[o.name]
 for k, c_ in CLASS.items():
     for o in (bpy.data.collections[k].objects if k in bpy.data.collections else ()): o.pass_index = c_
 for o in camp: o.pass_index = 4 if o.type == "MESH" and any(x in o.name for x in ("koza", "vuna", "barsun", "lan", "kosa", "dlaka", "kozac")) else 5
 if "spremi" in A: bpy.ops.wm.save_as_mainfile(filepath=A["spremi"], compress=False)
+if "peci" in A:
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); import peci; peci.flora(mask, noise, ROOT / "public/film/tvrdjava/bilje.json") if A["peci"] == "bilje" else peci.run(A, S); say("GOTOVO"); sys.exit(0)
+if "karta" in A:  # tlo odozgo, sa sjenom zidova, kuća i raslinja koje se samo ne vidi: karta=istok,sjever,širina
+    e_, n_, w_ = map(float, A["karta"].split(",")); cam.data.type = "ORTHO"; cam.data.ortho_scale = w_; cam.data.sensor_fit = "AUTO"; cam.location = (e_, n_, 900); cam.rotation_euler = (0, 0, 0); cam.data.clip_end = 3000
+    for o in bpy.data.objects:
+        if not o.name.startswith("tlo"): o.visible_camera = False
+    say("na karti", [o.name for o in bpy.data.objects if o.name.startswith("tlo")])
 say("crtam"); bpy.ops.render.render(write_still=True); say("GOTOVO")

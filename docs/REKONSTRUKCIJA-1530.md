@@ -102,6 +102,10 @@ Na nekoliko mjesta 3D model prelazi u unaprijed izračunatu sliku istog modela: 
 
 Sve dodato je `speculative`; izvori i uzori su u [PODGRADJE-I-NAROD.md](PODGRADJE-I-NAROD.md), a za posjetioca u `cinjenice.html#podgradje`. Dolina kroz prozor kule je snimljena iz istog modela, ali je prikazana malo smanjena i spuštena, da se iz sobe vidi i polje, a ne samo nebo. Zato se iz tog kadra ne smiju čitati uglovi ni udaljenosti.
 
+## Snimljena površina tvrđave (računar, 1530, jutro)
+
+Zidovi, krovovi i stijena tvrđave imaju svjetlo i kamen izračunate u Cyclesu i upisane na samu mrežu modela (`public/film/tvrdjava/`). Oblik, visine i raspored su isti kao u modelu; ništa nije dodato ni pomjereno. Novo je samo ovo, i sve je `speculative`: mahovina na gornjim ivicama, lišaj i vlažne pruge na zidovima, i žbunje na policama stijene (`bilje.json`, raspoređeno po nagibu, isto u snimku i u modelu). Raspored pojedinih kamenova na zidu dolazi iz snimaka materijala i ne pokazuje stvarni slog kamena u Ključu.
+
 ## Raslinje, voda, svjetlo
 
 Na računaru je od 25.12.2026. (`svijet1530.js`) cijela dolina 6 × 6 km i horizont do 24 km. Sana je nacrtana cijelim tokom kroz dolinu, oko 10,3 km. Prije toga je bilo samo oko 900 m rijeke, a uzvodno i nizvodno je ostajalo suho korito. Druge rijeke u ovom dijelu doline nema ni na OpenStreetMapu ni na satelitskom snimku. Širina i tok su današnji; da je rijeka 1530. tekla istim koritom je pretpostavka. Dubina, dno i brzaci su `speculative`, kao i raspored šume, livada i pojedinih stabala. Podloge su snimljeni materijali s drugih mjesta, ne fotografije Ključa. Nebo je prava fotografija neba, ali ne iznad Ključa.

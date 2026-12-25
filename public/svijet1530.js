@@ -603,11 +603,11 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
   const get = async (url, as = 'arrayBuffer') => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r[as](); };
   const loader = new T.TextureLoader(), group = new T.Group();
   const read = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const [fine, meta, midBuffer, farBuffer, tex, leaves, shrubs, trees, coverPx, shadePx, maskPx, skies, gltf, camp] = await Promise.all([
+  const [fine, meta, midBuffer, farBuffer, tex, leaves, shrubs, trees, coverPx, shadePx, maskPx, skies, gltf, camp, ledges] = await Promise.all([
     loadDetail(patchMeta.insets, false), get('data/daljina1530.json', 'json'), get('data/dolina1530.bin'), get('data/planine1530.bin'), layers(), atlas('drvece'), atlas('grmlje'), get(`${TEX}drvece.json`, 'json'),
     pixels('data/pokrov1530.png'), picture('data/svjetlo1530.png'), pixels('data/mask1530.png'),
     Promise.all(['jutro', 'zalazak'].map((n) => picture(`${TEX}${DAY[n].sky}.webp`, false, false, 1))),
-    read.loadAsync('data/kljuc1530.glb'), read.loadAsync('data/logor1530.glb'),
+    read.loadAsync('data/kljuc1530.glb'), read.loadAsync('data/logor1530.glb'), get('film/tvrdjava/bilje.json', 'json'),
   ]);
   const patch = new Patch(patchMeta, patchBuffer, fine);
   const grid = (q, buffer) => { const d = Float32Array.from(new Int16Array(buffer), (v) => v * q.scale); return { ...q, d, y(e, n) {
@@ -656,9 +656,9 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
   const mask = await loader.loadAsync('data/mask1530.png');
   mask.colorSpace = T.NoColorSpace; mask.flipY = false;
   const pspan = (patchMeta.size - 1) * patchMeta.step;
-  const add = (geometry, material, order, shadows) => { for (const part of divide(geometry)) { const m = new T.Mesh(part, material); m.receiveShadow = true; m.castShadow = shadows; m.renderOrder = order; group.add(m); } };
+  const add = (geometry, material, order, shadows, name = '') => { for (const part of divide(geometry)) { const m = new T.Mesh(part, material); m.name = name; m.receiveShadow = true; m.castShadow = shadows; m.renderOrder = order; group.add(m); } };
   const nearGround = soil(tex, { mask, bounds: new T.Vector4(patchMeta.west, patchMeta.north, pspan, -pspan) });
-  for (const g of [thin(gridGeometry(patchMeta.size, pspan, patchMeta.west, -patchMeta.north, (e, n, i) => patch.data[i]), patchMeta.size, patchMeta.size, 0.12, { hole: punch(patchMeta, fine) }), ...fine.map((q) => thin(insetGeometry(q, q.light), q.cols, q.rows, 0.04))]) add(g, nearGround, 1, true);
+  for (const g of [thin(gridGeometry(patchMeta.size, pspan, patchMeta.west, -patchMeta.north, (e, n, i) => patch.data[i]), patchMeta.size, patchMeta.size, 0.12, { hole: punch(patchMeta, fine) }), ...fine.map((q) => thin(insetGeometry(q, q.light), q.cols, q.rows, 0.04))]) add(g, nearGround, 1, true, 'tlo');
   const inside = (e, n, d) => e > patchMeta.west + d && e < patch.east - d && n < patchMeta.north - d && n > patch.south + d;
   add(thin(gridGeometry(valley.size, 2 * half, -half, -half, (e, n, i) => {
     const out = Math.max(Math.abs(e), Math.abs(n)), crown = 11 * step(Math.hypot(e - 190, n - 110), 1400, 1700) * step(cover[(((C - 1 - ((i / C) | 0)) * C) + (i % C)) * 4], 100, 170);
@@ -702,6 +702,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
     if (Math.hypot(e - cx, n - cn) > 1900 || distanceToLine([x, y], axis.filter((q) => Math.hypot(q[0] - x, q[1] - y) < 160)) < h + 4 || Math.hypot(x - 466, y - 296) < 30 || a < 0.35) continue;
     bush.push([x, ground(x, y) - 0.2, -y, 1.2 + b * 2.4, k, a * 40, b, 1.4]);
   }
+  for (const [e, n, y, h, kind, turn, tone, wide] of ledges) bush.push([e, y - 0.08, -n, h, kind, turn, tone, wide]); // žbunje na policama stijene, isto kao u snimljenoj površini
   const wood = treeMaterials(leaves, K0, 2 * K0.length), scrub = treeMaterials(shrubs, K1, 2 * K1.length);
   const cast = (q) => q[0] > -330 && q[0] < 760 && q[2] < 470 && q[2] > -640;
   for (const [items, mats, limit] of [[list, wood, 700], [bush, scrub, 500]]) {
@@ -827,7 +828,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
     });
   }
   animate(0);
-  return { group, patch, ground, light, shade, animate, detail, fog, model: gltf.scene, solid: () => { const m = []; gltf.scene.traverse((o) => { if (o.isMesh) m.push(o); }); return m; }, far: 42000 };
+  return { group, patch, ground, light, shade, animate, detail, fog, layers: tex, model: gltf.scene, solid: () => { const m = []; gltf.scene.traverse((o) => { if (o.isMesh) m.push(o); }); return m; }, far: 42000 };
 }
 
 /** Logor: likovi, konji, šatori i oprema. Četvrti kanal boje po vrhu je zaklonjenost neba. */

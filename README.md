@@ -66,6 +66,16 @@ Traži Blender 5.3 i Python s `numpy`, `opencv-python`, `Pillow` i `OpenEXR`. `F
 
 Soba u kuli ide drugačije: `soba.py` računa posebno dan, vatru i svijeće, `slojevi.py` ih pretvara u slojeve koje stranica miješa uživo, a `lik.py`, `lik_slika.py` i `tempera.py` prave kralja i portret.
 
+### Snimljena površina tvrđave
+
+Zidovi, krovovi i stijena tvrđave mogu se obilaziti sa svih strana, a izgledaju kao snimci: Cycles izračuna svjetlo i kamen u svakoj tački površine i upiše ih u sliku omotanu oko mreže (`public/film/tvrdjava/`). Vrijedi za jutro; u zalazak se vidi model sa živim svjetlom.
+
+1. `blender -b -P tools/film/film.py -- pogled=kapija bez=trava,suma model=kljuc.blend peci=bilje` raspoređuje žbunje po stijeni (samo kad se mijenja stijena).
+2. Isto s `peci=grad strana=4096 gustoca=40 spp=24` računa zidove i krovove (oko 25 minuta), a `peci=stijene` stijenu. Dijelovi su u `DIJELOVI` u `peci.py`. Još jednom s `maska=1` (dvije minute) daje raspored kamena, potreban za oštrinu izbliza.
+3. `python tools/film/peci_slike.py FILM_RAD/pec public/film/tvrdjava grad stijene` pravi slike i mrežu za stranicu.
+
+Poslije svake izmjene tvrđave ili stijene u modelu površinu treba ponovo izračunati, inače se jutro i zalazak razlikuju.
+
 ## Railway
 
 Railway prati GitHub granu `main` i pokreće `npm start` (Node, port `PORT` iz Railway okruženja). Healthcheck je `/`. Izmjene na grani trebaju same pokrenuti novi deployment; provjera je opisana u `CLAUDE.md`. Postojeća domena ostaje ista.

@@ -1,0 +1,254 @@
+{
+ "grad": {
+  "slika": 3,
+  "maska": true,
+  "gustoca": 40,
+  "ponavljanje": 13.6866465078125,
+  "od": [
+   65.1497,
+   -90.9128,
+   -17.7036
+  ],
+  "korak": 0.0019322528969496489,
+  "dijelovi": [
+   {
+    "slika": 0,
+    "tacaka": 16,
+    "trouglova": 8
+   },
+   {
+    "slika": 0,
+    "tacaka": 1388,
+    "trouglova": 1520,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 33,
+    "trouglova": 15,
+    "snimak": "daske",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 4482,
+    "trouglova": 4408,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 7158,
+    "trouglova": 3709,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 174,
+    "trouglova": 155,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 3830,
+    "trouglova": 1886,
+    "snimak": "simla",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 24,
+    "trouglova": 12
+   },
+   {
+    "slika": 1,
+    "tacaka": 2862,
+    "trouglova": 2865,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 8,
+    "trouglova": 4,
+    "snimak": "daske",
+    "metara": 1.4
+   },
+   {
+    "slika": 1,
+    "tacaka": 263,
+    "trouglova": 123,
+    "snimak": "daske",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 2082,
+    "trouglova": 1619,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 6075,
+    "trouglova": 3113,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 3034,
+    "trouglova": 2322,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 24445,
+    "trouglova": 12040,
+    "snimak": "simla",
+    "metara": 2.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 3116,
+    "trouglova": 1786
+   },
+   {
+    "slika": 2,
+    "tacaka": 1903,
+    "trouglova": 1008,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 611,
+    "trouglova": 495,
+    "snimak": "daske",
+    "metara": 1.4
+   },
+   {
+    "slika": 2,
+    "tacaka": 11313,
+    "trouglova": 5559,
+    "snimak": "daske",
+    "metara": 2.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 2428,
+    "trouglova": 1283,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 25073,
+    "trouglova": 13037,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 1961,
+    "trouglova": 990,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 49766,
+    "trouglova": 23214,
+    "snimak": "simla",
+    "metara": 2.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 40,
+    "trouglova": 20,
+    "snimak": "sindra",
+    "metara": 2.0
+   }
+  ],
+  "raspon": 1.6,
+  "umjesto": {
+   "ime": "tvrdjava_"
+  }
+ },
+ "grad-dopuna": {
+  "slika": 1,
+  "maska": true,
+  "gustoca": 40,
+  "ponavljanje": 11.220002220703124,
+  "od": [
+   65.1851,
+   -90.8297,
+   -16.3985
+  ],
+  "korak": 0.0019281229469925165,
+  "dijelovi": [
+   {
+    "slika": 0,
+    "tacaka": 605,
+    "trouglova": 238
+   },
+   {
+    "slika": 0,
+    "tacaka": 87,
+    "trouglova": 40,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 73,
+    "trouglova": 42,
+    "snimak": "daske",
+    "metara": 1.4
+   },
+   {
+    "slika": 0,
+    "tacaka": 424,
+    "trouglova": 167,
+    "snimak": "daske",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 753,
+    "trouglova": 348,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 3647,
+    "trouglova": 1653,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 545,
+    "trouglova": 253,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 1558,
+    "trouglova": 596,
+    "snimak": "simla",
+    "metara": 2.0
+   }
+  ],
+  "raspon": 1.6,
+  "umjesto": {
+   "ime": "samo-dopuna"
+  }
+ }
+}
