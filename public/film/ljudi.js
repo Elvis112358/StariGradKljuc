@@ -1,7 +1,7 @@
 /**
  * Ljudi na oživljenoj tvrđavi: straža na bedemima, posao u dvorištu i posada u Taboru.
  * Tijela i odjeća su isti kao na snimljenim mjestima (tools/blender/hod.py), a kosti se pomjeraju na grafici.
- * Ko je gdje piše u raspored.js. Raspored, lica i boje su zamišljeni.
+ * Ko je gdje piše u raspored.js.
  */
 import * as T from 'three';
 import { CAST, schedule } from './raspored.js';

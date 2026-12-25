@@ -104,16 +104,7 @@ Sve dodato je `speculative`; izvori i uzori su u [PODGRADJE-I-NAROD.md](PODGRADJ
 
 ## Snimljena površina tvrđave (računar, 1530, jutro)
 
-Zidovi, krovovi i stijena tvrđave imaju svjetlo i kamen izračunate u Cyclesu i upisane na samu mrežu modela (`public/film/tvrdjava/`). Oblik, visine i raspored su isti kao u modelu; ništa nije dodato ni pomjereno. Novo je samo ovo, i sve je `speculative`: mahovina na gornjim ivicama, lišaj i vlažne pruge na zidovima, i žbunje na policama stijene (`bilje.json`, raspoređeno po nagibu, isto u snimku i u modelu). Raspored pojedinih kamenova na zidu dolazi iz snimaka materijala i ne pokazuje stvarni slog kamena u Ključu. Boja kamena je naknadno pomjerena iz smeđe u svijetli krečnjak, a sjena je posvijetljena, da odgovara stijeni na kojoj tvrđava stoji. Nijansa je izabrana okom, nije izmjerena na zidovima.
-
-### Oživljena tvrđava
-
-Klik na vrata „Oživi tvrđavu“ prebacuje model na snimljenu površinu, uz pokret i zvuk. Zidovi, krovovi i položaji ostaju isti. Dodato je samo ovo, i sve je `speculative`:
-
-- **Ljudi** (`public/film/raspored.js`, `ljudi.js`): straža na bedemima i pred ulazom, žena s vedrom, drvosječa i vlastelin u dvorištu, vojnici u Taboru, ukupno trinaest. Koliko je ljudi bilo u tvrđavi, gdje su stajali i kako su izgledali, ne zna se. Odjeća prati iste uzore kao u podgrađu i na snimku dvorišta Tabora ([PODGRADJE-I-NAROD.md](PODGRADJE-I-NAROD.md)). Srednjovjekovna i osmanska posada vide se istovremeno zato što prizor spaja dva vremena.
-- **Zastave** (`zivot.js`): četiri plave na kulama starog dijela i crvena na Taboru. Bez znakova su, jer nije poznato koja je zastava stajala na Ključu.
-- **Ptice:** jato čavki oko kula.
-- **Zvuk** (`zvuk.js`): vjetar, čavke i sitne ptice, lepršanje zastava, udaljen čekić i sjekira. Napravljen je u pregledniku, nije snimak.
+Zidovi, krovovi i stijena tvrđave imaju svjetlo i kamen izračunate u Cyclesu i upisane na samu mrežu modela (`public/film/tvrdjava/`). Oblik, visine i raspored su isti kao u modelu; ništa nije dodato ni pomjereno. Novo je samo ovo, i sve je `speculative`: mahovina na gornjim ivicama, lišaj i vlažne pruge na zidovima, i žbunje na policama stijene (`bilje.json`, raspoređeno po nagibu, isto u snimku i u modelu). Raspored pojedinih kamenova na zidu dolazi iz snimaka materijala i ne pokazuje stvarni slog kamena u Ključu.
 
 ## Raslinje, voda, svjetlo
 

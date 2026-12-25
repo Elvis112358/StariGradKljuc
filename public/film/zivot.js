@@ -1,6 +1,6 @@
 /**
  * Život na tvrđavi poslije klika na vrata: zastave na vjetru, čavke oko kula i ljudi (ljudi.js).
- * Zastave su bez znakova i zamišljene; crvena na Taboru je ista kao u modelu, samo se ovdje pokreće.
+ * Zastave su bez znakova; crvena na Taboru je ista kao u modelu, samo se ovdje pokreće.
  */
 import * as T from 'three';
 import { ljudi } from './ljudi.js';
