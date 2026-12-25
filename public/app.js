@@ -120,8 +120,10 @@ function setupFullscreen(phone) {
     toTop(); // „Nazad“ pamti mjesto na stranici
     page.classList.add('immersive');
     // Uz #vrijeme u adresi preglednik bi pri izlazu sam krenuo prema hronologiji i uzeo fokus dugmetu.
-    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
-    history.pushState({ prizor: true }, ''); // „Nazad“ izlazi iz prizora, a ne sa stranice.
+    try {
+      if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+      history.pushState({ prizor: true }, ''); // „Nazad“ izlazi iz prizora, a ne sa stranice.
+    } catch { /* u tuđem okviru adresa se možda ne smije mijenjati; „Izlaz“ radi i bez toga */ }
     try { (page.requestFullscreen || page.webkitRequestFullscreen)?.call(page, { navigationUI: 'hide' })?.catch?.(() => {}); } catch { /* ostaje prikaz preko stranice */ }
   }
   function close() {
