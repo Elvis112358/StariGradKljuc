@@ -4,6 +4,7 @@ import { HeightGrid, toScene } from './geo.js';
 import { nextRatio, restGap, stopwatch } from './brzina.js';
 import { steady } from './kamera.js';
 import { first } from './uvod.js';
+import { filmed } from './film/film.js';
 import { buildMapped, buildSpeculative, buildTerrain } from './layers.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,7 +19,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Uz svaki pogled stoji šta je odakle: maketa, drvorez, pisani izvor, karta ili pretpostavka. Gdje se maketa i drvorez razlikuju, vrijedi maketa. */
 const ZAVOD = '<a target="_blank" rel="noopener" href="https://www.kulturnonaslijedjeusk.ba/bs/clanak/graditeljska-cjelina-stari-grad-kljuc/55">Zavod za zaštitu kulturnog naslijeđa USK</a>';
 const VIEWS = {
-  logor: { from: [475.2, 303.6, 2.5], to: [452, 279, 6.4], fov: 56, focus: [[290, 120, -90], 330], sure: 'speculative', title: 'Logor na Sani',
+  logor: { film: 'logor', from: [475.2, 303.6, 2.5], to: [452, 279, 6.4], fov: 56, focus: [[290, 120, -90], 330], sure: 'speculative', title: 'Logor na Sani',
     text: 'Ovdje stoji crtač. Poslanstvo cara Ferdinanda noćilo je 30. augusta 1530. „preko Sane, na jednom polju“.',
     source: { 'Drvorez': 'šator, čovjek koji pokazuje, onaj u šatoru, kuće i crkva na padini.', 'Maketa': 'sve kule i bedemi gore na stijeni, prema rekonstrukciji Aleksandra Deroka.', 'Zaključeno': 'mjesto logora, po tome kako se odavde nižu stijena, kule i Ljubica.', 'Karta': 'Sana je nacrtana po današnjem toku. Kako je tekla 1530. nije zabilježeno.', 'Pretpostavka': 'vatra, konji, kola, lica, odjeća, boje i svjetlo.' } },
   podgradje: { abs: true, from: [182, 208, -64], to: [116, 60, -30], fov: 50, focus: [[130, 90, -50], 170], sure: 'speculative', title: 'Podgrađe',
@@ -36,6 +37,7 @@ const VIEWS = {
   doksat: { abs: true, from: [109, -60, 19], to: [145, -87, 13], fov: 50, focus: [[146, -84, 0], 55], sure: 'speculative', title: 'Kulica na stijeni',
     text: 'Mala okrugla kula na vrhu stijene usred grada. Odavde se vidi cijela dolina.',
     source: { 'Maketa': 'stijena i kulica s dva prozorčića i zvonastim krovom.', 'Drugi izvori': `stijene unutar zidina, „gradske doksate“, spominje ${ZAVOD}.`, 'Pretpostavka': 'visina i tačan oblik stijene.' } },
+  soba: { film: 'soba', abs: true, from: [97, -12, 6], to: [72, -47, 9], fov: 58, focus: [[71, -48, 6], 55], sure: 'speculative', title: 'Soba u kuli', text: 'Unutrašnjost osmougaone kule. Pogledajte portret na zidu.', source: { 'Pretpostavka': 'cijela soba, namještaj i portret. O unutrašnjosti kule nema zapisa.' } },
   kula: { abs: true, from: [97, -12, 6], to: [72, -47, 9], fov: 58, focus: [[71, -48, 6], 55], sure: 'speculative', title: 'Osmougaona kula',
     text: 'Najviša kula, na uzdignutom kraju grada. Iz njenog kruništa diže se okrugla kulica.',
     source: { 'Maketa': 'osam strana, krunište, kulica s kupastim krovom i zid koji se spušta niz procjep.', 'Karta': 'mjesto i širina ostataka.', 'Drugi izvori': `masivnu višeugaonu kulu na ovoj stijeni opisuje ${ZAVOD}, bez datiranja.`, 'Drvorez': 'crta je kao četvrtastu, s krovom preko cijele kule. Ovdje je maketa imala prednost.' } },
@@ -186,6 +188,7 @@ async function start() {
   const ground = (e, n) => (era === '1530' && past ? past.ground(e, n) : grid.y(e, n));
   const place = ([e, n, up], abs) => new T.Vector3(e, abs ? up : ground(e, n) + up, -n);
 
+  let films = null; // snimljena mjesta, samo na računaru
   let dirty = true, flight = null, fov = 45, current = 'logor', intro = false;
   const redraw = () => { dirty = true; };
 
@@ -217,8 +220,14 @@ async function start() {
     lens(); redraw();
   }
 
+  /** Iz snimka se izlazi tako da model preuzme isti kadar. */
+  function unfilm() { const f = films?.leave(); if (f) { fov = f; camp = 0; flight = null; feet(false); lens(); redraw(); } return !!f; }
+
   function view(name, instant) {
     const v = simple ? SIMPLE : era === 'today' ? TODAY : VIEWS[name];
+    if (films?.on && films.on.name === v.film && !instant) { const s = films.on.f.start; films.on.step.fill(0); films.on.look(s.yaw, s.pitch, s.fov); return; }
+    unfilm(); feet(false); left = null;
+    if (films && v.film) films.load(v.film).catch(() => {});
     current = name; intro = false;
     for (const b of document.querySelectorAll('button[data-view]')) {
       const chosen = era === '1530' && b.dataset.view === name;
@@ -232,6 +241,43 @@ async function start() {
     $('blend-box').hidden = era !== '1530' || name !== 'logor';
   }
 
+  // Hodanje: tipke WASD i strelice, ili klik na mjesto kuda se želi. Pješak ostaje na visini očiju, a iz zraka se leti.
+  const keys = new Set(), WALK = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0], KeyA: [0, -1], KeyD: [0, 1] }, TURN = { ArrowLeft: -1, ArrowRight: 1, KeyQ: -1, KeyE: 1 }, ray = new T.Raycaster();
+  let foot = false, pace_ = 0, left = null;
+  function feet(v) { if (foot === v) return; foot = v; control.minDistance = v ? 0.2 : 4; control.enableZoom = !v; if (v) { const d = control.target.clone().sub(camera.position).setLength(1); control.target.copy(camera.position).add(d); } }
+  addEventListener('keydown', (e) => { if (!document.body.classList.contains('entered') || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|SUMMARY)$/.test(e.target.tagName)) return; if (WALK[e.code] || TURN[e.code]) { keys.add(e.code); e.preventDefault(); } });
+  addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+  function walk(dt) {
+    let ahead = 0, aside = 0, turn = 0; for (const k of keys) { const w = WALK[k]; if (w) { ahead += w[0]; aside += w[1]; } turn += TURN[k] || 0; }
+    const going = ahead || aside; pace_ += ((going ? 1 : 0) - pace_) * Math.min(1, dt * 6);
+    if (films?.on) {
+      if (turn) films.on.turn(turn * dt * 1.1, 0);
+      if (!going) return;
+      const v = (films.on.f.inside ? 0.8 : 1.5) * pace_ * dt;
+      if (films.walk(ahead * v, aside * v) || films.on.f.inside) return;
+      left = films.on.name; unfilm(); feet(true);
+    }
+    if (!going && !turn) return;
+    flight = null; if (Number(blend.value) > 0) setArt(0); if (!foot) feet(true);
+    const d = control.target.clone().sub(camera.position), high = camera.position.y - ground(camera.position.x, -camera.position.z);
+    if (turn) d.applyAxisAngle(new T.Vector3(0, 1, 0), -turn * dt * 1.1);
+    const air = high > 7, f = d.clone(); if (!air) f.y = 0; f.normalize(); const r = new T.Vector3(-f.z, 0, f.x).normalize(), v = (air ? Math.min(70, 6 + high * 0.7) : 3.4) * pace_ * dt * (keys.size && going ? 1 : 0);
+    camera.position.addScaledVector(f, ahead * v).addScaledVector(r, aside * v);
+    if (!air) camera.position.y += (ground(camera.position.x, -camera.position.z) + 1.75 - camera.position.y) * Math.min(1, dt * 5);
+    control.target.copy(camera.position).add(d); redraw();
+  }
+  /** Klik u prizor vodi na to mjesto: na tlo pred zidom ili na snimljeno mjesto ako je blizu. */
+  function tap(from, dir) {
+    const o = new T.Vector3(...from), d = new T.Vector3(...dir).normalize(); let hit = null, step = 0.5;
+    for (let t = 1; t < 2500; t += step) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < ground(x, -z)) { hit = t; break; } step = Math.max(0.5, t * 0.01); }
+    ray.set(o, d); ray.far = hit ?? 2500; const solid = past?.solid?.() ?? []; const wall = solid.length ? ray.intersectObjects(solid, false)[0] : null;
+    const t = wall ? Math.max(0, wall.distance - 4) : hit; if (t === null || t < 1.5) return;
+    let to = o.clone().addScaledVector(d, t); const spot = films?.near(to, Math.min(28, 6 + t * 0.12)); if (spot && spot !== films.on?.name) { const name = Object.keys(VIEWS).find((k) => VIEWS[k].film === spot); if (name) return view(name); }
+    left = films?.on?.name ?? left; unfilm(); feet(false); setArt(0);
+    const h = ground(to.x, -to.z) + 1.75, b = new T.Vector3(to.x, h, to.z), flat = new T.Vector3(d.x, Math.max(-0.12, Math.min(0.12, d.y * 0.4)), d.z).normalize(), far = camera.position.distanceTo(b);
+    flight = { t: 0, a: camera.position.clone(), b, ta: control.target.clone(), tb: b.clone().addScaledVector(flat, 30), fa: fov, fb: 58, ca: camp, cb: 0, lift: far < 40 ? 0 : Math.min(50, far * 0.1), time: Math.min(4.6, 1.1 + far / 70) }; redraw();
+  }
+
   /** Dok je drvorez vidljiv kamera miruje; inače bi se crtež i model razišli. */
   function setArt(value) {
     blend.value = value; art.style.opacity = value / 100; art.hidden = value <= 0;
@@ -242,6 +288,7 @@ async function start() {
   /** Kadar koji je posjetilac namjestio čeka ga kad se vrati iz „Danas“ u 1530. i obrnuto. */
   const kept = {};
   function setEra(name) {
+    unfilm();
     const again = name === era ? null : kept[name];
     kept[era] = { from: camera.position.clone(), to: control.target.clone(), fov, camp };
     era = name;
@@ -288,12 +335,12 @@ async function start() {
 
   for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => { if (era !== '1530') setEra('1530'); view(b.dataset.view); };
   // Ko odmah krene okretati ili zumirati, ne čeka kraj uvoda: drvorez nestaje, a kamera sluša ruku.
-  for (const n of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(n, () => { if (intro) { intro = false; flight = null; setArt(0); } }, { capture: true, passive: true });
+  for (const n of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(n, () => { if (intro) { intro = false; flight = null; setArt(0); left = 'logor'; } }, { capture: true, passive: true });
   for (const b of document.querySelectorAll('button[data-era]')) b.onclick = () => setEra(b.dataset.era);
   for (const b of document.querySelectorAll('button[data-light]')) {
     b.onclick = () => {
       for (const o of document.querySelectorAll('button[data-light]')) o.setAttribute('aria-pressed', o === b);
-      past?.light(b.dataset.light, scene); redraw();
+      unfilm(); past?.light(b.dataset.light, scene); redraw();
     };
   }
   blend.oninput = () => {
@@ -302,6 +349,14 @@ async function start() {
     if (!flight && (camera.position.distanceTo(place(v.from)) > 0.3 || control.target.distanceTo(place(v.to)) > 0.3)) go(v);
   };
 
+  if (!simple && !small) {
+    films = filmed({ host: root, camera, control, ground, changed(name) { $('sound').hidden = !films?.FILMS[name]?.sound; } });
+    const load = films.load; films.load = (n) => load(n).then((a) => { a.tap = tap; return a; });
+    $('sound').onclick = () => { films.loud = !films.loud; $('sound').textContent = films.loud ? 'Zvuk: uključen' : 'Zvuk: isključen'; };
+    let down = null; renderer.domElement.addEventListener('pointerdown', (e) => { down = e.button === 0 ? [e.clientX, e.clientY, performance.now()] : null; });
+    renderer.domElement.addEventListener('pointerup', (e) => { if (!down || era !== '1530' || !control.enabled || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || performance.now() - down[2] > 450) return; const b = root.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), camera); tap(ray.ray.origin.toArray(), ray.ray.direction.toArray()); });
+    renderer.domElement.addEventListener('wheel', (e) => { if (!foot) return; e.preventDefault(); fov = Math.min(72, Math.max(22, fov * Math.exp(e.deltaY * 0.0009))); lens(); redraw(); }, { passive: false });
+  }
   resize();
   setEra(era);
   setArt(0);
@@ -329,6 +384,16 @@ async function start() {
     dirty = true;
   }
 
+  const morning = () => era === '1530' && document.querySelector('button[data-light=jutro]').getAttribute('aria-pressed') === 'true';
+  /** Kamera je stigla: ako je mjesto snimljeno, model se pretopi u snimak. */
+  function arrive() { const f = VIEWS[current].film; if (films && f && morning() && Number(blend.value) === 0 && (films.FILMS[f].inside || films.near(camera.position, 1.5) === f)) films.enter(f); }
+  /** Pješak koji zastane blizu snimljenog mjesta priđe mu i uđe u snimak. */
+  let still = 0; function rest(now) {
+    if (!films || films.on || flight || !foot || !morning()) { still = now; return; }
+    const spot = films.near(camera.position, 5); if (!spot) { left = null; still = now; return; } if (keys.size || spot === left || now - still < 350) { if (keys.size) still = now; return; }
+    const b = new T.Vector3(...films.eye(spot)), d = control.target.clone().sub(camera.position).setLength(30); current = Object.keys(VIEWS).find((k) => VIEWS[k].film === spot) ?? current; films.load(spot);
+    flight = { t: 0, a: camera.position.clone(), b, ta: camera.position.clone().add(d), tb: b.clone().add(d), fa: fov, fb: fov, ca: camp, cb: camp, lift: 0, time: 0.9 }; feet(false);
+  }
   let seen = true, last = performance.now(), drawn = 0;
   new IntersectionObserver(([x]) => { seen = x.isIntersecting; redraw(); }).observe(root);
   const ease = (t) => t * t * (3 - 2 * t);
@@ -370,9 +435,11 @@ async function start() {
       fov = flight.fa + (flight.fb - flight.fa) * k;
       camp = flight.ca + (flight.cb - flight.ca) * k;
       lens();
-      if (flight.t === 1) flight = null;
+      if (flight.t === 1) { flight = null; arrive(); }
       dirty = true;
     }
+    walk(dt); rest(now);
+    if (films?.covers) return; // snimak prekriva model, pa se model ne crta
     follow(dt);
     // Kamera ne smije pod teren.
     const floor = ground(camera.position.x, -camera.position.z) + 1.5;
@@ -407,13 +474,13 @@ async function start() {
         if (!intro) return;
         const k = Math.min(1, (now - t0) / 3200);
         setArt(100 * (1 - ease(k)));
-        if (k < 1) requestAnimationFrame(fade); else intro = false;
+        if (k < 1) requestAnimationFrame(fade); else { intro = false; if (!flight) arrive(); }
       })();
     }
     setTimeout(() => { if (!document.body.classList.contains('entered')) return; $('intro').hidden = true; document.querySelector('button[data-view=logor]').focus({ preventScroll: true }); }, calm ? 0 : 900);
   };
   // Za provjeru iz konzole.
-  window.kljuc = { get ratio() { return [ratio, used, full]; }, get cost() { return clock.cost(); }, scene, camera, control, renderer, grid, view, setEra, setArt, past, today, VIEWS };
+  window.kljuc = { get ratio() { return [ratio, used, full]; }, get cost() { return clock.cost(); }, scene, camera, control, renderer, grid, films, tap, view, setEra, setArt, past, today, VIEWS };
 }
 
 start().catch((error) => {

@@ -19,12 +19,12 @@ try{const q=new URLSearchParams(location.search);if(performance.getEntriesByType
   <div id="film"><video id="fly" muted playsinline preload="auto" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><p id="film-line"></p><button id="skip">Preskoči video</button></div>
   <script>if(document.documentElement.classList.contains('film')){const v=document.getElementById('fly');v.dataset.name=innerWidth<innerHeight*.92?'telefon':'racunar';v.autoplay=true;v.src=`uvod/${v.dataset.name}.mp4`}</script>
   <p id="status" role="status" hidden></p>
-  <div class="corner"><button id="leave">✕ Izlaz</button><button id="tidy">Sakrij prozore</button></div>
+  <div class="corner"><button id="leave">✕ Izlaz</button><button id="sound" hidden>Zvuk: uključen</button><button id="tidy">Sakrij prozore</button></div>
   <button id="caption-open" class="chip" aria-expanded="false" hidden></button>
   <aside class="caption" id="caption" aria-live="polite"><button id="caption-close" aria-label="Skloni opis">✕</button><h2 id="view-title"></h2><p id="view-text"></p><span id="view-sure" class="tag"></span><details id="view-more"><summary>Šta je odakle?</summary><dl id="view-source"></dl></details></aside>
   <div class="dock">
     <label id="blend-box">Prizor <input id="blend" type="range" min="0" max="100" value="0" aria-label="Providnost drvoreza preko prizora"> Drvorez</label>
-    <div class="row views" role="group" aria-label="Pogledi"><button data-view="logor">Logor</button><button data-view="podgradje">Podgrađe</button><button data-view="kapija">Ulaz</button><button data-view="palata">Dvorište</button><button data-view="litica">Istočna kula</button><button data-view="doksat">Kulica na stijeni</button><button data-view="kula">Osmougaona kula</button><button data-view="zapad">Tabor</button><button data-view="ljubica">Ljubica</button><button data-view="zrak">Iz zraka</button></div>
+    <div class="row views" role="group" aria-label="Pogledi"><button data-view="logor">Logor</button><button data-view="podgradje">Podgrađe</button><button data-view="kapija">Ulaz</button><button data-view="palata">Dvorište</button><button data-view="litica">Istočna kula</button><button data-view="doksat">Kulica na stijeni</button><button data-view="kula">Osmougaona kula</button><button data-view="soba">Soba u kuli</button><button data-view="zapad">Tabor</button><button data-view="ljubica">Ljubica</button><button data-view="zrak">Iz zraka</button></div>
     <div class="row sets"><span role="group" aria-label="Vrijeme"><button data-era="1530" aria-pressed="true">1530.</button><button data-era="today" aria-pressed="false">Danas</button></span><span class="lights" role="group" aria-label="Doba dana"><button data-light="jutro" aria-pressed="true">Jutro</button><button data-light="zalazak" aria-pressed="false">Zalazak</button></span></div>
   </div>
 </section>

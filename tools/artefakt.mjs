@@ -12,7 +12,7 @@ const copy = (name, from = path.join(root, name)) => put(name, fs.readFileSync(f
 const change = (text, pairs) => pairs.reduce((t, [a, b]) => { if (!(a instanceof RegExp ? a.test(t) : t.includes(a))) throw new Error(`Nema više: ${a}`); return t.replace(a, () => b); }, text);
 
 for (const f of ['brzina.js', 'geo.js', 'kamera.js', 'layers.js', 'scene1530.js', 'svijet1530.js', 'uvod.js', 'style.css', 'klutsch-1531.jpg']) copy(f);
-for (const dir of ['data', 'tex', 'tex/svijet']) for (const f of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) if (f.isFile() && !/-lako\./.test(f.name)) copy(`${dir}/${f.name}`);
+for (const dir of ['data', 'tex', 'tex/svijet', 'film', ...fs.readdirSync(path.join(root, 'film'), { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => `film/${f.name}`)]) for (const f of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) if (f.isFile() && !/-lako\./.test(f.name)) copy(`${dir}/${f.name}`);
 for (const f of ['loaders/GLTFLoader.js', 'controls/OrbitControls.js', 'libs/meshopt_decoder.module.js', 'utils/BufferGeometryUtils.js']) copy(`three/addons/${f}`, path.join(three, 'examples/jsm', f));
 copy('three/three.module.js', path.join(three, 'build/three.module.js')); copy('three/LICENSE.txt', path.join(three, 'LICENSE'));
 copy('uvod/racunar.webp', wide); copy('uvod/telefon.webp', tall);
