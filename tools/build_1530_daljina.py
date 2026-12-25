@@ -124,7 +124,7 @@ def light(h, wood, half=MID["half"], step=MID["step"]):
             best = np.maximum(best, (t - top) / s)
         return best
     out = []
-    for az, el in ((78, 19), (296, 15)):
+    for az, el in ((128, 39), (296, 15)):
         t = math.tan(math.radians(el))
         out.append(gaussian_filter(smooth(t + .03, t - .03, horizon(az, [15 * 1.06 ** i for i in range(80)])), .6))
     sky = np.mean([1 - np.sin(np.arctan(np.maximum(horizon(az, [20 * 1.35 ** i for i in range(13)]), 0))) for az in range(0, 360, 30)], 0)

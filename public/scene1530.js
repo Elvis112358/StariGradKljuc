@@ -54,7 +54,7 @@ function texture(loader, name, { repeat, color = true, aniso = 4, folder = '' } 
 
 /** Smjer i boja sunca birani su da se vidi reljef; nisu izračunati za 30. august. Isti uglovi su u SUNS u tools/build_1530_model.py. */
 export const LIGHT = {
-  jutro: { az: 78, el: 19, sun: 0xffe3bd, power: 3.6, top: 0x3f6fa8, mid: 0xa9c4d6, low: 0xe9e2cf, env: 0.8, fog: 0xc3d0d2, exposure: 0.95 },
+  jutro: { az: 128, el: 39, sun: 0xffe3bd, power: 3.6, top: 0x3f6fa8, mid: 0xa9c4d6, low: 0xe9e2cf, env: 0.8, fog: 0xc3d0d2, exposure: 0.95 },
   zalazak: { az: 296, el: 15, sun: 0xffa562, power: 3.9, top: 0x33507f, mid: 0xb9a3a0, low: 0xffc184, env: 1.0, fog: 0xd9b596, exposure: 0.98 },
 };
 
@@ -579,6 +579,8 @@ export function modelMaterials(loader, small, tex) {
   return Object.fromEntries([
     make('kamen', 'kamen', 0xffffff, both, 0.9), make('bedem', 'bedem', 0xffffff, both, 1), make('simla', 'simla', 0xf4f1ea, both, 0.7), make('crijep', 'crijep', 0xc9b4a4, both, 0.9), make('zemlja', 'zemlja', 0x9a8468, both), make('tesan', 'malter', 0xc3bba9, both, 0.8), make('malter', 'malter', 0xffffff, both, 0.4),
     make('sindra', 'sindra', 0xfff8ee, both, 0.6), make('daske', 'daske', 0xe2ddd0, both), make('greda', 'daske', 0xc4b19c, both), make('vrata', 'daske', 0x9a7c5e, both),
+    make('brvno', 'daske', 0xb3a996, both, 0.6), make('brvno2', 'daske', 0x9b8264, both, 0.5), make('celo', 'daske', 0xc0a47e, both), make('glina', 'zemlja', 0xa98a66, both), make('slama', 'daske', 0xd9c48f, both, 0.6),
+    make('zar', null, 0x3a1206, { emissive: 0xff5a14, emissiveIntensity: 1.6 }),
     make('sjena', null, 0x2a231c, both), make('mrak', null, 0x0b0908, both), make('gvozdje', null, 0x33312f, { metalness: 0.6, roughness: 0.55 }),
     make('platno', 'malter', 0xfff6e0), make('platno2', 'malter', 0xc0a070), make('platnoin', 'malter', 0x9c8c70),
     make('crvena', null, 0x8c2a20), make('zelena', null, 0x46592f), make('plava', null, 0x344a68),

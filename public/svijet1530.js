@@ -13,8 +13,8 @@ const TEX = 'tex/svijet/';
 
 /** Boje i jačina svjetla uz snimljeno nebo. `turn` je mjesto sunca na snimku. */
 const DAY = {
-  jutro: { sky: 'nebo-jutro', turn: 0.6383, gain: 0.62, sun: 0xffdfb4, power: 5.2, env: 1.22, haze: [0.50, 0.60, 0.72], warm: [0.75, 0.55, 0.30], exposure: 1.0 },
-  zalazak: { sky: 'nebo-zalazak', turn: 0.6119, gain: 0.55, sun: 0xffa25a, power: 5.4, env: 1.12, haze: [0.52, 0.50, 0.54], warm: [1.15, 0.55, 0.16], exposure: 1.05 },
+  jutro: { sky: 'nebo-jutro', turn: 0.6383, gain: 0.62, seen: 0.27, sun: 0xffdfb4, power: 5.6, env: 0.80, haze: [0.50, 0.60, 0.72], warm: [0.75, 0.55, 0.30], exposure: 1.0 },
+  zalazak: { sky: 'nebo-zalazak', turn: 0.6119, gain: 0.55, seen: 0.36, sun: 0xffa25a, power: 5.9, env: 0.80, haze: [0.52, 0.50, 0.54], warm: [1.15, 0.55, 0.16], exposure: 1.05 },
 };
 
 /** Zajedničko svim materijalima ovog prizora. */
@@ -52,7 +52,7 @@ function air() {
   // AgX čuva boju u jakom svjetlu, kao film; malo kontrasta i boje vraća se poslije.
   C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
     color = pow(max(AgXToneMapping(color), 0.), vec3(1.22)) * 1.16;
-    return max(mix(vec3(dot(color, vec3(.2126, .7152, .0722))), color, 1.28), 0.);
+    return max(mix(vec3(dot(color, vec3(.2126, .7152, .0722))), color, 1.12), 0.);
   }`);
 }
 
@@ -209,7 +209,7 @@ function soil(tex, { mask = null, bounds = new T.Vector4(0, 0, 1, 1), kind = 'bl
         float soilW = 1. - r;
         // Suhe i vlažne pruge, da livada ne bude jednobojan tepih
         float dry = n1 * .5 + n3 * .3 + n2(p / 240.) * .35;
-        vec3 lawn = mix(vec3(.60, .70, .60), vec3(1.10, .95, .74), smoothstep(.25, .85, dry)) * (.78 + .34 * n4);
+        vec3 lawn = mix(vec3(.98, .92, .58), vec3(1.62, 1.32, .80), smoothstep(.25, .85, dry)) * (.78 + .34 * n4);
         if (soilW > .01) {
           float open = soilW * (1. - wayTo);
           float gravel = (1. - smoothstep(1.5, 5.5, bank + wob * 9.)) * open * (1. - smoothstep(.03, .085, slope)), field = open - gravel;
@@ -247,7 +247,7 @@ function soil(tex, { mask = null, bounds = new T.Vector4(0, 0, 1, 1), kind = 'bl
           // Krečnjak: sive kišne pruge, okerasti prelomi i lišajevi na osunčanim policama
           float streak = n2(vec2(p.x * .55 + p.y * .43, vW.y * .045)) * .6 + n2(vec2(p.x * 1.9 - p.y * 1.6, vW.y * .12)) * .4;
           rock *= mix(vec3(.60, .63, .66), vec3(1.12, 1.07, .99), smoothstep(.2, .75, streak));
-          rock = mix(rock, rock * vec3(1.22, 1.0, .70), smoothstep(.62, .85, n2(vec2(p.x * .13 - p.y * .1, vW.y * .16)) * .7 + n4 * .3) * .7);
+          rock = mix(rock, rock * vec3(1.22, 1.0, .70), smoothstep(.62, .85, n2(vec2(p.x * .13 - p.y * .1, vW.y * .16)) * .7 + n4 * .3) * .7) * vec3(.60, .58, .56);
           rock *= mix(1.22, .30, deep);
           float ledge = smoothstep(.45, .85, N.y + (n5 - .5) * .7 + (a.a - .5) * .3) * smoothstep(.40, .68, n4 * .5 + n3 * .5);
           rock = mix(rock, vec3(.085, .098, .034) * (.5 + 1.2 * a.a), ledge * .75);
@@ -343,7 +343,7 @@ function treeMaterials(tex, kinds, rows) {
         vec2 at = vec2(vAt.x, -vAt.z); vec3 sv = shade(at); float un = unseen();
         float sun = mix(getShadowMask(), sv.x, un);
         float day = max(0., dot(n, lig) * .82 + .18), through = pow(max(0., dot(-view, lig)), 3.) * .55 + .12;
-        vec3 tone = mix(vec3(.62, .78, .74), vec3(1.10, .98, .78), vPass.x * vPass.x);
+        vec3 tone = mix(vec3(.30, .40, .40), vec3(.60, .56, .44), vPass.x * vPass.x);
         vec3 leaf = mix(vec3(dot(c.rgb, vec3(.3, .6, .1))), c.rgb, .86) * tone, col = leaf * uSun * RECIPROCAL_PI * sun * (day * (.18 + .82 * ao) + through * ao * vec3(1.0, 1.12, .45));
         col += leaf * (ambient(normalize(n + vec3(0., .35, 0.))) * ao + vec3(.018, .022, .008) * uSun * .5 * sun) * mix(.55, 1., sv.y);
         gl_FragColor = vec4(col, clamp(al, 0., 1.));
@@ -409,7 +409,7 @@ function grassMaterial() {
         vec3 view = normalize(cameraPosition - world); float dir = aBlade.w + aVar.x;
         vN = normalize(vec3(cos(dir) * .55 + aBlade.z * sin(dir), .9, sin(dir) * .55 - aBlade.z * cos(dir)));
         float dry = n2(p / 71.) * .5 + n2(p / 17.) * .3 + n2(p / 240.) * .35;
-        vec3 green = mix(vec3(.066, .100, .030), vec3(.150, .148, .058), smoothstep(.25, .85, dry));
+        vec3 green = mix(vec3(.084, .096, .024), vec3(.180, .150, .048), smoothstep(.25, .85, dry));
         vC = mix(green, vec3(.30, .245, .12), step(.80, aBlade.y + dry * .12) * .85) * (.7 + .6 * fract(aBlade.y * 7.7));
         vC *= mix(.8, 1.25, t); vT = t; vAt = world;
         vec4 mvPosition = viewMatrix * vec4(world, 1.); gl_Position = projectionMatrix * mvPosition;
@@ -787,7 +787,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
     fog.color.setRGB(...l.haze); fog.density = Math.abs(fog.density) * (name === 'jutro' ? 1 : -1);
     for (const s of [sky, envSky]) {
       const u = s.material.uniforms;
-      u.tSkyMap.value = skies[name === 'jutro' ? 0 : 1]; u.uTurn.value = LIGHT[name].az / 360 - l.turn; u.uGain.value = l.gain; u.uSunC.value.set(l.sun); u.uHaze.value.copy(fog.color);
+      u.tSkyMap.value = skies[name === 'jutro' ? 0 : 1]; u.uTurn.value = LIGHT[name].az / 360 - l.turn; u.uGain.value = s === sky ? l.seen : l.gain; u.uSunC.value.set(l.sun); u.uHaze.value.copy(fog.color);
     }
     sun.color.set(l.sun); sun.intensity = l.power;
     baked.uSun.value.copy(sun.color).multiplyScalar(l.power); baked.uPhase.value = name === 'jutro' ? 0 : 1;

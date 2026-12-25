@@ -1340,7 +1340,7 @@ def ground_meshes():
 
 
 ALBEDO = {"brvno": .3, "brvno2": .24, "celo": .34, "glina": .3, "slama": .42, "tlo": .24, "litica": .42, "kamen": .5, "bedem": .5, "tesan": .55, "malter": .72, "simla": .25, "sindra": .25, "crijep": .18, "mrak": .01, "sjena": .02, "platno": .7, "platno2": .5}
-SUNS = {"jutro": (78, 19), "zalazak": (296, 15)}  # azimut i visina; isto kao LIGHT u scene1530.js
+SUNS = {"jutro": (128, 39), "zalazak": (296, 15)}  # azimut i visina; isto kao LIGHT u scene1530.js
 
 
 def read(ob, name="bake"):
