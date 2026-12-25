@@ -600,11 +600,12 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
   air();
   const get = async (url, as = 'arrayBuffer') => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r[as](); };
   const loader = new T.TextureLoader(), group = new T.Group();
-  const [fine, meta, midBuffer, farBuffer, tex, leaves, shrubs, trees, coverPx, shadePx, maskPx, skies, gltf] = await Promise.all([
+  const read = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const [fine, meta, midBuffer, farBuffer, tex, leaves, shrubs, trees, coverPx, shadePx, maskPx, skies, gltf, camp] = await Promise.all([
     loadDetail(patchMeta.insets, false), get('data/daljina1530.json', 'json'), get('data/dolina1530.bin'), get('data/planine1530.bin'), layers(), atlas('drvece'), atlas('grmlje'), get(`${TEX}drvece.json`, 'json'),
     pixels('data/pokrov1530.png'), picture('data/svjetlo1530.png'), pixels('data/mask1530.png'),
     Promise.all(['jutro', 'zalazak'].map((n) => picture(`${TEX}${DAY[n].sky}.webp`, false, false, 1))),
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('data/kljuc1530.glb'),
+    read.loadAsync('data/kljuc1530.glb'), read.loadAsync('data/logor1530.glb'),
   ]);
   const patch = new Patch(patchMeta, patchBuffer, fine);
   const grid = (q, buffer) => { const d = Float32Array.from(new Int16Array(buffer), (v) => v * q.scale); return { ...q, d, y(e, n) {
@@ -726,6 +727,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
   // Tvrđava i podgrađe: isti model iz Blendera
   const mats = modelMaterials(loader, false, {}), missing = new Set(), large = [];
   mats.litica = soil(tex, { kind: 'litica' });
+  gltf.scene.children.filter((o) => /^(likovi|logor)_/.test(o.name)).forEach((o) => o.removeFromParent()); // zamjenjuje ih logor1530.glb
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
     const m = mats[o.material.name];
@@ -735,7 +737,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
   });
   for (const o of large) { const [first, ...rest] = divide(o.geometry); o.geometry = first; for (const part of rest) { const copy = o.clone(false); copy.geometry = part; o.parent.add(copy); } }
   if (missing.size) console.warn('Materijali bez postavki:', [...missing]);
-  group.add(gltf.scene);
+  group.add(gltf.scene, encampment(camp.scene, tex));
 
   // Dim iz dimnjaka i vatra
   const puffs = [], smoke = smokeTexture();
@@ -824,6 +826,44 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
   }
   animate(0);
   return { group, patch, ground, light, shade, animate, detail, fog, model: gltf.scene, far: 42000 };
+}
+
+/** Logor: likovi, konji, šatori i oprema. Četvrti kanal boje po vrhu je zaklonjenost neba. */
+function encampment(scene, tex) {
+  const TILE = 64, dull = { platno: 0.35, vuna: 0.9, barsun: 0.7, lan: 0.5, kozac: 0.8, drvo: 1, kora: 1, stijena: 1 };
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material, name = m.name, cloth = /^(platno|vuna|barsun|lan)$/.test(name);
+    m.side = /^(predmet|koza|dlaka|staklo|gvozdje|kora|drvo)/.test(name) ? T.FrontSide : T.DoubleSide;
+    for (const t of [m.map, m.normalMap]) if (t) { t.anisotropy = 8; if (name in dull) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(TILE, TILE); } }
+    if (m.normalMap && name in dull) m.normalScale.setScalar(dull[name]);
+    if (name === 'zar') Object.assign(m, { color: new T.Color(0x0b0706), emissive: new T.Color(0xff3a08), vertexColors: false });
+    const hair = name === 'kosa' || name === 'dlaka';
+    if (name.startsWith('obrva')) Object.assign(m, { transparent: true, alphaTest: 0, depthWrite: false });
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', /* glsl */`
+        #ifdef USE_COLOR_ALPHA
+          float shut = vColor.a; diffuseColor.rgb *= vColor.rgb * mix(0.62, 1.0, shut);
+        #else
+          float shut = 1.0;
+        #endif`)
+        // zaklonjena mjesta gube svjetlo neba, ne i sunce
+        .replace('#include <aomap_fragment>', /* glsl */`
+          float open = shut * shut * (3.0 - 2.0 * shut);
+          reflectedLight.indirectDiffuse *= open; reflectedLight.indirectSpecular *= open;
+          ${hair ? 'reflectedLight.indirectSpecular *= 0.12; reflectedLight.directSpecular *= 0.6;' : ''}
+          ${cloth ? 'reflectedLight.directDiffuse += diffuseColor.rgb * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * 0.10 * open * irradianceEdge();' : ''}`)
+        .replace('#include <emissivemap_fragment>', name === 'zar' ? /* glsl */`
+          vec2 ec = vGrain * 26.0, ef = fract(ec); ec = floor(ec); float coal = 9.0;
+          for (int i = 0; i < 9; i++) { vec2 g = vec2(float(i % 3) - 1.0, float(i / 3) - 1.0), h = fract(sin(vec2(dot(ec + g, vec2(127.1, 311.7)), dot(ec + g, vec2(269.5, 183.3)))) * 43758.5); coal = min(coal, length(g + h - ef)); }
+          totalEmissiveRadiance *= 0.02 + 1.7 * smoothstep(0.35, 0.95, coal) * (1.0 - smoothstep(0.15, 0.42, length(vGrain)));` : '#include <emissivemap_fragment>')
+        .replace('void main() {', /* glsl */`varying vec2 vGrain;\n${cloth ? 'vec3 irradianceEdge() { return directionalLights[0].color; }\n' : ''}void main() {`);
+      s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vGrain;\nvoid main() {\n  vGrain = position.xz;');
+    };
+    m.customProgramCacheKey = () => `logor-${cloth ? 'tkanina' : hair ? 'dlaka' : name === 'zar' ? 'zar' : ''}`;
+    o.castShadow = !/^(zar|obrva|oko)/.test(name); o.receiveShadow = true;
+  });
+  return scene;
 }
 
 /** Plamen: šum koji se penje kroz tri ukrštene ploče. */

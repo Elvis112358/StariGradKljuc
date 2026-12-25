@@ -1597,4 +1597,5 @@ def main():
     print("TRIANGLES", sum(tris.values()), tris)
 
 
-main()
+if __name__ == "__main__":
+    main()
