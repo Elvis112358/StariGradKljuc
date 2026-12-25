@@ -69,7 +69,8 @@ def along(e, n, pts, values=None):
         d = np.hypot(e - ax - t * dx, n - ay - t * dy)
         hit = d < best
         best = np.where(hit, d, best)
-        side = np.where(hit, np.sign(dx * (n - ay) - dy * (e - ax)), side)
+        # sinus ugla prema liniji: uz nju je ±1, a oko krajeva prelazi postepeno, pa padina nema skoka
+        side = np.where(hit, (dx * (n - ay) - dy * (e - ax)) / (np.hypot(dx, dy) * d + 1e-9), side)
         for k in range(len(out)):
             out[k] = np.where(hit, values[i - 1][k] + (values[i][k] - values[i - 1][k]) * t, out[k])
     return best, side, out
@@ -114,7 +115,7 @@ def surface(e, n, step, known=None):
 
     # Ljubica: strma prema tvrđavi i gradu, blaga prema sjeverozapadu.
     pd, ps, (plev, pwid) = along(e, n, [a[:2] for a in L["peak"]], [a[2:] for a in L["peak"]])
-    pf = np.where(ps > 0, 22.0, 75.0)
+    pf = 75.0 - 53.0 * smooth(-.75, .55, ps)
     pk = 1 - smooth(0, 1, np.clip((pd + wob - pwid) / pf, 0, 1))
     h = h + (np.maximum(plev, h) - h) * pk
     crag = np.maximum(crag, np.where(pd > pwid, pk, 0))

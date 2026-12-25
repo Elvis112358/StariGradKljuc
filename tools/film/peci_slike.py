@@ -23,13 +23,14 @@ UMJESTO = {
     "grad": dict(ime="tvrdjava_"),
     "grad-dopuna": dict(ime="samo-dopuna"),
     "tabor": dict(ime="tabor_"),
-    "ljubica": dict(ime="ljubica_"),
+    "ljubica": dict(ime="ljubica_", kasnije=True),
+    "podgradje": dict(ime="podgradje_", dio=[82, 188, 97, 200], kasnije=True),  # kasnije: učita se poslije tvrđave, da prvi klik ne čeka
     "stijene": dict(ime=STIJENE, okvir=[40, 215, -110, 5], rub=6),
     "litica": dict(ime="tlo", okvir=[42, 213, -123, 8], rub=9),
 }
 # koji snimak kamena ili drveta nosi materijal: iz njega stranica izbliza dodaje oštrinu koje u ispečenoj slici nema
 SNIMAK = {"kamen": "kamen", "bedem": "bedem", "malter": "malter", "tesan": "malter", "simla": "simla", "crijep": "crijep", "sindra": "sindra", "daske": "daske", "greda": "daske", "vrata": "daske"}
-GUSTOCA = 40  # tačaka po metru, kao u peci.py
+GUSTOCA = {"podgradje": 26}  # tačaka po metru, kao u peci.py; ostalo je 40
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 
@@ -43,12 +44,36 @@ def calm(c, a):
     return np.where((a > .5)[..., None], tint * l[..., None], c)
 
 
+def uncover(light, b, a, dark=-3.0, reach=70):
+    """Gdje se dvije plohe skoro poklapaju (zubac i zid ispod njega), svjetlo je ispečeno crno iako se ploha vidi.
+    Takvo mjesto dobija svjetlo svog vidljivog dijela; boja kamena ostaje njegova. Crni otvori se ne diraju."""
+    w = np.array([.3, .6, .1], "f4")
+    inside = a > .5
+    low = cv2.blur(np.where(inside[..., None], light, 0), (3, 3)) @ w / np.maximum(cv2.blur(inside.astype("f4"), (3, 3)), 1e-3)
+    bad = cv2.dilate(((low < dark) & inside & (cv2.blur(b @ w, (9, 9)) > .03)).astype("u1"), np.ones((7, 7), "u1")).astype(bool) & inside
+    half = lambda x: x[::2, ::2].copy()
+    good, todo = half(inside & ~bad), half(bad)
+    c, k = half(light) * good[..., None], np.ones((3, 3), "f4")
+    for _ in range(reach):
+        n = cv2.filter2D(good.astype("f4"), -1, k, borderType=cv2.BORDER_CONSTANT)
+        new = todo & (n > 0)
+        if not new.any():
+            break
+        c[new] = cv2.filter2D(c, -1, k, borderType=cv2.BORDER_CONSTANT)[new] / n[new][:, None]
+        good |= new
+        todo &= ~new
+    size = (a.shape[1], a.shape[0])
+    c, got = cv2.resize(c, size, interpolation=cv2.INTER_NEAREST), cv2.resize(good.astype("u1"), size, interpolation=cv2.INTER_NEAREST).astype(bool)
+    return np.where((bad & got)[..., None], c, light)
+
+
 def clean(c, albedo, a):
     """Zrno iz proračuna je u svjetlu, a ne u boji kamena: svjetlo se izdvoji, u sjeni zagladi i vrati na oštru boju.
     Na suncu ostaje kako je, jer tu zrna nema, a reljef kamena se vidi.
     Uz to se kamen sa snimka, koji je smeđ, približi svijetlom krečnjaku tvrđave, a sjena dobije hladnije svjetlo neba, kako je i oko vidi."""
     b = np.maximum(albedo, .004)
     light = np.log(np.clip(c / b, 1e-3, 1e3)).astype("f4")
+    light = uncover(light, b, a)
     light[a < .5] = -30  # susjedni komad se ne miješa
     soft = light
     for near_, wide in ((1.4, 2.5), (.5, 3.)):
@@ -67,6 +92,9 @@ def clean(c, albedo, a):
     stone = np.clip((1.42 - red) / .12, 0, 1)[..., None]  # crijep ostaje crven
     grey = (b @ np.array([.3, .6, .1], "f4"))[..., None] * KRECNJAK
     b = b + (b * .45 + grey * .55 - b) * stone
+    tone = b @ np.array([.3, .6, .1], "f4")  # na punom suncu kamen ne smije izblijediti: malo tamniji i s jačim fugama
+    even = cv2.GaussianBlur(tone * inside, (0, 0), 30) / np.maximum(cv2.GaussianBlur(inside, (0, 0), 30), 1e-4)
+    b = b * (1 + (.74 * np.clip(tone / np.maximum(even, 1e-4), .3, 2.) ** .5 - 1)[..., None] * stone * sun)
     return np.where((a > .5)[..., None], np.exp(soft + (light - soft) * sun) * b * (1 + (SJENA - 1) * (1 - sun)), c)
 
 
@@ -121,8 +149,10 @@ for name in sys.argv[3:]:
     for k in range(pages):
         a = np.load(src / f"{name}-{k}.npy").astype("f4")
         solid = (a[..., 3] > .5).astype("f4")
-        c = surface(np.clip(a[..., :3], 0, None), solid)
-        if (src / f"{name}-boja-{k}.npy").exists():
+        c = np.clip(a[..., :3], 0, None)
+        if not (src / f"{name}-boja-{k}.npy").exists():
+            c = surface(c, solid)
+        else:
             c = clean(c, np.load(src / f"{name}-boja-{k}.npy")[..., :3].astype("f4"), solid)
         c = fill(calm(c, solid), solid)
         im = np.sqrt(np.clip(c / RASPON, 0, 1)) * 255
@@ -173,6 +203,6 @@ for name in sys.argv[3:]:
         parts.append(dict(slika=k, tacaka=len(u), trouglova=len(tri), **(dict(snimak=snap, metara=size) if snap else {})))
     raw = b"".join(x.astype("<u2").tobytes() for x in V) + b"\0" * ((-sum(x.size for x in V) * 2) % 4) + b"".join(x.astype("<u4").tobytes() for x in I)
     (out / f"{name}.bin").write_bytes(raw)
-    info[name] = dict(slika=pages, maska=(out / f"{name}-0-m.webp").exists(), gustoca=GUSTOCA, ponavljanje=top, od=[round(float(x), 4) for x in lo], korak=step, dijelovi=parts, raspon=RASPON, umjesto=UMJESTO[name])
+    info[name] = dict(slika=pages, maska=(out / f"{name}-0-m.webp").exists(), gustoca=GUSTOCA.get(name, 40), ponavljanje=top, od=[round(float(x), 4) for x in lo], korak=step, dijelovi=parts, raspon=RASPON, umjesto=UMJESTO[name])
     print(name, parts, len(raw) // 1024, "KB")
 info_path.write_text(json.dumps(info, indent=1), "utf8")

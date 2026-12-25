@@ -58,7 +58,7 @@ function surface({ map, mask, near, rock, range, gain, zone, lod, wave }) {
 const GHOST = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
 /** Plohe modela koje snimak zamjenjuje idu u poseban predmet: ne vide se, ali i dalje bacaju sjenu i hvataju klik. */
-function replaced(model, { ime, krug, okvir, rub = 0 }) {
+function replaced(model, { ime, krug, dio, okvir = dio, rub = 0 }) {
   const like = new RegExp(`^(${ime})`), out = [], v = new T.Vector3(), c = new T.Vector3(), found = [];
   model.traverse((o) => { if (!o.isMesh) return; for (let q = o; q && q !== model; q = q.parent) if (like.test(q.name)) { found.push(o); return; } });
   for (const o of found) {
@@ -79,16 +79,16 @@ function replaced(model, { ime, krug, okvir, rub = 0 }) {
   return out;
 }
 
-export async function tvrdjava({ renderer, group, layers, scene, camera }) {
+export async function tvrdjava({ renderer, group, layers, scene, camera, redraw }) {
   const info = await (await fetch(`${DIR}tvrdjava.json`)).json(), gain = { value: new T.Vector3(2, 2, 2) }, all = new T.Group(), old = [], wave = { value: new T.Vector4(0, 0, 0, 0) }, skins = [];
   all.visible = false; group.add(all);
+  let run = null;
   const o = { renderer, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()) };
-  await Promise.all(Object.entries(info).map(async ([name, q]) => {
+  const load = async ([name, q]) => {
     const all3 = (end) => Promise.all(Array.from({ length: q.slika }, (_, k) => picture(`${DIR}${name}-${k}${end}.webp`, o)));
     const [buffer, maps, masks] = await Promise.all([fetch(`${DIR}${name}.bin`).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.arrayBuffer(); }), all3(''), q.maska ? all3('-m') : []]);
-    const was = replaced(group, q.umjesto), photos = {}, W = 7;
+    const photos = {}, W = 7, mine = [];
     group.traverse((m) => { const t = m.isMesh && m.material.map, n = t && /([a-z]+)\.webp/.exec(t.image?.src ?? '')?.[1]; if (n) photos[n] = t; });
-    old.push(...was);
     const count = q.dijelovi.reduce((s, p) => s + p.tacaka, 0), s = q.korak;
     let at = 0, from = Math.ceil(count * W * 2 / 4) * 4;
     for (const p of q.dijelovi) {
@@ -103,16 +103,25 @@ export async function tvrdjava({ renderer, group, layers, scene, camera }) {
       // Mreža je u metrima istok, sjever, visina; prizor ima visinu gore, a sjever prema -z.
       mesh.matrix.set(s, 0, 0, q.od[0], 0, 0, s, q.od[2], 0, -s, 0, -q.od[1], 0, 0, 0, 1);
       mesh.matrixAutoUpdate = false; mesh.name = `${name}-${p.slika}`;
-      g.computeBoundingSphere(); all.add(mesh); skins.push([mesh, m, moving]);
+      g.computeBoundingSphere(); mine.push([mesh, m, moving]);
     }
     for (const t of [...maps, ...masks]) renderer.initTexture(t);
-  }));
-  done();
-  for (const k of [1, 2]) { for (const s of skins) s[0].material = s[k]; await renderer.compileAsync(all, camera, scene).catch(() => {}); } // da prvi klik ne zastane
+    const box = new T.Group(); box.add(...mine.map((s) => s[0]));
+    for (const k of [1, 2]) { for (const s of mine) s[0].material = s[k]; await renderer.compileAsync(box, camera, scene).catch(() => {}); } // da prvi klik ne zastane
+    while (run) await new Promise((ok) => setTimeout(ok, 300)); // usred pretapanja se ništa ne dodaje
+    const was = replaced(group, q.umjesto);
+    old.push(...was); skins.push(...mine); all.add(box);
+    for (const s of mine) s[0].material = s[1];
+    if (all.visible) for (const [o] of was) o.material = GHOST;
+  };
+  const parts = Object.entries(info), later = parts.filter(([, q]) => q.umjesto.kasnije);
+  await Promise.all(parts.filter(([, q]) => !q.umjesto.kasnije).map(load));
+  // Ljubica i podgrađe stižu poslije tvrđave, jedno po jedno, da prvi klik ne čeka na njih.
+  const rest = (async () => { for (const p of later) await load(p).catch((e) => console.warn(e)); done(); redraw?.(); })();
   const show = (on) => { all.visible = on; for (const [o, m] of old) o.material = on ? GHOST : m; for (const s of skins) s[0].material = s[1]; };
-  let run = null; show(false);
+  show(false);
   return {
-    group: all, gain, get shown() { return all.visible; },
+    group: all, gain, rest, get shown() { return all.visible; },
     show(on) { run = null; show(on); },
     /** Pretopi model u snimak (ili nazad) u krugu koji se širi od `from`. */
     reveal(on, from) {

@@ -383,5 +383,50 @@
   "umjesto": {
    "ime": "tabor_"
   }
+ },
+ "ljubica": {
+  "slika": 1,
+  "maska": true,
+  "gustoca": 40,
+  "ponavljanje": 11.871117638183593,
+  "od": [
+   -114.7664,
+   110.1087,
+   75.7228
+  ],
+  "korak": 0.00042409944580867887,
+  "dijelovi": [
+   {
+    "slika": 0,
+    "tacaka": 52,
+    "trouglova": 26
+   },
+   {
+    "slika": 0,
+    "tacaka": 1590,
+    "trouglova": 957,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 1256,
+    "trouglova": 817,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 1310,
+    "trouglova": 674,
+    "snimak": "malter",
+    "metara": 2.0
+   }
+  ],
+  "raspon": 1.6,
+  "umjesto": {
+   "ime": "ljubica_",
+   "kasnije": true
+  }
  }
 }

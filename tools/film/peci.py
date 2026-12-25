@@ -25,6 +25,7 @@ DIJELOVI = {
     "stijene": dict(ob=ROCKS, where=box(40, 215, -110, 5), cone=.7),
     "tabor": dict(ob=("tabor_",), where=lambda c: np.ones(len(c), bool)),
     "ljubica": dict(ob=("ljubica_",), where=lambda c: np.ones(len(c), bool)),
+    "podgradje": dict(ob=("podgradje_",), where=box(82, 188, 97, 200), cone=.85),
     # stijena i tlo pod tvrđavom: samo svjetlo na sivoj podlozi, jer boju i zrno daje živi materijal stranice
     "podloga": dict(ob=ROCKS + ("tlo_tvrdjava",), where=box(40, 215, -125, 10), cone=.7, sivo=.25),
     "litica": dict(ob=("tlo_tvrdjava",), where=box(40, 215, -125, 10), k=.4, cone=.7),

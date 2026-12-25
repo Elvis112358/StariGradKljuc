@@ -404,7 +404,7 @@ async function start() {
   // Snimljena površina tvrđave dolazi poslije ostalog; dok ne stigne, vidi se model.
   let stone = null, life = null, hum = null, waking = null;
   /** Snimljeni kamen, zastave, ptice i ljudi; učitava se kad se posjetilac približi tvrđavi. */
-  const wake = () => waking ??= Promise.all([import('./film/tvrdjava.js').then((m) => m.tvrdjava({ renderer, group: past.group, layers: past.layers, scene, camera })), import('./film/zivot.js').then((m) => m.zivot({ group: past.group, model: past.model, sun: past.sun, ground, camera })).then((l) => { life = window.kljuc.life = l; life.show(live); redraw(); })])
+  const wake = () => waking ??= Promise.all([import('./film/tvrdjava.js').then((m) => m.tvrdjava({ renderer, group: past.group, layers: past.layers, scene, camera, redraw })), import('./film/zivot.js').then((m) => m.zivot({ group: past.group, model: past.model, sun: past.sun, ground, camera })).then((l) => { life = window.kljuc.life = l; life.show(live); redraw(); })])
     .then(([s]) => { stone = window.kljuc.stone = s; redraw(); }).catch((e) => { waking = null; throw e; });
   const spot = () => ({ from: camera.position.clone(), to: control.target.clone(), fov, camp, name: current });
   /** Šta je sada otvoreno: od toga zavise dugme za povratak i zvuk. */
