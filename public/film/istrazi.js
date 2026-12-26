@@ -12,11 +12,20 @@ import { worldToWalk } from './svijet-hoda.js';
 const SPEED = { hod: 1.6, trci: 4.4, uz: 0.95 }, FADE = 0.24, DRAWS = 9, RAD = Math.PI / 180;
 /** Gdje crtač stane kad se pritisne dugme pogleda: [istok, sjever, kuda gleda na kompasu, visina ako nije na tlu]. „Iz zraka“ nema mjesta na zemlji. */
 export const SPOTS = {
-  logor: [474.6, 302.6, 224], podgradje: [153.4, 143.6, 196], kapija: [100, -34.5, 142], palata: [142.6, -63.4, 100], litica: [172.6, -71.4, 112],
+  logor: [471.68, 298.88, 224], podgradje: [153.4, 143.6, 196], kapija: [100, -34.5, 142], palata: [142.6, -63.4, 100], litica: [172.6, -71.4, 112],
   doksat: [139.6, -84.4, 100], kula: [87.4, -53.4, 288], zapad: [1.6, 8.6, 233], ljubica: [-94, 113.6, 303],
 };
 /** Vanjski otvor kapije: [x, z, smjer unutra, pola širine, naprijed, nazad, dno, vrh]. Dok straža drži posjetioca, tu se ne prolazi. */
 const GATEWAY = [114.04, 51.48, 0.676, 0.737, 1.25, 0.9, 1.6, -17, -10];
+
+/** Crtač koji stoji u logoru: [x, z, poluprečnik]. Dok posjetilac hoda kao on, u logoru ga nema, da ne budu dvojica. */
+const HIMSELF = [471.68, -298.88, 0.75];
+/** Popis trouglova mreže bez onih koji su cijeli u tom krugu; null ako ih nema. */
+export function without(xyz, index, [x, z, r]) {
+  const keep = [], out = (i) => Math.hypot(xyz[i * 3] - x, xyz[i * 3 + 2] - z) > r;
+  for (let i = 0; i < index.length; i += 3) if (out(index[i]) || out(index[i + 1]) || out(index[i + 2])) keep.push(index[i], index[i + 1], index[i + 2]);
+  return keep.length === index.length ? null : keep;
+}
 
 /** Koje mjesto je najbliže onome što posjetilac trenutno gleda. */
 export const nearest = (e, n) => Object.entries(SPOTS).sort(([, a], [, b]) => Math.hypot(a[0] - e, a[1] - n) - Math.hypot(b[0] - e, b[1] - n))[0][0];
@@ -33,8 +42,16 @@ function trunks(list) {
 
 export async function istrazi({ past, camera, ground, people, river, host, rooms = null, changed = () => {} }) {
   const camp = []; past.group.traverse((o) => { if (o.isMesh && /^lik_(vuna|barsun|dlaka|platno|drvo|stijena|predmet)/.test(o.name)) camp.push(o); });
+  const his = []; past.group.traverse((o) => {
+    if (!o.isMesh || !/^lik_/.test(o.name)) return;
+    o.updateWorldMatrix(true, false); const a = o.geometry.attributes.position, xyz = new Float32Array(a.count * 3), v = new T.Vector3();
+    for (let i = 0; i < a.count; i++) v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).toArray(xyz, i * 3);
+    const was = o.geometry.index, left = without(xyz, was.array, HIMSELF); if (left) { const g = o.geometry, now = new T.BufferAttribute(new was.array.constructor(left), 1); his.push((away) => g.setIndex(away ? now : was)); }
+  });
+  const away = (on) => { for (const f of his) f(on); };
+  away(true);
   const state = { p: [0, 0, 0], yaw: 0, a: [0, 0, 0], b: [0], k: 0, head: 0, slope: [0, 0], hidden: false };
-  const [world, body] = await Promise.all([worldToWalk({ past, river, open: rooms?.open, extra: rooms?.extra, camp }), ljudi({ sun: past.sun, model: past.model, ground, camera, cast: [{ who: 'crtac', plan: () => state, dark: 1 }] })]);
+  const [world, body] = await Promise.all([worldToWalk({ past, river, open: rooms?.open, extra: rooms?.extra, camp }), ljudi({ sun: past.sun, model: past.model, ground, camera, cast: [{ who: 'crtac', plan: () => state, dark: 1 }] })]).catch((e) => { away(false); throw e; });
   state.clips = body.info.crtac.klipovi;
   const tree = trunks(past.trees ?? []), edge = past.patch, near = [];
   const walker = world.walker((x, z, y) => {
@@ -146,11 +163,11 @@ export async function istrazi({ past, camera, ground, people, river, host, rooms
     get on() { return on; }, get paused() { return paused; }, world, walker, behind, state, hero, keys, hand, put, greet,
     /** Gdje je i kako hoda, da se ljudi mogu ponašati prema njemu. */
     get visitor() { return on && !paused ? { p: state.p, v: pace } : null; },
-    start(place, seconds) { on = true; paused = false; all.visible = true; rooms?.show(true); const s = SPOTS[place]; put(s[0], s[1], s[2], s[3]); fly(seconds); changed(); },
+    start(place, seconds) { away(true); shaded = [1e9, 0]; on = true; paused = false; all.visible = true; rooms?.show(true); const s = SPOTS[place]; put(s[0], s[1], s[2], s[3]); fly(seconds); changed(); },
     go(place, seconds) { const s = SPOTS[place]; if (!s) return false; const far = Math.hypot(s[0] - walker.x, -s[1] - walker.z); paused = false; all.visible = true; put(s[0], s[1], s[2], s[3]); fly(far < 1 ? 0.8 : seconds); changed(); return true; },
     pause() { paused = true; keys.clear(); goal = null; pace = 0; changed(); },
     resume() { paused = false; fly(); changed(); },
-    stop() { on = paused = false; all.visible = false; rooms?.show(false); keys.clear(); goal = null; changed(); },
+    stop() { away(false); past.shade([[walker.x, -walker.z, walker.y], 72]); on = paused = false; all.visible = false; rooms?.show(false); keys.clear(); goal = null; changed(); },
     step(dt) { near.length = 0; if (people) for (const s of people.sets) for (const q of s.now) if (q && Math.hypot(q.p[0] - walker.x, -q.p[1] - walker.z) < 4) near.push(q.p); move(dt); look(dt); rooms?.step(hero); return true; },
     animate(t) { if (all.visible) body.animate(t); },
   };
