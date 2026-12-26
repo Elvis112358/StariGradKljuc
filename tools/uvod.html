@@ -17,6 +17,7 @@ async function open(name, still) {
   doc.documentElement.classList.add('immersive'); doc.body.classList.add('entered', 'clean');
   doc.head.append(Object.assign(doc.createElement('style'), { textContent: '.dock,.corner,.caption,.chip,#intro,.top{display:none!important}' }));
   while (!win.kljuc) await new Promise((r) => setTimeout(r, 100));
+  await win.kljuc.whole; // logor stiže poslije ostalog
   const T = await win.eval("import('three')"), { LIGHT } = await win.eval("import('/scene1530.js')"), { renderer, scene, camera, control, past, VIEWS } = win.kljuc;
   await new Promise((r) => setTimeout(r, 400));
   // Zadnji kadar i mjesto drvoreza čitaju se sa same stranice.

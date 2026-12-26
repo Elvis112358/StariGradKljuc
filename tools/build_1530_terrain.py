@@ -69,7 +69,8 @@ def along(e, n, pts, values=None):
         d = np.hypot(e - ax - t * dx, n - ay - t * dy)
         hit = d < best
         best = np.where(hit, d, best)
-        side = np.where(hit, np.sign(dx * (n - ay) - dy * (e - ax)), side)
+        # sinus ugla prema liniji: uz nju je ±1, a oko krajeva prelazi postepeno, pa padina nema skoka
+        side = np.where(hit, (dx * (n - ay) - dy * (e - ax)) / (np.hypot(dx, dy) * d + 1e-9), side)
         for k in range(len(out)):
             out[k] = np.where(hit, values[i - 1][k] + (values[i][k] - values[i - 1][k]) * t, out[k])
     return best, side, out
@@ -114,7 +115,7 @@ def surface(e, n, step, known=None):
 
     # Ljubica: strma prema tvrđavi i gradu, blaga prema sjeverozapadu.
     pd, ps, (plev, pwid) = along(e, n, [a[:2] for a in L["peak"]], [a[2:] for a in L["peak"]])
-    pf = np.where(ps > 0, 22.0, 75.0)
+    pf = 75.0 - 53.0 * smooth(-.75, .55, ps)
     pk = 1 - smooth(0, 1, np.clip((pd + wob - pwid) / pf, 0, 1))
     h = h + (np.maximum(plev, h) - h) * pk
     crag = np.maximum(crag, np.where(pd > pwid, pk, 0))
@@ -126,17 +127,18 @@ def surface(e, n, step, known=None):
         h, crag = h + up * bump, np.maximum(crag, bump)
 
     # Terase i zaravni
-    def pad(name, at, r, lev, blend):
+    def pad(name, at, r, lev, blend, k=1.0):
         nonlocal h
         dd = np.hypot(e - at[0], n - at[1])
         if known is None:
             levels[name] = float(h[np.unravel_index(np.argmin(dd), dd.shape)]) if lev is None else lev
-        h = h + (levels[name] - h) * (1 - smooth(r, r + blend, dd))
+        h = h + (levels[name] - h) * (1 - smooth(r, r + blend, dd)) * k
 
     for q in L["pads"]:
         pad(q["name"], q["at"], q["r"], q["level"], q["blend"])
     for i, q in enumerate(L["houses"]):
-        pad(f"house{i}", q["at"], max(q["size"]) * 0.55, None, 6)
+        # Kuće s ostavom ulaze u padinu, pa im teren ostaje kos; brvnare i staje stoje na zaravni
+        pad(f"house{i}", q["at"], max(q["size"]) * 0.55, None, 5, .38 if q["tip"] in "AD" else .8)
 
     # Put: blago usječen, poprečno ravan. Posljednji dio, uz stijenu do kapije, usječen je kao polica.
     path_d, _, _ = along(e, n, L["path"])
@@ -190,7 +192,9 @@ def build_patch():
 
     # Na rubu se vraća na grubu mrežu, bez pukotine prema daljem terenu.
     edge = np.minimum.reduce([e - e.min(), e.max() - e, n - n.min(), n.max() - n])
-    h = bicubic(e, n) + (h - bicubic(e, n)) * smooth(0, 45, edge)
+    # Korito Sane ostaje do samog ruba, inače tamo nestane voda (isto radi build_1530_daljina.py s druge strane).
+    river = smooth(30, 19, along(e, n, SANA, [[w] for w in WATER])[0])
+    h = bicubic(e, n) + (h - bicubic(e, n)) * np.maximum(smooth(0, 45, edge), river)
     h = np.round(h * 50) / 50
     np.round(h * 50).astype("<i2").tofile(DATA / "terrain1530.bin")
     for q in L["insets"]:
@@ -207,7 +211,10 @@ def build_patch():
     town = np.maximum(town, 0.55 * (1 - smooth(8, 22, np.hypot(e - camp["at"][0], n - camp["at"][1]))))
     town = np.maximum(town, 0.8 * (1 - smooth(-3, 1, f["dg"])) * smooth(108, 124, e))
     town = np.maximum(town, 0.75 * (1 - smooth(-3, 1, f["dt"])))
-    mask = np.dstack([(1 - smooth(1.4, 3.6, f["way"])) * (1 - smooth(.8, 1.3, f["slope"])), f["rocky"], town])
+    bare = np.zeros_like(h)  # dvorišta: gola, ugažena zemlja nepravilnog ruba
+    for x, y, r in L["dvorista"]:
+        bare = np.maximum(bare, 1 - smooth(r * .55, r * 1.1, np.hypot(e - x, n - y) + (fbm(e, n, 7, 77) - .5) * r * .9))
+    mask = np.dstack([np.maximum((1 - smooth(1.4, 3.6, f["way"])) * (1 - smooth(.8, 1.3, f["slope"])), bare * .9), f["rocky"], town])
     Image.fromarray((mask * 255).astype("u1")).save(DATA / "mask1530.png")
     print("patch", h.min().round(1), h.max().round(1), levels)
 
@@ -279,7 +286,10 @@ def save(name, colour, height, strength, size_out):
     for suffix, arr in (("", np.clip(colour, 0, 255)), ("_n", nrm * 127.5 + 127.5)):
         if suffix and name == "zemlja":  # teren reljef računa u šejderu
             continue
-        Image.fromarray(arr.astype("u1")).resize((size_out, size_out), Image.LANCZOS).save(TEX / f"{name}{suffix}.webp", quality=84, method=6)
+        # Drvo za računar je sa snimaka (build_1530_wood.py); računato ide samo telefonu.
+        out = TEX / "lako" if name in ("sindra", "daske", "simla") else TEX
+        out.mkdir(exist_ok=True)
+        Image.fromarray(arr.astype("u1")).resize((size_out, size_out), Image.LANCZOS).save(out / f"{name}{suffix}.webp", quality=84, method=6)
 
 
 def mix(a, b, t):

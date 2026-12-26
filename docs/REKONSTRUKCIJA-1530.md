@@ -68,7 +68,7 @@ Visine su u odnosu na h0 = 424,0 m. Izvan kvadrata 900 × 900 m reljef nije dira
 
 ## Podgrađe
 
-Na drvorezu su zbijene kuće i crkva s tornjem s prednje strane, prema crtaču. Odluka KONS-a lokalitet „Podgrađe“ stavlja ispod južnih bedema. Model slijedi drvorez. Broj (12), raspored, građa i izgled kuća, crkva, put, ograde i bašte su `speculative`.
+Na drvorezu su zbijene kuće i crkva s tornjem s prednje strane, prema crtaču. Odluka KONS-a lokalitet „Podgrađe“ stavlja ispod južnih bedema. Model slijedi drvorez. Broj, raspored, građa i izgled kuća, crkva, put, ograde i bašte su `speculative`. Od 25.12.2026. kuće su od brvana na kamenom podzidu, sa strmim krovom od šindre ili slame i bez dimnjaka, a crkva je niža i bez krsta; razlozi su u [PODGRADJE-I-NAROD.md](PODGRADJE-I-NAROD.md).
 
 ## Logor i vidikovac
 
@@ -80,7 +80,53 @@ Tačka logora (470 E, 296 N) je `inferred`:
 
 Tačno mjesto logora nije poznato. Šator, čovjek koji pokazuje i drugi u šatoru su s drvoreza. Vatra, konji, kola, odjeća i boje su `speculative`. Preklapanje „Prizor / Drvorez“ je približno: drvorez stiska prostor i nema tačku u kojoj se sve poklapa. Na uspravnom telefonu kadar se širi i pomjera dok je drvorez vidljiv, da sve kule stanu; odnos crteža i modela ostaje isti kao na računaru. Kamera tada miruje. Izmjereno 22.12.2026. na ovom modelu: lijevo-desno istočna i osmougaona kula odstupaju manje od 1 % širine drvoreza, a po visini su kule na crtežu 7 do 8 % više, dok je Ljubica oko 10 % niže.
 
+### Likovi, konji i oprema na računaru
+
+Računar od 25.12.2026. umjesto pojednostavljenih figura učitava `logor1530.glb`; telefon i dalje ima figure iz `kljuc1530-lako.glb`. Mjesta šatora, vatre, sanduka, bačvi i kola su ista kao ranije. Četiri čovjeka su na istim mjestima ili do metar dalje, kuhar stoji uz kotao, a jedan sjedi na trupcu pored vatre. Sve ovo je `speculative`:
+
+- **Ljudi:** pet zamišljenih osoba. Lica i tijela su iz generatora MPFB i ne predstavljaju Kuripešića ni ikoga iz poslanstva.
+- **Odjeća:** kroj po opštim odlikama njemačke i austrijske nošnje oko 1530: kratak prsluk s prorezanim naduvenim rukavima, široke hlače s trakama, čarape, široka beretka s perom, cipele širokog vrha, mač o boku. S drvoreza su samo čovjek koji pokazuje i onaj u šatoru; boje i detalji nisu ni iz jednog izvora o ovom poslanstvu.
+- **Konji:** tri konja, jedan osedlan, jedan s tovarom i jedan pod pokrivačem. Broj, boja i oprema su zamišljeni.
+- **Šatori i oprema:** oblik glavnog šatora prati drvorez (okrugao, šiljast, s reckastim obrubom). Kotao na tronošcu, sanduci, bačve, vedra, drva i kola su uobičajena oprema tog vremena, bez potvrde za ovaj logor.
+
+## Snimljena mjesta (računar, 1530, jutro)
+
+Na nekoliko mjesta posjetilac klikom na ikonu svijetlih vrata prelazi iz 3D modela u unaprijed izračunatu sliku istog modela: puni krug oko posjetioca, praćenje svjetla u Blenderu (Cycles), uz udaljenost svake tačke. Preglednik tu sliku oživi (voda, dim, plamen, ptice, sjene oblaka) i dopusti nekoliko koraka. Mjesta su u `public/film/mjesta.js`, a slike u `public/film/<mjesto>/`.
+
+| Mjesto | Oko (E, N, visina) | Šta je dodato samo za snimak |
+|---|---|---|
+| `logor` | 475,2, 303,6, 2,5 m iznad tla | gušća trava, dim i vatra |
+| `sokak` | 154, 141,5, 1,66 m iznad tla | dvadesetak ljudi, konj, ovce, guske, kovačka vatra |
+| `crkva` | 81,5, 177, 1,66 m iznad tla | fratar, mještani, klesar kod stećka, čobanin s ovcama, trava |
+| `tabor` | 1,6, 8,6, 1,65 m iznad tla | posada u kaftanima i turbanima, vatra s kotlom, osedlan konj, oružje, bačve, sijeno, trava |
+| `dvor` | 145,4, −63,3, 1,66 m iznad tla | vlastelin sa sokolom, vlastelinka i pratilja, osedlan konj, straža i posluga, koplja i štitovi, guske, utabano tlo |
+| `soba` | u osmougaonoj kuli | cijela unutrašnjost, portret i lik kralja |
+
+Sve dodato je `speculative`; izvori i uzori su u [PODGRADJE-I-NAROD.md](PODGRADJE-I-NAROD.md), a za posjetioca u `cinjenice.html#podgradje`. Dolina kroz prozor kule je snimljena iz istog modela, ali je prikazana malo smanjena i spuštena, da se iz sobe vidi i polje, a ne samo nebo. Zato se iz tog kadra ne smiju čitati uglovi ni udaljenosti.
+
+## Snimljena površina tvrđave (računar, 1530, jutro)
+
+Zidovi, krovovi i stijena tvrđave imaju svjetlo i kamen izračunate u Cyclesu i upisane na samu mrežu modela (`public/film/tvrdjava/`). Oblik, visine i raspored su isti kao u modelu; ništa nije dodato ni pomjereno. Novo je samo ovo, i sve je `speculative`: mahovina na gornjim ivicama, lišaj i vlažne pruge na zidovima, i žbunje na policama stijene (`bilje.json`, raspoređeno po nagibu, isto u snimku i u modelu). Raspored pojedinih kamenova na zidu dolazi iz snimaka materijala i ne pokazuje stvarni slog kamena u Ključu.
+
+## Hod kroz grad i unutrašnjost (računar, 1530, jutro)
+
+„Istraži grad“ vodi posjetioca kroz isti model. Ovo postoji samo dok se hoda, a sve je **pretpostavka**: za unutrašnjost tvrđave nije nađen nijedan izvor, ni tlocrt ni opis.
+
+| Dio | Odakle je mjesto | Šta je zamišljeno |
+|---|---|---|
+| Ulazna kapija | otvor u zidu i nivo dvorišta iz modela | prolaz iza vrata, 19 kamenih stepenika do dvorišta, bočni zidovi, podzid koji zadržava stijenu uz stepenice, otvorena krila. Od praga kapije do dvorišta je 4,4 m visinske razlike, pa bez stepenica prolaz ne bi bio moguć |
+| Osmougaona kula | vanjski obris, vrata i prozori iz modela | spratovi, drvena stepeništa, oprema, izlaz na vrh. Soba s ognjištem i portretom kralja je ista kao snimljena `soba` |
+| Kula u sjevernom zidu | isto | četiri nivoa, oprema; vrata na oba bedema su iz modela, a drveni mostić pred zapadnim vratima je dodat, jer bedem počinje oko 0,7 m od kule |
+| Kula na istočnom kraju | isto | tri nivoa, oprema, pet kamenih stepenika pred vratima |
+| Drveno stepenište uz osmougaonu kulu | prag vrata je u modelu oko 7 m iznad tla | cijelo stepenište. Povišen ulaz s drvenim stepeništem čest je kod srednjovjekovnih kula, ali za Ključ nije potvrđen |
+| Gaz preko Sane | nema izvora | plićak do pojasa kojim se može preći; na karti ga nema |
+
+Debljina zidova je iz modela, a visine spratova su izabrane tako da se slažu s vratima i prozorima koji se vide izvana. Na opremi nema znakova ni grbova.
+
 ## Raslinje, voda, svjetlo
+
+Na računaru je od 25.12.2026. (`svijet1530.js`) cijela dolina 6 × 6 km i horizont do 24 km. Sana je nacrtana cijelim tokom kroz dolinu, oko 10,3 km. Prije toga je bilo samo oko 900 m rijeke, a uzvodno i nizvodno je ostajalo suho korito. Od 26.12.2026. isti cijeli tok ima i telefon, a dolina je na njemu 6 × 6 km, bez dalekih planina. Druge rijeke u ovom dijelu doline nema ni na OpenStreetMapu ni na satelitskom snimku. Širina i tok su današnji; da je rijeka 1530. tekla istim koritom je pretpostavka. Dubina, dno i brzaci su `speculative`, kao i raspored šume, livada i pojedinih stabala (`stabla1530.json`, isti na snimljenim mjestima i u modelu) i ugažena staza kroz logor. Podloge su snimljeni materijali s drugih mjesta, ne fotografije Ključa. Nebo je prava fotografija neba, ali ne iznad Ključa.
+
 
 Šuma, raskrčena padina, boja vode i doba dana su `speculative`. Smjer sunca je biran da se vidi reljef i nije izračunat za 30. august. Tok Sane je današnji (`confirmed` za danas, za 1530. `inferred`).
 
@@ -95,7 +141,10 @@ Video od Ljubice do logora snimljen je iz istog modela kao i pogledi. Dodato je 
 - Fotografije današnjeg stanja: Julian Nyča, Wikimedia Commons, 2024, CC BY-SA 4.0. Iz njih su procijenjeni položaji i visine; same slike nisu u modelu ni u teksturama.
 - Maketa: „Rekonstrukcija izgleda srednjovekovnog grada Ključa na Sani“, nacrt Aleksandar Deroko, izrada P. Bibić, Vojni muzej u Beogradu. Fotografije je 2026. dostavio vlasnik projekta; nisu objavljene.
 - Teksture kamena, stijene i trave: [Poly Haven](https://polyhaven.com), CC0, preuzeto 22. 12. 2026: Medieval Blocks 05, Castle Wall Variation i Aerial Grass Rock (Rob Tuytel), Marble Cliff 01 (Amal Kumar). Boje su promijenjene u `tools/build_1530_textures.py`. Ostale teksture su proceduralne (`tools/build_1530_terrain.py`).
-- Model je izrađen u `tools/build_1530_model.py`, bez tuđih 3D modela.
+- Drvo i slama za računar: [Poly Haven](https://polyhaven.com), CC0, preuzeto 25. 12. 2026: [Rough Wood](https://polyhaven.com/a/rough_wood), [Old Planks 02](https://polyhaven.com/a/old_planks_02) i [Wood Planks Grey](https://polyhaven.com/a/wood_planks_grey) (Rob Tuytel), [Thatch Roof Angled](https://polyhaven.com/a/thatch_roof_angled) (Rob Tuytel, Dimitrios Savva). Od njih su složeni šindra, daske, brvna i slama (`tools/build_1530_wood.py`); oblik i raspored daščica su isti kao prije.
+- Tvrđava, Tabor, Ljubica i podgrađe su izrađeni u `tools/build_1530_model.py`, bez tuđih 3D modela.
+- Prizor za računar, preuzeto 25. 12. 2026, sve [Poly Haven](https://polyhaven.com), CC0. Tlo, stijena i tkanine: Leafy Grass, Aerial Grass Rock, Grass Path 2, Marble Cliff 05 i 06, Ganges River Pebbles, Forest Leaves 03, Aerial Rocks 02, Rock Boulder Dry, Bark Brown 02, Weathered Planks, Rough Linen, Poly Wool Herringbone, Brown Leather, Velour Velvet (tačan popis slojeva je u `tools/build_1530_svijet.py` i `tools/blender/tkanine.py`). Lipa, hrast, bukva i vrba su građene grana po grana u `tools/film/flora.py`, bez tuđih modela; jela je Fir Tree 01, a grmlje Searsia Lucida. Za slobodan model su pretvoreni u slike (`tools/blender/drvece.py`, `krosnje.py`). Nebo: [Evening Road 01 Puresky](https://polyhaven.com/a/evening_road_01_puresky) (jutro, u modelu i u snimku logora) i Kloppenheim 06 Puresky (zalazak); ostali snimci još imaju Table Mountain 2 Puresky. Predmeti u logoru: Treasure Chest, Wine Barrel 01, Wooden Bucket 01, Brass Pot 01. Konji su izvedeni iz modela Horse Statue 01: `tools/blender/konj.py` ga iz propetog stava postavlja na sve četiri.
+- Tijela, koža, oči i obrve ljudi: [MPFB 2](https://static.makehumancommunity.org/mpfb.html) i MakeHuman system assets, CC0. Odjeća, kosa, brade i kape su izrađene u `tools/blender/ljudi.py`.
 
 ## Dva paketa i svjetlo
 
@@ -107,7 +156,7 @@ Zaklonjenost neba i sunce odbijeno od okoline računaju se u Blenderu (Cycles) z
 bash tools/build_1530.sh
 ```
 
-Traži Python s `numpy` i `Pillow`, Blender 5.3 (`BLENDER=putanja`) i Node (`npx`). Teksture s Poly Havena se grade posebno: `python tools/build_1530_textures.py FOLDER`; nazivi izvornih slika su u toj skripti. Raspored je u `tools/layout_1530.json`. Kod promjene visina kula mijenja se `tools/build_1530_model.py`.
+Traži Python s `numpy` i `Pillow`, Blender 5.3 (`BLENDER=putanja`) i Node (`npx`). Teksture s Poly Havena se grade posebno: `python tools/build_1530_textures.py FOLDER`; nazivi izvornih slika su u toj skripti. Dolina, planine i tok Sane za računar: `python tools/build_1530_daljina.py`. Podloge, nebo i drveće: `python tools/build_1530_svijet.py PH EXR`. Logor: `bash tools/build_1530_logor.sh PH MPFB`. Raspored je u `tools/layout_1530.json`. Kod promjene visina kula mijenja se `tools/build_1530_model.py`.
 
 ## Šta bi najviše popravilo model
 

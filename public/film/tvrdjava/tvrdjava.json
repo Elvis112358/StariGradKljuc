@@ -1,0 +1,532 @@
+{
+ "grad": {
+  "slika": 3,
+  "maska": true,
+  "gustoca": 40,
+  "ponavljanje": 13.6866465078125,
+  "od": [
+   65.1497,
+   -90.9128,
+   -17.7036
+  ],
+  "korak": 0.0019322528969496489,
+  "dijelovi": [
+   {
+    "slika": 0,
+    "tacaka": 16,
+    "trouglova": 8
+   },
+   {
+    "slika": 0,
+    "tacaka": 1379,
+    "trouglova": 1510,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 33,
+    "trouglova": 15,
+    "snimak": "brvno",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 4477,
+    "trouglova": 4400,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 7158,
+    "trouglova": 3709,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 177,
+    "trouglova": 159,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 3830,
+    "trouglova": 1886,
+    "snimak": "simla",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 24,
+    "trouglova": 12
+   },
+   {
+    "slika": 1,
+    "tacaka": 2851,
+    "trouglova": 2853,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 263,
+    "trouglova": 123,
+    "snimak": "brvno",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 3,
+    "trouglova": 1,
+    "snimak": "daske",
+    "metara": 1.4
+   },
+   {
+    "slika": 1,
+    "tacaka": 2079,
+    "trouglova": 1618,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 6075,
+    "trouglova": 3113,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 3010,
+    "trouglova": 2297,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 24445,
+    "trouglova": 12040,
+    "snimak": "simla",
+    "metara": 2.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 3115,
+    "trouglova": 1785
+   },
+   {
+    "slika": 2,
+    "tacaka": 1902,
+    "trouglova": 1007,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 11256,
+    "trouglova": 5532,
+    "snimak": "brvno",
+    "metara": 2.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 602,
+    "trouglova": 490,
+    "snimak": "daske",
+    "metara": 1.4
+   },
+   {
+    "slika": 2,
+    "tacaka": 57,
+    "trouglova": 27,
+    "snimak": "daske",
+    "metara": 2.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 2426,
+    "trouglova": 1289,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 25053,
+    "trouglova": 13029,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 1971,
+    "trouglova": 998,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 49765,
+    "trouglova": 23213,
+    "snimak": "simla",
+    "metara": 2.0
+   },
+   {
+    "slika": 2,
+    "tacaka": 40,
+    "trouglova": 20,
+    "snimak": "sindra",
+    "metara": 2.0
+   }
+  ],
+  "raspon": 1.6,
+  "umjesto": {
+   "ime": "tvrdjava_"
+  }
+ },
+ "grad-dopuna": {
+  "slika": 1,
+  "maska": true,
+  "gustoca": 40,
+  "ponavljanje": 13.686631249023437,
+  "od": [
+   65.1851,
+   -90.8297,
+   -17.6427
+  ],
+  "korak": 0.0019281229469925165,
+  "dijelovi": [
+   {
+    "slika": 0,
+    "tacaka": 606,
+    "trouglova": 239
+   },
+   {
+    "slika": 0,
+    "tacaka": 134,
+    "trouglova": 63,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 419,
+    "trouglova": 166,
+    "snimak": "brvno",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 87,
+    "trouglova": 50,
+    "snimak": "daske",
+    "metara": 1.9
+   },
+   {
+    "slika": 0,
+    "tacaka": 3,
+    "trouglova": 1,
+    "snimak": "daske",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 753,
+    "trouglova": 351,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 3673,
+    "trouglova": 1661,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 571,
+    "trouglova": 266,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 1561,
+    "trouglova": 597,
+    "snimak": "simla",
+    "metara": 2.0
+   }
+  ],
+  "raspon": 1.6,
+  "umjesto": {
+   "ime": "samo-dopuna"
+  }
+ },
+ "tabor": {
+  "slika": 2,
+  "maska": true,
+  "gustoca": 40,
+  "ponavljanje": 14.63538460595703,
+  "od": [
+   -38.9522,
+   -16.6637,
+   -3.495
+  ],
+  "korak": 0.0008583510643802583,
+  "dijelovi": [
+   {
+    "slika": 0,
+    "tacaka": 205,
+    "trouglova": 146
+   },
+   {
+    "slika": 0,
+    "tacaka": 2469,
+    "trouglova": 2626,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 866,
+    "trouglova": 503,
+    "snimak": "brvno",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 22235,
+    "trouglova": 10731,
+    "snimak": "crijep",
+    "metara": 1.8
+   },
+   {
+    "slika": 0,
+    "tacaka": 40,
+    "trouglova": 22,
+    "snimak": "daske",
+    "metara": 1.4
+   },
+   {
+    "slika": 0,
+    "tacaka": 30,
+    "trouglova": 14,
+    "snimak": "daske",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 2821,
+    "trouglova": 3533,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 7951,
+    "trouglova": 4094,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 758,
+    "trouglova": 805,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 40,
+    "trouglova": 20,
+    "snimak": "sindra",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 19383,
+    "trouglova": 10856
+   },
+   {
+    "slika": 1,
+    "tacaka": 517,
+    "trouglova": 251,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 648,
+    "trouglova": 298,
+    "snimak": "brvno",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 43345,
+    "trouglova": 21220,
+    "snimak": "crijep",
+    "metara": 1.8
+   },
+   {
+    "slika": 1,
+    "tacaka": 391,
+    "trouglova": 307,
+    "snimak": "daske",
+    "metara": 1.4
+   },
+   {
+    "slika": 1,
+    "tacaka": 659,
+    "trouglova": 335,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 10705,
+    "trouglova": 5423,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 1,
+    "tacaka": 359,
+    "trouglova": 180,
+    "snimak": "malter",
+    "metara": 3.0
+   }
+  ],
+  "raspon": 1.6,
+  "umjesto": {
+   "ime": "tabor_"
+  }
+ },
+ "ljubica": {
+  "slika": 1,
+  "maska": true,
+  "gustoca": 40,
+  "ponavljanje": 11.871117638183593,
+  "od": [
+   -114.7664,
+   110.1087,
+   75.7228
+  ],
+  "korak": 0.00042409944580867887,
+  "dijelovi": [
+   {
+    "slika": 0,
+    "tacaka": 52,
+    "trouglova": 26
+   },
+   {
+    "slika": 0,
+    "tacaka": 1590,
+    "trouglova": 957,
+    "snimak": "bedem",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 1256,
+    "trouglova": 817,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 1310,
+    "trouglova": 674,
+    "snimak": "malter",
+    "metara": 2.0
+   }
+  ],
+  "raspon": 1.6,
+  "umjesto": {
+   "ime": "ljubica_",
+   "kasnije": true
+  }
+ },
+ "podgradje": {
+  "slika": 1,
+  "maska": true,
+  "gustoca": 26,
+  "ponavljanje": 11.956147240234374,
+  "od": [
+   82.2847,
+   98.4703,
+   -91.1993
+  ],
+  "korak": 0.0016134429024532437,
+  "dijelovi": [
+   {
+    "slika": 0,
+    "tacaka": 2233,
+    "trouglova": 1164
+   },
+   {
+    "slika": 0,
+    "tacaka": 68188,
+    "trouglova": 39262,
+    "snimak": "brvno",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 5438,
+    "trouglova": 2703,
+    "snimak": "daske",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 3021,
+    "trouglova": 2103,
+    "snimak": "kamen",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 4419,
+    "trouglova": 2239,
+    "snimak": "malter",
+    "metara": 2.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 831,
+    "trouglova": 568,
+    "snimak": "malter",
+    "metara": 3.0
+   },
+   {
+    "slika": 0,
+    "tacaka": 242790,
+    "trouglova": 112224,
+    "snimak": "simla",
+    "metara": 1.7
+   },
+   {
+    "slika": 0,
+    "tacaka": 40,
+    "trouglova": 20,
+    "snimak": "sindra",
+    "metara": 2.0
+   }
+  ],
+  "raspon": 1.6,
+  "umjesto": {
+   "ime": "podgradje_(?!slama|greda_oblo|gvozdje_oblo|lonac|zar)",
+   "dio": [
+    82,
+    188,
+    97,
+    200
+   ],
+   "kasnije": true
+  }
+ }
+}

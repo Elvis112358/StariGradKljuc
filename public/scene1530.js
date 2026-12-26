@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { clusters, distanceToLine, pieces, thin } from './geo.js';
+import { clusters, distanceToLine, pieces, thin, used, valley } from './geo.js';
 
 const UV_SCALE = 256; // tools/build_1530_model.py dijeli UV istim brojem
 
@@ -35,8 +35,8 @@ export class Patch {
   }
 }
 
-const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-function noise(x, y) {
+export const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+export function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j;
   const u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
   return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, j), hash(i + 1, j), u), T.MathUtils.lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v);
@@ -54,19 +54,19 @@ function texture(loader, name, { repeat, color = true, aniso = 4, folder = '' } 
 
 /** Smjer i boja sunca birani su da se vidi reljef; nisu izračunati za 30. august. Isti uglovi su u SUNS u tools/build_1530_model.py. */
 export const LIGHT = {
-  jutro: { az: 78, el: 19, sun: 0xffe3bd, power: 3.6, top: 0x3f6fa8, mid: 0xa9c4d6, low: 0xe9e2cf, env: 0.8, fog: 0xc3d0d2, exposure: 0.95 },
+  jutro: { az: 128, el: 39, sun: 0xffe3bd, power: 3.6, top: 0x3f6fa8, mid: 0xa9c4d6, low: 0xe9e2cf, env: 0.8, fog: 0xc3d0d2, exposure: 0.95 },
   zalazak: { az: 296, el: 15, sun: 0xffa562, power: 3.9, top: 0x33507f, mid: 0xb9a3a0, low: 0xffc184, env: 1.0, fog: 0xd9b596, exposure: 0.98 },
 };
 
 /** Šum se čita iz gotove tabele: jedan uzorak umjesto četiri računanja sinusa. */
-const NOISE = `
+export const NOISE = `
   uniform sampler2D tNoise;
   float n2(vec2 p){ vec2 i = floor(p), f = p - i; return textureLod(tNoise, (i + f*f*(3.-2.*f) + .5) / 256., 0.).r; }`;
 
 /** Sunce kao u Blenderu (SUNS u tools/build_1530_model.py): `uSun` je osvijetljenost, `uPhase` 0 jutro, 1 zalazak. */
-const baked = { uSun: { value: new T.Color() }, uPhase: { value: 0 }, tNoise: { value: null }, tSky: { value: null } };
+export const baked = { uSun: { value: new T.Color() }, uPhase: { value: 0 }, tNoise: { value: null }, tSky: { value: null } };
 /** Svjetlo izračunato u Blenderu: x je otvorenost prema nebu, y i z korijen sunca odbijenog od okoline ujutro i u zalazak. */
-const BAKED = (v) => `
+export const BAKED = (v) => `
   float bounce = mix(${v}.y * ${v}.y, ${v}.z * ${v}.z, uPhase);
   reflectedLight.indirectDiffuse *= ${v}.x;
   reflectedLight.indirectSpecular *= ${v}.x * ${v}.x;
@@ -76,7 +76,7 @@ const BAKED = (v) => `
  * Gruba površina vidi nebo potpuno zamućeno. Zato se ono jednom upiše u malu kocku i čita jednim uzorkom,
  * umjesto da se za svaku tačku na ekranu miješa iz četiri.
  */
-function softSky(s) {
+export function softSky(s) {
   s.uniforms.tSky = baked.tSky;
   s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', `
     #ifdef USE_ENVMAP
@@ -88,7 +88,7 @@ function softSky(s) {
 }
 
 /** Slike koje grafika izračuna jednom, a materijali poslije samo čitaju. */
-function prepared(renderer) {
+export function prepared(renderer) {
   const scene = new T.Scene(), eye = new T.Camera(), quad = new T.Mesh(new T.PlaneGeometry(2, 2));
   quad.frustumCulled = false; scene.add(quad);
   const table = new T.WebGLRenderTarget(256, 256, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, minFilter: T.LinearFilter, format: T.RedFormat, depthBuffer: false });
@@ -117,7 +117,7 @@ function prepared(renderer) {
   };
 }
 
-const toSun = ({ az, el }) => {
+export const toSun = ({ az, el }) => {
   const a = az * T.MathUtils.DEG2RAD, h = el * T.MathUtils.DEG2RAD;
   return new T.Vector3(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
 };
@@ -199,9 +199,9 @@ function groundMaterial(tex, { forest = null, mask = null, bounds = new T.Vector
         // Tri mjerila, svako drukčije okrenuto, da se slika trave ne ponavlja u redovima.
         vec3 grass = texture2D(tGrass, p / 8.).rgb, wide = texture2D(tGrass, mat2(.8, .6, -.6, .8) * p / 37.).rgb;
         float patchy = n2(p / 71.) * .5 + n2(p / 23.) * .3 + n2(p / 7.) * .2;
-        grass = mix(mix(grass, wide, .4), vec3(.128, .132, .047) * (.7 + .6 * patchy), far * .8);
+        grass = mix(mix(grass, wide, .4), vec3(.142, .128, .064) * (.7 + .6 * patchy), far * .8);
         float dry = n2(p / 58. + 4.) * .55 + n2(p / 17.) * .45;
-        grass *= mix(vec3(.62, .80, .56), vec3(1.30, 1.12, .84), dry) * (.78 + .44 * patchy);
+        grass *= mix(vec3(.86, .86, .60), vec3(1.62, 1.30, .86), dry) * (.78 + .44 * patchy);
         vec3 earth = texture2D(tEarth, p / 4.).rgb, rock = vec3(.4);
         earth = mix(vec3(dot(earth, vec3(.34))), earth, .6);
         vec3 q = vW / 6.4, qx = dFdx(q), qy = dFdy(q);
@@ -239,9 +239,9 @@ function groundMaterial(tex, { forest = null, mask = null, bounds = new T.Vector
         float f = texture2D(tForest, uv).r;
         vec3 floorC = mix(earth * vec3(.52, .55, .4), grass * .5, n2(p / 6.));
         float canopy = mix(n2(p / 9.) * .6 + n2(p / 4.) * .4, n2(p / 83.) * .6 + n2(p / 29.) * .4, far);
-        vec3 leaves = mix(vec3(.028, .052, .018), vec3(.115, .15, .05), canopy);
+        vec3 leaves = mix(vec3(.020, .036, .016), vec3(.066, .088, .034), canopy);
         vec3 c = mix(grass, mix(floorC, leaves, max(far, 1. - uMask)), smoothstep(.3, .6, f));
-        c = mix(c, earth * .9, clamp(k.b * (.5 + wob) , 0., 1.));
+        c = mix(c, earth * vec3(1.16, 1.0, .74), clamp(k.b * (.5 + wob) , 0., 1.));
         c = mix(c, rock, r);
         float way = smoothstep(.3, .75, k.r + wob * .6);
         c = mix(c, earth * vec3(1.16, 1.13, 1.06), way * (.75 + .25 * n2(p / .9)));
@@ -266,7 +266,14 @@ function groundMaterial(tex, { forest = null, mask = null, bounds = new T.Vector
   return m;
 }
 
-function gridGeometry(size, span, x0, z0, height) {
+/** Ista mreža bez tačaka koje poslije razrjeđivanja niko ne koristi; telefonu to čuva memoriju. */
+function packed(g) {
+  const names = Object.keys(g.attributes), { index, arrays } = used(g.index.array, names.map((n) => ({ array: g.attributes[n].array, size: g.attributes[n].itemSize }))), out = new T.BufferGeometry();
+  names.forEach((n, i) => out.setAttribute(n, new T.BufferAttribute(arrays[i], g.attributes[n].itemSize, g.attributes[n].normalized)));
+  return out.setIndex(new T.BufferAttribute(index, 1));
+}
+
+export function gridGeometry(size, span, x0, z0, height) {
   const g = new T.PlaneGeometry(span, span, size - 1, size - 1).rotateX(-Math.PI / 2);
   g.translate(x0 + span / 2, 0, z0 + span / 2);
   const p = g.attributes.position;
@@ -279,7 +286,7 @@ function gridGeometry(size, span, x0, z0, height) {
 }
 
 /** Sitni reljef stijene oko tvrđave i Ljubice i njegovo svjetlo; zapis opisuju tools/build_1530_terrain.py i build_1530_model.py. */
-function insetGeometry({ west, north, cols, rows, step, data: d }, light) {
+export function insetGeometry({ west, north, cols, rows, step, data: d }, light) {
   const g = new T.PlaneGeometry(1, 1, cols - 1, rows - 1), p = g.attributes.position, hollow = new Uint8Array(p.count), lit = new Uint8Array(p.count * 4);
   for (let i = 0; i < p.count; i++) {
     p.setXYZ(i, west + (i % cols) * step + d[i * 4] / 100, d[i * 4 + 1] / 100, -north + ((i / cols) | 0) * step - d[i * 4 + 2] / 100);
@@ -294,7 +301,7 @@ function insetGeometry({ west, north, cols, rows, step, data: d }, light) {
 }
 
 /** Polja grube mreže koja pokriva sitna. */
-function punch(meta, insets) {
+export function punch(meta, insets) {
   return (c, r) => {
     const e = meta.west + (c + 0.5) * meta.step, s = meta.north - (r + 0.5) * meta.step;
     return insets.some((q) => e > q.west && e < q.west + (q.cols - 1) * q.step && s < q.north && s > q.north - (q.rows - 1) * q.step);
@@ -450,7 +457,7 @@ function scatter(points, geometry, material, tint, { limit = 300, order = 2 } = 
 const inTwo = (meshes, away, distance) => meshes.map((m) => { m.userData.detail = { full: m.geometry, away, distance }; return m; });
 
 /** Velika mreža u dijelovima koji dijele iste tačke; crtaju se samo oni u kadru. */
-function divide(geometry, limit = 9000) {
+export function divide(geometry, limit = 9000) {
   const p = geometry.attributes.position;
   if (!geometry.index || geometry.index.count / 3 <= limit) return [geometry];
   let xyz = p.array;
@@ -496,13 +503,17 @@ function skyDome() {
   return mesh;
 }
 
-function water(river, patch) {
-  const pts = river.filter(([e, n]) => patch.has(e, n)).map(([e, n, y]) => V(e, y, -n));
-  const curve = new T.CatmullRomCurve3(pts), N = 220, W = 23, pos = [], uv = [], idx = [];
-  const len = curve.getLength(), up = V(0, 1, 0);
+/** Sana cijelom dolinom: [istok, sjever, nivo, polovina širine] na svakih 25 m. Voda ide malo pod obalu, pa rub crta samo tlo. */
+function water(sana) {
+  const curve = new T.CatmullRomCurve3(sana.map(([e, n, y]) => V(e, y, -n)), false, 'centripetal'), last = sana.length - 1, N = last * 3, pos = [], uv = [], idx = [];
+  const up = V(0, 1, 0), p = V(), s = V(), before = V();
+  let way = 0;
   for (let i = 0; i <= N; i++) {
-    const p = curve.getPointAt(i / N), s = curve.getTangentAt(i / N).cross(up).normalize();
-    for (const k of [-1, 1]) { pos.push(p.x + s.x * k * W, p.y, p.z + s.z * k * W); uv.push(((k + 1) * W) / 9, (i / N) * len / 9); }
+    const t = i / 3, a = Math.min(last - 1, t | 0), W = T.MathUtils.lerp(sana[a][3], sana[a + 1][3], t - a) + 9;
+    curve.getPoint(i / N, p); curve.getTangent(i / N, s).cross(up).normalize();
+    if (i) way += p.distanceTo(before);
+    before.copy(p);
+    for (const k of [-1, 1]) { pos.push(p.x + s.x * k * W, p.y, p.z + s.z * k * W); uv.push((k * W) / 9, way / 9); }
     if (i) { const a = i * 2; idx.push(a - 2, a - 1, a, a - 1, a + 1, a); }
   }
   const g = new T.BufferGeometry();
@@ -520,7 +531,7 @@ function water(river, patch) {
   nm.wrapS = nm.wrapT = T.RepeatWrapping;
   nm.magFilter = T.LinearFilter; nm.minFilter = T.LinearMipmapLinearFilter; nm.generateMipmaps = true;
   nm.needsUpdate = true;
-  const m = new T.MeshStandardMaterial({ color: 0x1c6a63, roughness: 0.1, metalness: 0, normalMap: nm, normalScale: new T.Vector2(0.3, 0.3), transparent: true, opacity: 0.95, side: T.DoubleSide });
+  const m = new T.MeshStandardMaterial({ color: 0x2c4a33, roughness: 0.1, metalness: 0, normalMap: nm, normalScale: new T.Vector2(0.3, 0.3), transparent: true, opacity: 0.95, side: T.DoubleSide });
   m.onBeforeCompile = (s) => { // Nisko nad vodom ogleda se druga obala, a ne nebo.
     s.uniforms.uSun = baked.uSun;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSun;').replace('#include <aomap_fragment>', `
@@ -534,7 +545,7 @@ function water(river, patch) {
   return mesh;
 }
 
-function smokeTexture() {
+export function smokeTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 31);
   r.addColorStop(0, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
@@ -563,7 +574,7 @@ function weathered(m, wear) {
   return m;
 }
 
-function modelMaterials(loader, small, tex) {
+export function modelMaterials(loader, small, tex) {
   const loaded = {}; // isti malter koristi dvanaest materijala; u memoriji smije biti jednom
   const shared = (name, options) => (loaded[name] ??= texture(loader, name, options)), folder = small ? 'lako/' : '';
   const both = { side: T.DoubleSide };
@@ -576,12 +587,16 @@ function modelMaterials(loader, small, tex) {
     }
     return [name, weathered(m, wear)];
   };
+  // Brvna i slama imaju svoj snimak samo na računaru; telefon ih boji preko dasaka.
+  const wood = (name, map, color, phone, wear) => (small ? make(name, 'daske', phone, both, wear) : make(name, map, color, both, wear));
   return Object.fromEntries([
     make('kamen', 'kamen', 0xffffff, both, 0.9), make('bedem', 'bedem', 0xffffff, both, 1), make('simla', 'simla', 0xf4f1ea, both, 0.7), make('crijep', 'crijep', 0xc9b4a4, both, 0.9), make('zemlja', 'zemlja', 0x9a8468, both), make('tesan', 'malter', 0xc3bba9, both, 0.8), make('malter', 'malter', 0xffffff, both, 0.4),
-    make('sindra', 'sindra', 0xfff8ee, both, 0.6), make('daske', 'daske', 0xe2ddd0, both), make('greda', 'daske', 0xc4b19c, both), make('vrata', 'daske', 0x9a7c5e, both),
+    make('sindra', 'sindra', 0xfff8ee, both, 0.6), make('daske', 'daske', 0xe2ddd0, both), wood('greda', 'brvno', 0xcfc3b4, 0xc4b19c, 0.3), make('vrata', 'daske', 0x9a7c5e, both),
+    wood('brvno', 'brvno', 0xd6d2ca, 0xb3a996, 0.6), wood('brvno2', 'brvno', 0xb4a796, 0x9b8264, 0.5), wood('celo', 'brvno', 0xe2cfb4, 0xc0a47e, 0.3), make('glina', 'zemlja', 0xa98a66, both), make('lonac', 'zemlja', 0x8c6650, both, 0.2), wood('slama', 'slama', 0xf2ead8, 0xd9c48f, 0.6),
+    make('zar', null, 0x3a1206, { emissive: 0xff5a14, emissiveIntensity: 1.6 }),
     make('sjena', null, 0x2a231c, both), make('mrak', null, 0x0b0908, both), make('gvozdje', null, 0x33312f, { metalness: 0.6, roughness: 0.55 }),
     make('platno', 'malter', 0xfff6e0), make('platno2', 'malter', 0xc0a070), make('platnoin', 'malter', 0x9c8c70),
-    make('crvena', null, 0x8c2a20), make('zelena', null, 0x46592f), make('plava', null, 0x344a68),
+    make('zlato', null, 0xb98f3e, { metalness: 0.75, roughness: 0.34 }), make('crvena', null, 0x8c2a20), make('zelena', null, 0x46592f), make('plava', null, 0x344a68),
     make('hlace', null, 0x6d2620), make('carape', null, 0xb3a283), make('prsluk', null, 0x7c5a26), make('kosulja', null, 0xe6dcc6), make('cipele', null, 0x2c2019),
     make('koza', null, 0xb98264), make('brada', null, 0x4a3220), make('kapa', null, 0x2b2422), make('pero', null, 0xe9e0cc), make('pojas', null, 0x3f2c1d),
     make('konj', null, 0x5b3a22), make('konj2', null, 0x8b8078), make('griva', null, 0x1d1612),
@@ -590,7 +605,7 @@ function modelMaterials(loader, small, tex) {
 }
 
 /** Dva paketa: računar dobija punu mrežu i teksture, telefon isti grad u lakšoj verziji (nastavak „-lako“). */
-async function loadDetail(insets, small) {
+export async function loadDetail(insets, small) {
   const end = small ? '-lako' : '';
   const read = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); };
   return Promise.all(insets.map(async (q) => {
@@ -602,15 +617,15 @@ async function loadDetail(insets, small) {
 
 export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, renderer, small }) {
   valleyFog();
-  const fine = await loadDetail(patchMeta.insets, small), patch = new Patch(patchMeta, patchBuffer, fine);
+  const [fine, { sana }] = await Promise.all([loadDetail(patchMeta.insets, small), fetch('data/daljina1530.json').then((r) => r.json())]), patch = new Patch(patchMeta, patchBuffer, fine), far = valley(grid, sana, { ...patchMeta, east: patch.east, south: patch.south });
   const loader = new T.TextureLoader(), group = new T.Group();
-  const ground = (e, n) => (patch.has(e, n) ? patch.y(e, n) : grid.y(e, n));
+  const ground = (e, n) => (patch.has(e, n) ? patch.y(e, n) : far.y(e, n));
   const river = patchMeta.river, near = river.map(([e, n]) => [e, n]);
   const fort = [[-30, 5], [10, 1], [40, -28], [72, -50], [110, -60], [150, -72], [188, -78]];
   const open = [[[60, 200], [98, 104], [160, 128], [180, 176]], [[416, 232], [318, 150], [204, 88], [136, 6]], [[-108, 122], [-30, 60]]];
   const density = (e, n) => {
-    const near3 = Math.hypot(e - 150, n - 60) < 900;
-    let d = step(noise(e / 130 + 7, n / 130 + 3) * 0.65 + noise(e / 42, n / 42) * 0.35, 0.3, 0.52);
+    const range = Math.hypot(e - 150, n - 60), near3 = range < 900, wild = 0.12 * step(range, 600, 1000); // dalje od grada nije krčeno
+    let d = step(noise(e / 130 + 7, n / 130 + 3) * 0.65 + noise(e / 42, n / 42) * 0.35, 0.3 - wild, 0.52 - wild) * step(far.shore(e, n), 9, 26);
     if (!near3) return d;
     d *= step(distanceToLine([e, n], fort), 75, 150);
     d *= step(distanceToLine([e, n], near), 34, 70);
@@ -642,8 +657,8 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     }
   }
   // Gruba mreža se spušta ispod fine tek jedno polje unutar ruba, inače uz rub ostane pukotina.
-  const cell = (2 * half) / (grid.meta.size - 1), inside = (e, n, d) => e > patchMeta.west + d && e < patch.east - d && n < patchMeta.north - d && n > patch.south + d;
-  const coarse = divide(thin(gridGeometry(grid.meta.size, 2 * half, -half, -half, (e, n) => grid.y(e, n) - (inside(e, n, cell) ? 70 : inside(e, n, 0) ? 2.5 : 0)), grid.meta.size, grid.meta.size, 2, { bend: 0.12 }));
+  const cell = far.meta.step, inside = (e, n, d) => e > patchMeta.west + d && e < patch.east - d && n < patchMeta.north - d && n > patch.south + d;
+  const coarse = divide(packed(thin(gridGeometry(far.meta.size, 2 * half, -half, -half, (e, n, i) => far.data[i] - (inside(e, n, cell) ? 70 : inside(e, n, 0) ? 1.5 : 0)), far.meta.size, far.meta.size, 3, { bend: 0.2, most: 8, fine: (c, r) => far.shore(c * cell - half, half - r * cell) < 22 })));
   const farGround = groundMaterial(tex, { forest: forestC, bounds: new T.Vector4(-half, half, 2 * half, -2 * half), small });
   for (const part of coarse) {
     const mesh = new T.Mesh(part, farGround);
@@ -662,8 +677,8 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
   rim.renderOrder = 4;
   group.add(rim);
 
-  const sana = water(river, patch);
-  group.add(sana);
+  const stream = water(sana);
+  group.add(stream);
 
   // Šuma
   const kinds = treeKinds(), leafy = [], firs = [], farLeaf = [], farFir = [], bushes = [], tufts = [];
@@ -691,7 +706,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     const a = i * 2.39996, r = 2.2 + 44 * Math.pow(i / (small ? 2600 : 11000), 0.62), e = 470 + Math.cos(a) * r, n = 298 + Math.sin(a) * r;
     const worn = Math.hypot(e - 474.9, n - 293.5) < 3.4 || Math.hypot(e - 471.8, n - 299) < 1 || Math.hypot(e - 462.6, n - 296.8) < 1.6 || noise(e / 2.2, n / 2.2) < 0.34;
     if (worn || distanceToLine([e, n], near) < 17) continue;
-    const s = 0.14 + hash(i, 4) ** 2 * 0.3;
+    const s = 0.2 + hash(i, 4) ** 2 * 0.42;
     tufts.push([e, n, ground(e, n), s * 1.25, s * (0.7 + hash(i, 5) * 0.6), i]);
   }
   for (let i = 0; i < (small ? 700 : 2600); i++) { // trava uz bedeme i u dvorištu
@@ -701,15 +716,15 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     tufts.push([e, n, ground(e, n), s * 1.5, s, i]);
   }
   const leafMat = foliage(leafTexture('list')), firMat = foliage(leafTexture('grana'));
-  const green = (c, a, b) => c.setHSL(0.17 + a * 0.09, 0.2 + b * 0.14, 0.42 + b * 0.2);
-  const dark = (c, a, b) => c.setHSL(0.22 + a * 0.06, 0.12, 0.5 + b * 0.2);
+  const green = (c, a, b) => c.setHSL(0.13 + a * 0.07, 0.24 + b * 0.12, 0.30 + b * 0.16);
+  const dark = (c, a, b) => c.setHSL(0.17 + a * 0.06, 0.14, 0.42 + b * 0.18);
   const trunkMat = new T.MeshStandardMaterial({ color: 0x4b3b2b, roughness: 1 });
   const trees = [...inTwo(scatter(leafy, kinds.leaf, leafMat, green), kinds.away.leaf, 170), ...inTwo(scatter(firs, kinds.fir, firMat, dark), kinds.away.fir, 170), ...scatter([...leafy, ...firs], kinds.trunk, trunkMat),
     ...inTwo(scatter(bushes, kinds.leaf, leafMat, green), kinds.away.leaf, 60)];
   for (const m of trees) m.castShadow = m.receiveShadow = true;
   const farAway = { limit: 1500, order: 5 };
   group.add(...trees, ...scatter(farLeaf, kinds.quad, foliage(leafTexture('krosnja'), 0.4), green, farAway), ...scatter(farFir, kinds.quad, foliage(leafTexture('jela'), 0.4), dark, farAway));
-  const grass = scatter(tufts, kinds.tuft, foliage(leafTexture('trava'), 0.35), (c, a, b) => c.setHSL(0.13 + a * 0.06, 0.26, 0.62 + b * 0.24), { limit: 1500 });
+  const grass = scatter(tufts, kinds.tuft, foliage(leafTexture('trava'), 0.35), (c, a, b) => c.setRGB(1.75 + a * 0.35, 1.2 + b * 0.25, 0.6), { limit: 1500 });
   for (const m of grass) m.receiveShadow = true;
   group.add(...grass);
 
@@ -808,7 +823,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
 
   function animate(t) {
     sky.material.uniforms.uTime.value = t;
-    sana.material.normalMap.offset.set(Math.sin(t * 0.1) * 0.05, -t * 0.09);
+    stream.material.normalMap.offset.set(Math.sin(t * 0.1) * 0.05, -t * 0.09);
     for (const s of puffs) {
       const { e, n, y, k, size } = s.userData, u = (s.userData.t + t * 0.045) % 1;
       s.position.set(e + u * u * 15 * size + Math.sin(t * 0.5 + u * 7 + k) * u * 1.4, y + u * 17 * size, -n + u * 5 * size);

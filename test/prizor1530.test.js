@@ -26,7 +26,7 @@ test('fina mreža i njeno svjetlo imaju isti broj tačaka, u oba paketa', async 
 test('svaki materijal iz Blendera ima postavke, a svaki dio modela svjetlo', async () => {
   for (const name of ['kljuc1530.glb', 'kljuc1530-lako.glb']) {
     const g = await glb(name);
-    for (const { name: m } of g.materials) assert.ok(scene.includes(`make('${m}'`) || scene.includes(`['${m}', `), `${name}: ${m}`);
+    for (const { name: m } of g.materials) assert.ok(scene.includes(`make('${m}'`) || scene.includes(`wood('${m}'`) || scene.includes(`['${m}', `), `${name}: ${m}`);
     for (const { primitives } of g.meshes) for (const p of primitives) assert.ok('COLOR_0' in p.attributes, name);
   }
 });
@@ -43,13 +43,16 @@ test('sve teksture postoje u obje veličine', async () => {
   for (const [, , map] of scene.matchAll(/make\('(\w+)', '(\w+)'/g)) { names.add(map); if (map !== 'zemlja') names.add(map + '_n'); }
   assert.ok(names.size > 10);
   for (const n of names) { await access(file(`tex/${n}.webp`)); await access(file(`tex/lako/${n}.webp`)); }
+  const wood = [...scene.matchAll(/wood\('(\w+)', '(\w+)'/g)].map((m) => m[2]); // samo na računaru
+  assert.ok(wood.length > 3);
+  for (const n of wood) for (const end of ['', '_n']) await access(file(`tex/${n}${end}.webp`));
 });
 
-test('svaki pogled ima dugme, porijeklo i oznaku pouzdanosti', () => {
+test('svaki pogled ima porijeklo i oznaku pouzdanosti, a svako dugme svoj pogled', () => {
   const views = [...app.slice(app.indexOf('const VIEWS'), app.indexOf('const TODAY')).matchAll(/^ {2}(\w+): \{[\s\S]*?sure: '(\w+)'[\s\S]*?source: \{/gm)].map((m) => m[1]);
   assert.ok(views.length >= 10);
-  for (const v of views) assert.ok(page.includes(`data-view="${v}"`), v);
-  assert.equal(page.match(/data-view=/g).length, views.length);
+  const buttons = [...page.matchAll(/data-view="(\w+)"/g)].map((m) => m[1]), inside = [...app.matchAll(/^ {2}(\w+): \{[^\n]*?kod: '\w+'/gm)].map((m) => m[1]);
+  assert.deepEqual([...buttons, ...inside].sort(), views.sort());
 });
 
 test('prorijeđena mreža tla nema rupa ni pukotina, a stijena ostaje puna', () => {
@@ -90,4 +93,35 @@ test('mreža podijeljena na dijelove ima iste trouglove, a dijelovi su mali i od
   }
   assert.deepEqual(clusters(new Float32Array([5, 5, 5, 5, 5, 5]), 1).map((l) => [...l]), [[0, 1]], 'iste tačke se ne mogu dijeliti u nedogled');
   assert.deepEqual(clusters(new Float32Array(), 5), []);
+});
+
+test('prizor za računar: Sana teče cijelom dolinom bez prekida i nizbrdo, a mreže imaju zapisanu veličinu', async () => {
+  const far = JSON.parse(await readFile(file('data/daljina1530.json')));
+  for (const n of ['dolina', 'planine']) assert.equal((await readFile(file(`data/${n}1530.bin`))).length, far[n].size ** 2 * 2, n);
+  let length = 0;
+  far.sana.forEach(([e, n, y, half], i) => {
+    assert.ok(half > 3 && half < 60, `širina ${half}`);
+    if (!i) return;
+    const [a, b, z] = far.sana[i - 1], d = Math.hypot(e - a, n - b);
+    length += d;
+    assert.ok(d < 60, `prekid od ${d} m`); assert.ok(y <= z + 0.01, 'voda teče uzbrdo');
+  });
+  assert.ok(length > 9000, `${length} m`);
+  const ends = [far.sana[0], far.sana.at(-1)].map(([e, n]) => Math.max(Math.abs(e), Math.abs(n)));
+  assert.ok(Math.min(...ends) > far.dolina.half * 0.95, 'rijeka mora doći do ruba doline');
+});
+
+test('logor za računar ima svoje slike i svjetlo, a stare figure se sklanjaju', async () => {
+  const g = await glb('logor1530.glb'), old = await glb('kljuc1530.glb'), world = await readFile(file('svijet1530.js'), 'utf8');
+  for (const { primitives } of g.meshes) for (const p of primitives) assert.ok('COLOR_0' in p.attributes);
+  for (const m of ['koza1', 'koza2', 'koza3', 'vuna', 'barsun', 'lan', 'kozac', 'platno', 'drvo', 'kora']) assert.ok(g.materials.find((q) => q.name === m)?.pbrMetallicRoughness.baseColorTexture, m);
+  assert.ok(old.nodes.some((n) => /^likovi_/.test(n.name)) && old.nodes.some((n) => /^logor_/.test(n.name)) && world.includes('/^(likovi|logor)_/'));
+  assert.ok((await readFile(file('data/logor1530.glb'))).length < 14e6);
+});
+
+test('sve slike koje traži prizor za računar postoje', async () => {
+  const world = await readFile(file('svijet1530.js'), 'utf8'), names = new Set([...world.matchAll(/'(trava|livada|put|stijena|lom|sljunak|listinac|kamenjar|krosnje-\w+)'/g)].map((m) => m[1]));
+  assert.ok(names.size >= 8, [...names].join());
+  for (const n of names) for (const end of ['', '_n']) await access(file(`tex/svijet/${n}${end}.webp`));
+  for (const n of ['drvece', 'grmlje']) for (const end of ['', '_a', '_n']) await access(file(`tex/svijet/${n}${end}.webp`));
 });
