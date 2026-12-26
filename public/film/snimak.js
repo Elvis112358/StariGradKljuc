@@ -22,9 +22,9 @@ const float PI = 3.14159265;
 float nz(vec2 p){ return textureLod(tNoise, p / 256., 0.).r; }
 float fbm(vec2 p){ return nz(p) * .55 + nz(p * 2.13 + 7.7) * .29 + nz(p * 4.31 + 3.1) * .16; }
 vec4 nearby(vec2 u){ ivec2 n = textureSize(tMask, 0), k = ivec2(floor(u * vec2(n) - .5)); vec4 v; for (int i = 0; i < 4; i++) { ivec2 a = k + ivec2(i & 1, i >> 1); v[i] = texelFetch(tMask, ivec2((a.x + n.x) % n.x, clamp(a.y, 0, n.y - 1)), 0).r; } return v; }
-// sjena oblaka na jednoj tački maske; miješaju se četiri susjedne, pa je rub gladak i preko ivice brda
+// sjena oblaka na jednoj tački maske; miješaju se četiri susjedne, pa je rub gladak i preko ivice brda. Na dalekim planinama nema sjena: udaljenost je tamo zapisana u koracima od nekoliko stotina metara, pa bi bile iz kocki
 float shade(ivec2 k, ivec2 n, vec3 d){ k.x = (k.x + n.x) % n.x; float r = .1 * exp2(texelFetch(tMask, clamp(k, ivec2(0), n - 1), 0).r * 19.); vec2 g = d.xz * r;
-  return r > 9000. ? 0. : smoothstep(.46, .66, fbm(g * .0052 + vec2(uTime * .021, -uTime * .012))) * smoothstep(25., 90., r) * .85; }
+  return r > 3600. ? 0. : smoothstep(.46, .66, fbm(g * .0052 + vec2(uTime * .021, -uTime * .012))) * smoothstep(25., 90., r) * smoothstep(3600., 1400., r) * .85; }
 vec2 toUv(vec3 d){ return vec2(atan(d.x, -d.z) / (2. * PI) + .5, .5 - asin(clamp(d.y, -1., 1.)) / PI); }
 float away(vec2 u){ u.y /= uHigh; if (u.y > 1.) return 60000.; ivec2 n = textureSize(tMask, 0); return .1 * exp2(texelFetch(tMask, ivec2(int(fract(u.x) * float(n.x)), clamp(int(u.y * float(n.y)), 0, n.y - 1)), 0).r * 19.); }
 vec4 scene(vec2 uv, vec2 dx, vec2 dy){ return uv.y > uHigh ? vec4(0.) : textureGrad(tScene, vec2(uv.x, uv.y / uHigh), vec2(dx.x, dx.y / uHigh), vec2(dy.x, dy.y / uHigh)); }
