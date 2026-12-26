@@ -205,6 +205,8 @@ async function start() {
 
   let films = null; // snimljena mjesta, samo na računaru
   let circling = false, held = false; // kruženje oko odabranog dijela
+  let explorer = null, asked = null; // hod kroz grad kao crtač, samo na računaru
+  const roaming = () => !!explorer?.on && !explorer.paused;
   let gates = null, pending = null, back = null, live = false; // vrata mjesta, mjesto u koje se ulazi, odakle je posjetilac došao i da li je tvrđava oživljena
   let dirty = true, flight = null, fov = 45, current = 'logor', intro = false;
   const redraw = () => { dirty = true; };
@@ -242,6 +244,10 @@ async function start() {
 
   function view(name, instant) {
     const v = simple ? SIMPLE : era === 'today' ? TODAY : VIEWS[name];
+    if (explorer?.on) { // dok se hoda, dugme pogleda vodi crtača na to mjesto; „Iz zraka“ završava hod
+      if (!instant && era === '1530' && explorer.go(name)) { films.leave(); pending = back = flight = null; current = name; press(v.kod ?? name); caption(v); $('blend-box').hidden = true; setArt(0); return; }
+      explore(false);
+    }
     if (films?.on && films.on.name === v.film && !instant) { const s = films.on.f.start; films.on.step.fill(0); films.on.look(s.yaw, s.pitch, s.fov); return; }
     unfilm(); feet(false); pending = back = null;
     if (live && !v.krug && !['soba', 'tabor', 'dvor'].includes(v.film)) enliven(false);
@@ -249,17 +255,21 @@ async function start() {
     if (films && v.krug) wake().catch(() => {}); // učitava se već dok kamera putuje prema tvrđavi
     if (intro) setArt(0); // dugme pritisnuto dok se drvorez još gubi
     current = name; intro = false;
-    for (const b of document.querySelectorAll('button[data-view]')) {
-      const chosen = era === '1530' && b.dataset.view === (v.kod ?? name);
-      b.setAttribute('aria-pressed', chosen);
-      if (chosen) { const views = b.parentElement, row = views.scrollWidth > views.clientWidth + 1 ? views : views.parentElement, x = b.getBoundingClientRect(), y = row.getBoundingClientRect();
-        row.scrollBy({ left: x.left + x.width / 2 - y.left - y.width / 2, behavior: calm ? 'auto' : 'smooth' }); }
-    }
+    press(v.kod ?? name);
     caption(v);
     go(v, instant);
     if ((circling || live) && v.krug && !instant) orbit(true);
     if (name !== 'logor' || era !== '1530') setArt(0);
     $('blend-box').hidden = era !== '1530' || name !== 'logor';
+  }
+  /** Označi dugme odabranog pogleda i pomjeri red da se vidi. */
+  function press(name) {
+    for (const b of document.querySelectorAll('button[data-view]')) {
+      const chosen = era === '1530' && b.dataset.view === name;
+      b.setAttribute('aria-pressed', chosen);
+      if (chosen) { const views = b.parentElement, row = views.scrollWidth > views.clientWidth + 1 ? views : views.parentElement, x = b.getBoundingClientRect(), y = row.getBoundingClientRect();
+        row.scrollBy({ left: x.left + x.width / 2 - y.left - y.width / 2, behavior: calm ? 'auto' : 'smooth' }); }
+    }
   }
 
   // Hodanje: tipke WASD i strelice, ili klik na mjesto kuda se želi. Pješak ostaje na visini očiju, a iz zraka se leti.
@@ -269,6 +279,7 @@ async function start() {
   addEventListener('keydown', (e) => { if (!document.body.classList.contains('entered') || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|SUMMARY)$/.test(e.target.tagName)) return; if (WALK[e.code] || TURN[e.code]) { keys.add(e.code); e.preventDefault(); } });
   addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
   function walk(dt) {
+    if (roaming()) return;
     let ahead = 0, aside = 0, turn = 0; for (const k of keys) { const w = WALK[k]; if (w) { ahead += w[0]; aside += w[1]; } turn += TURN[k] || 0; }
     const going = ahead || aside; pace_ += ((going ? 1 : 0) - pace_) * Math.min(1, dt * 6);
     if (films?.on) {
@@ -276,6 +287,7 @@ async function start() {
       if (!going) return;
       const v = (films.on.f.inside ? 0.8 : 1.5) * pace_ * dt;
       if (films.walk(ahead * v, aside * v) || films.on.f.inside) return;
+      if (explorer?.on) return home();
       back = null; unfilm(); feet(true);
     }
     if (!going && !turn) return;
@@ -302,14 +314,14 @@ async function start() {
   /** Dok je drvorez vidljiv kamera miruje; inače bi se crtež i model razišli. */
   function setArt(value) {
     blend.value = value; art.style.opacity = value / 100; art.hidden = value <= 0;
-    control.enabled = value <= 0;
+    control.enabled = value <= 0 && !roaming();
     lens(); redraw();
   }
 
   /** Kadar koji je posjetilac namjestio čeka ga kad se vrati iz „Danas“ u 1530. i obrnuto. */
   const kept = {};
   function setEra(name) {
-    unfilm(); if (live && name !== '1530') enliven(false);
+    unfilm(); if (name !== '1530') { explore(false); if (live) enliven(false); }
     const again = name === era ? null : kept[name];
     kept[era] = { from: camera.position.clone(), to: control.target.clone(), fov, camp };
     era = name;
@@ -417,7 +429,7 @@ async function start() {
   const spot = () => ({ from: camera.position.clone(), to: control.target.clone(), fov, camp, name: current });
   /** Šta je sada otvoreno: od toga zavise dugme za povratak i zvuk. */
   function tell() {
-    const film = films?.on; $('back').hidden = !film && !live; $('sound').hidden = !(film ? film.f.sound : live); document.body.classList.toggle('zivo', live);
+    const film = films?.on; $('back').hidden = !film && !live; $('explore').setAttribute('aria-pressed', !!explorer?.on); $('circle').disabled = !!explorer?.on; document.body.classList.toggle('hoda', roaming()); $('sound').hidden = !(film ? film.f.sound : live); document.body.classList.toggle('zivo', live);
     hum?.set(films.loud && live && !film);
   }
   /** Oživi tvrđavu ili je vrati u običan model. Kamen se pretapa od mjesta na koje je posjetilac gledao. */
@@ -433,10 +445,37 @@ async function start() {
     if (!live) return;
     if (morning()) stone?.reveal(true, heart); life?.show(true); redraw();
   }
+  /** Hod kroz grad: posjetilac preuzme crtača. Tvrđava pri tome oživi, a svijetla vrata i dalje otvaraju snimljena mjesta. */
+  let hinting = 0;
+  async function explore(on) {
+    const button = $('explore');
+    if (!on) {
+      if (!explorer?.on) return; explorer.stop(); clearTimeout(hinting); $('hint').hidden = true;
+      flight = null; foot = false; feet(false); fov = camera.fov; control.enabled = Number(blend.value) <= 0; tell(); lens(); redraw(); return;
+    }
+    if (explorer?.on || button.disabled) return;
+    button.disabled = true; button.textContent = 'Spremam…';
+    try {
+      if (films.on) unfilm(); pending = back = null; setArt(0); circling = false; $('circle').setAttribute('aria-pressed', false);
+      if (!morning()) document.querySelector('button[data-light=jutro]').click(); // snimljeno je jutro
+      const [m] = await Promise.all([import('./film/istrazi.js'), live ? wake() : enliven(true), whole]);
+      explorer ??= window.kljuc.explorer = await (asked ??= m.istrazi({ past, camera, ground, people: life?.people, river: past.river, host: root, changed: tell }).catch((e) => { asked = null; throw e; }));
+      const at = m.SPOTS[current] ? current : m.nearest(control.target.x, -control.target.z);
+      flight = null; intro = false; feet(false); current = at; press(at); caption(VIEWS[at]); $('blend-box').hidden = true;
+      explorer.start(at, calm ? 0 : undefined); control.enabled = false;
+      $('hint').hidden = false; hinting = setTimeout(() => { $('hint').hidden = true; }, 14000);
+    } catch (e) { console.warn(e); status.hidden = false; status.textContent = 'Hod se nije učitao. Pokušaj ponovo.'; setTimeout(() => { status.hidden = true; }, 5000); }
+    button.disabled = false; button.textContent = 'Istraži grad'; tell(); redraw();
+  }
   /** Klik na vrata. Zapamti se odakle je posjetilac došao, da ga „Nazad u model“ vrati na isto mjesto. */
   function step(name) {
     if (!morning()) document.querySelector('button[data-light=jutro]').click(); // snimljeno je jutro
     const was = spot(); setArt(0);
+    if (roaming() && name !== 'tvrdjava') { // iz hoda pravo u snimak; poslije njega se nastavlja s istog mjesta
+      const f = films.frame(name); explorer.pause(); if (!f) { pending = name; arrive(); return; }
+      const b = new T.Vector3(...f.from), far = camera.position.distanceTo(b);
+      flight = { t: 0, a: camera.position.clone(), b, ta: control.target.clone(), tb: new T.Vector3(...f.to), fa: camera.fov, fb: f.fov, ca: 0, cb: 0, lift: far > 60 ? 8 : 0, time: calm ? 0.01 : Math.min(3, 0.9 + far / 40) }; pending = name; return;
+    }
     if (name === 'tvrdjava') {
       const k = (v) => VIEWS[v].krug, far = (v) => Math.hypot(k(v)[0] - control.target.x, k(v)[2] - control.target.y, -k(v)[1] - control.target.z);
       if (!VIEWS[current].krug) { view(Object.keys(VIEWS).filter(k).sort((a, b) => far(a) - far(b))[0]); }
@@ -452,6 +491,7 @@ async function start() {
   /** Jedan klik vraća na isto mjesto u modelu. */
   function home() {
     const p = back, film = films.on; back = pending = null;
+    if (explorer?.on) { if (film) { unfilm(); explorer.resume(); control.enabled = false; } else { explore(false); enliven(false); } return; }
     if (film) unfilm(); else enliven(false);
     if (!p) return;
     if (p.name !== current) { const v = VIEWS[p.name]; current = p.name; caption(v); for (const b of document.querySelectorAll('button[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === (v.kod ?? current)); $('blend-box').hidden = current !== 'logor'; }
@@ -486,11 +526,12 @@ async function start() {
     const far = flight.a.distanceTo(flight.b); flight.lift = far > 60 ? Math.min(70, far * 0.16) : 0; flight.time = Math.min(4.2, 1.6 + far / 180);
   }
   const spin = (dt) => {
-    if (!circling || flight || held || era !== '1530' || !VIEWS[current].krug || !control.enabled || films?.on) return;
+    if (!circling || explorer?.on || flight || held || era !== '1530' || !VIEWS[current].krug || !control.enabled || films?.on) return;
     camera.position.sub(control.target).applyAxisAngle(UP, dt * Math.PI * 2 / 75).add(control.target); redraw();
   };
   if (!simple && !small) {
     $('circle').hidden = false; $('circle').onclick = () => orbit(!circling);
+    $('explore').hidden = false; $('explore').onclick = () => { if (explorer?.on) { explore(false); } else explore(true); };
     renderer.domElement.addEventListener('pointerdown', () => { held = true; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { held = false; });
   }
   // Telefon može oduzeti grafiku kad mu ponestane memorije: prizor se tada vraća sam, a ako ne uspije, nudi se ponovno učitavanje.
@@ -535,18 +576,19 @@ async function start() {
       dirty = true;
     }
     walk(dt); spin(dt);
+    if (roaming()) { explorer.step(dt); control.enabled = false; control.target.set(...explorer.behind.to); }
     if (stone?.tick(dt)) redraw();
     if (gates) { camera.updateMatrixWorld(); gates.update(offered); }
     if (films?.covers) return; // snimak prekriva model, pa se model ne crta
-    follow(dt);
+    if (!roaming()) follow(dt);
     // Kamera ne smije pod teren.
     const floor = ground(camera.position.x, -camera.position.z) + 1.5;
-    if (camera.position.y < floor) { camera.position.y = floor; camera.lookAt(control.target); }
+    if (!roaming() && camera.position.y < floor) { camera.position.y = floor; camera.lookAt(control.target); }
     if (!simple) sharpness(now, ms);
     // Voda, dim i ptice traže stalno crtanje; na mobitelu i slabijoj grafici rjeđe.
     const alive = era === '1530' && past && !calm;
     if (dirty || (alive && now - drawn > restGap(clock.cost(), { small, weak: ratio < full * 0.9, away: !document.hasFocus(), covered: !document.body.classList.contains('entered') }))) {
-      if (alive) { past.animate(now / 1000); life?.animate(now / 1000); if (live) hum?.hear(Math.atan2(control.target.x - camera.position.x, camera.position.z - control.target.z)); }
+      if (alive) { past.animate(now / 1000); life?.animate(now / 1000, explorer?.visitor); explorer?.animate(now / 1000); if (live) hum?.hear(Math.atan2(control.target.x - camera.position.x, camera.position.z - control.target.z)); }
       dirty = false; drawn = now;
       if (era === '1530') past?.detail(camera);
       clock.start(); renderer.render(scene, camera); clock.stop();
@@ -560,6 +602,7 @@ async function start() {
   enter.disabled = false;
   enter.textContent = simple ? 'Otvori prikaz' : 'Zakorači u 1530.';
   enter.onclick = () => {
+    explore(false);
     document.body.classList.add('entered');
     screen.enter();
     if (!simple && !calm) {

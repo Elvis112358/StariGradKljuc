@@ -93,6 +93,6 @@ export async function zivot({ group, model, sun, ground, camera }) {
   return {
     group: all, people,
     show(on) { all.visible = on; for (const o of still) o.visible = !on; },
-    animate(t) { if (all.visible) { time.value = t % 3600; people?.animate(t); } },
+    animate(t, hero) { if (all.visible) { time.value = t % 3600; people?.animate(t, hero); } },
   };
 }

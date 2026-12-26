@@ -927,7 +927,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
     });
   }
   animate(0);
-  return { group, patch, ground, light, shade, animate, detail, later, fog, layers: tex, model: gltf.scene, sun: dir, solid: () => { const m = []; gltf.scene.traverse((o) => { if (o.isMesh) m.push(o); }); return m; }, far: 42000 };
+  return { group, patch, river: sana, trees: list.filter(([x, , z]) => Math.abs(x - 150) < 700 && Math.abs(z + 60) < 700), ground, light, shade, animate, detail, later, fog, layers: tex, model: gltf.scene, sun: dir, solid: () => { const m = []; gltf.scene.traverse((o) => { if (o.isMesh) m.push(o); }); return m; }, far: 42000 };
 }
 
 /** Žar u kovačnici: tamno ugljevlje, među komadima se vidi usijano, i polako tinja. */

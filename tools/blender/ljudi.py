@@ -208,7 +208,7 @@ def man(name, look, pose, wear, seed=1):
         off = .010 + swell * (wear.get("sirina", .042) + .011 * np.abs(wave) ** .5 + .006 * folds(q, 7, (1, 1, .4), seed + 3)) * (.25 + .75 * inner)
         setco(pants, coords(pants) + normals(pants) * off[:, None]); 
         slash = np.clip((-.30 - wave) / .4, 0, 1) * np.clip((swell - .2) * 5, 0, 1) * (wear.get("prorez") is not None); two = lambda k, a, c: np.asarray(srgb(a)) * (1 - k[:, None]) + np.asarray(srgb(c)) * k[:, None]
-        paint(pants, two(slash, wear["hlace"], wear.get("prorez") or 0) * (1 - .35 * np.clip(-wave, 0, 1) * swell)[:, None]); out.append(pants)
+        paint(pants, two(slash, wear["hlace"], wear.get("prorez") or 0) * (1 - .35 * np.clip(-wave, 0, 1) * swell)[:, None]); pants.name = name + "_hlace"; out.append(pants)
         # prsluk (wams) s naboranim rukavima i skutom
         hem = hip + wear.get("skut", .02)
         coat, q = cut(lambda c: (c[2] > hem and c[2] < neck + .035) or (on_arm(c) and abs(c[0]) < wrist - .03), wear.get("tkanina", "barsun"), (1, 1, 1), 2)
@@ -360,7 +360,7 @@ def man(name, look, pose, wear, seed=1):
                 for s in (-1, 1):
                     L = .040 * math.sin(math.pi * min(1, t * .93 + .06)) ** .6 * r.uniform(.8, 1.15); side = Vector((s * .9, .45, .25 * s)).normalized(); pts = [q + side * L * k / 3 + Vector((0, .012 * k / 3, -.016 * (k / 3) ** 2)) for k in range(4)]
                     S.append(([A @ x for x in pts], A.to_3x3() @ Vector((0, .2, 1))))
-            out.append(ribbons(S, .0024, "kosa", srgb(wear["pero"]), .15, seed))
+            out.append(ribbons(S, .0024, "kosa", srgb(wear["pero"]), .15, seed)); out[-1].name = name + "_pero"
     fine = look.get("fino", 1.)
     for ob in out:
         m = ob.data.materials[0].name; slim(ob, int(fine * {"vuna": 13000, "barsun": 21000, "lan": 2600, "kozac": 1800, **look.get("mreza", {})}.get(m, 14000 if m.startswith("koza") else 1e9)))

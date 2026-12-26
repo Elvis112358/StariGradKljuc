@@ -56,6 +56,14 @@ def write(z, end=""):
     return item, q.tobytes() + tri + b"\0" * (-len(tri) % 4)
 
 
+def neck(z):
+    """Gdje se glava okreće: sredina prelaza između vrata i glave, i broj kosti glave."""
+    head = [str(k) for k in z["imena"]].index("head")
+    w = np.where(z["kost"] == head, z["tezina"], 0).sum(1)
+    mid = z["V"][(w > .25) & (w < .75)]
+    return [*(round(float(v), 4) for v in (mid.min(0) + mid.max(0)) / 2), head]
+
+
 for p in sorted(src.glob("*.npz")):
     z = np.load(p)
     clips = [str(k) for k in z["klipovi"]]
@@ -68,7 +76,7 @@ for p in sorted(src.glob("*.npz")):
         first += len(f)
     near, data = write(z, "_b")
     (out / f"{p.stem}-blizu.bin").write_bytes(data)
-    info[p.stem] = item | {"kostiju": len(z["imena"]), "slika": first, "klipovi": list_, "blizu": near}
+    info[p.stem] = item | {"kostiju": len(z["imena"]), "slika": first, "klipovi": list_, "vrat": neck(z), "blizu": near}
     print(p.stem, item["tacaka"], item["trouglova"], "blizu", near["tacaka"], near["trouglova"], [d[0] for d in near["dijelovi"]], *(round((out / f"{p.stem}{e}.bin").stat().st_size / 1024) for e in ("", "-blizu")), "KB")
 for name in sorted(mats):
     for end in ("", "_n"):

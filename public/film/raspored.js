@@ -31,7 +31,7 @@ export const CAST = [
   { who: 'straza2', path: wallwalk(south, [2.6, 1.8, 1.6, 0.6, 0.2, -1.6], 0.14, 0.95), rest: [10, 15], shift: 12, dark: 0.3 },
   { who: 'straza1', path: wallwalk([[155, -83.6], [171.6, -84.6], [183, -84.4]], [-7.4, -7.6, -7.8], 0.05, 0.9), rest: [14, 9], shift: 44, dark: 0.3 },
   { who: 'straza1', at: [121.6, -51.9, -7.0], look: 20, shift: 3, dark: 0.3 },
-  { who: 'straza2', at: [110.7, -51.0], look: 318, shift: 9, dark: 1 },
+  { who: 'straza2', at: [110.7, -51.0], look: 318, shift: 9, dark: 1, gate: true },
   { who: 'zena', path: [[149.2, -65.9], [145.5, -64.6], [138.5, -64.2], [131.5, -62.8]], rest: [11, 6], shift: 0, dark: 1 },
   { who: 'drvosjeca', at: [139.6, -61.0], look: 235, shift: 0, dark: 1, log: true },
   { who: 'vlastelin', path: [[147.2, -62.6], [141.5, -66.2], [132.5, -65.6], [129.2, -60.6]], rest: [16, 18], shift: 20, dark: 1 },

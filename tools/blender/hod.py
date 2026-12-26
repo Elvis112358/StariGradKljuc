@@ -21,7 +21,7 @@ from mathutils.kdtree import KDTree
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
 import ljudi  # noqa: E402
 import selo  # noqa: E402
-from ljudi import coords, mesh, srgb  # noqa: E402
+from ljudi import boxuv, coords, mesh, srgb  # noqa: E402
 from narod import LAN, SUKNO, VUNA, arm, fist, gown, kaftan, leg, peasant  # noqa: E402
 from selo import ALL, IMG, OUT  # noqa: E402
 
@@ -92,10 +92,18 @@ def stride(p, k=1.):
     return [math.radians(v) for v in (hip, knee, foot)]
 
 
-def legs(p, k=1.):
+def sprint(p, k=1.):
+    """Isto za trk: koljeno se digne visoko, a noga dugo odguruje."""
+    hip = 13 + 31 * math.cos(2 * math.pi * (p + .05)) + 9 * bump(p, .86, .10)
+    knee = 24 + 14 * bump(p, .13, .08) + 80 * bump(p, .63, .15)
+    foot = 22 - 6 * bump(p, .0, .07) + 40 * bump(p, .42, .12)
+    return [math.radians(v) for v in (hip, knee, foot)]
+
+
+def legs(p, k=1., how=stride):
     out = []
     for s, x, q in (("L", 1, p), ("R", -1, (p + .5) % 1)):
-        h, n, f = stride(q, k)
+        h, n, f = how(q, k)
         out += leg(s, (x * .035, -math.sin(h), -math.cos(h)), (x * .005, -math.sin(h - n), -math.cos(h - n)))
         out += [(f"foot.{s}", (x * .13, -math.cos(f - n * .75 + h * .4), -math.sin(f - n * .75 + h * .4)))]
     return out
@@ -200,6 +208,59 @@ def swingy(p):
 
 HANGR_ = arm("R", (-.24, .04, -1), (-.10, -.30, -1))
 
+
+# ---------- crtač iz poslanstva: njime posjetilac hoda kroz grad ----------
+def run(p):
+    a = math.cos(2 * math.pi * p)
+    left = arm("L", (.26, .10 + .52 * a, -.80), (.02 - .16 * max(0, -a), -.86 + .30 * a, .22 - .34 * max(0, a)))
+    right = arm("R", (-.26, .10 - .52 * a, -.80), (-.02 + .16 * max(0, a), -.86 - .30 * a, .22 - .34 * max(0, -a)))
+    s = math.sin(2 * math.pi * p)
+    return ([*legs(p, 1., sprint), ("spine03", (-.03 * s, -.17, 1)), ("neck01", (.02 * s, -.16, 1)), *left, *right], [("spine02", (0, 0, 1), -10 * a), ("neck01", (0, 0, 1), 9 * a)])
+
+
+def climb(p):
+    """Uz stijenu: suprotna ruka i noga idu gore, pa se tijelo povuče za njima."""
+    u = .5 - .5 * math.cos(2 * math.pi * p)
+    reach = lambda s, x, k: blend(arm(s, (x * .52, -.62, -.28), (x * .02, -.55, .84)), arm(s, (x * .30, -.62, .72), (x * -.02, -.42, .90)), k)
+    foot = lambda s, x, k: [(n, tuple(a + (b - a) * k for a, b in zip(u_, v_))) for (n, u_), (_, v_) in zip(leg(s, (x * .20, -.30, -1), (x * .08, .10, -1)), leg(s, (x * .42, -.96, -.12), (x * .10, .22, -1)))]
+    return ([*foot("L", 1, 1 - u), *foot("R", -1, u), ("spine03", (.05 * (u - .5), -.12, 1)), ("neck01", (0, .06, 1)), *reach("L", 1, u), *reach("R", -1, 1 - u)], [("spine02", (0, 0, 1), 10 * (u - .5))])
+
+
+def sketch(p):
+    """Crta: tabla leži na lijevoj podlaktici, desna povlači, a pogled ide na tvrđavu pa na papir."""
+    a, up = 2 * math.pi * p, soft(p, .52, .60) * (1 - soft(p, .84, .92))
+    draw = (1 - up) * .09
+    right = arm("R", (-.30, -.26, -.90), (.42 + draw * math.sin(a * 9), -.86, .10 + draw * .5 * math.cos(a * 13)))
+    aims, twists = idle(p, right, arm("L", (.30, -.26, -.92), (-.84, -.52, .02)), 0)
+    aims = [(n, (.02, -.10, 1)) if n == "spine03" else (n, (0, -.52 + .46 * up, 1)) if n == "neck01" else (n, d) for n, d in aims]
+    return aims, [("neck01", (0, 0, 1), -8 * (1 - up))]
+
+
+# ---------- pozdrav i zaustavljanje ----------
+def greet(name):
+    """Nakloni se; ko ima slobodnu ruku, prinese je srcu."""
+    _, _, _, kind, clips = CAST[name]
+    fn = clips.get("stoji", clips.get("radi"))[0]
+    free = None if name in ("gradjanka", "fratar", "vlastelinka") else {None: "R", "ploca": "R", "koplje": "L", "stap": "L", "vedro": "L"}.get(kind)
+    heart = free and arm(free, ((1 if free == "L" else -1) * .44, -.34, -.84), ((-1 if free == "L" else 1) * .74, -.58, .34))
+
+    def clip(p):
+        k = soft(p, .06, .34) * (1 - soft(p, .60, .92))
+        aims, twists = fn(0.)
+        hold = [a for a in aims if free and a[0].endswith(f".{free}") and a[0].startswith(("upperarm", "lowerarm", "wrist"))]
+        aims = [a for a in aims if a not in hold]
+        low = lambda d, by: (d[0], d[1] - by * k, d[2])
+        aims = [(n, low(d, .20)) if n == "spine03" else (n, low(d, .52)) if n == "neck01" else (n, d) for n, d in aims]
+        return [*aims, *(blend(hold, heart, k) if hold else [])], twists
+    return clip
+
+
+def halt(p):
+    """Straža zaustavlja: korak naprijed, dlan ispružen, koplje uspravno."""
+    s = math.sin(2 * math.pi * p)
+    feet = [*leg("L", (.10, -.34, -1), (.03, -.02, -1)), *leg("R", (-.14, .16, -1), (-.08, .30, -1))]
+    return ([*feet, ("spine03", (-.01 * s, -.08, 1)), ("neck01", (0, -.06, 1)), *arm("L", (.26, -.92, -.18 + .02 * s), (.02, -.86, .50), (0, .10, 1)), *UPRIGHT], [("spine02", (0, 0, 1), -10)])
+
 # ---------- likovi ----------
 MAN, WOMAN = dict(brada=.03), dict(gender=0., cupsize=.48, brow="eyebrow001")
 SHOE = dict(cipele=0x2b1e16)
@@ -224,7 +285,12 @@ FACE = {
     "vlastelinka": {"head/head-oval": .8, "nose/nose-greek-incr": .4, "nose/nose-scale-horiz-decr": .4, "chin/chin-width-decr": .4, "cheek/lr-cheek-bones-incr": .5, "mouth/mouth-cupidsbow-incr": .4, "neck/neck-scale-vert-incr": .4},
     "subasa": {"head/head-diamond": .4, "head/head-fat-incr": .4, "nose/nose-hump-incr": .7, "nose/nose-volume-incr": .4, "nose/nose-point-down": .4, "eyes/lr-eye-bag-incr": .6, "cheek/lr-cheek-volume-incr": .3},
 }
+SEED = {"crtac": 3}  # ista kapa kao u logoru
 CAST = {
+    # isti čovjek koji u logoru pokazuje na tvrđavu; na leđima nosi crtaću tablu
+    "crtac": (dict(age=.62, koza="koza1", kosa=0x3a2716, brada=.045, height=.52), dict(prsluk=0x8a5a1c, hlace=0x6d1f1a, prorez=0xb98a3a, podstava=0xd8c9a4, carape=0xb7a684, kapa=0x1c1718, pero=0xe8e0d0), [fist("L", 34), fist("R", 30)], "ploca",
+              {"stoji": (lambda p: idle(p, HANGR_, HUNG, 26), 24, 9.), "hod": (walk, 32, 1.06), "trci": (run, 24, .68, dict(korak=2.75, skok=lambda p: .055 * max(0., math.cos(4 * math.pi * (p - .44))))),
+               "penje": (climb, 24, 1.7, dict(korak=.95, lebdi=True)), "crta": (sketch, 72, 11., dict(ploca="wrist.L"))}),
     "straza1": (dict(age=.55, koza="koza3", kosa=0x4a3524, duzina=.08, height=.53, muscle=.7, brada=.014), dict(kroj=gown(0xb3a688, .46, .05, 0x5a4a3a, "lan", kapa=0x55524e), pojas=0x3a2617, **SHOE), [fist("L", 30), fist("R")], "koplje",
                 {"hod": (lambda p: walk(p, UPRIGHT), 24, 1.16), "stoji": (lambda p: idle(p, UPRIGHT, HUNG), 24, 13.)}),
     "straza2": (dict(age=.68, koza="koza1", kosa=0x5a4a3c, duzina=.08, height=.5, muscle=.72, brada=.032), dict(kroj=gown(0x5e3a2c, .44, .05, 0x4a4034, "vuna", kapa=0x4a3428), pojas=0x2a1a10, **SHOE), [fist("L", 30), fist("R")], "koplje",
@@ -263,6 +329,53 @@ CAST = {
     "subasa": (dict(age=.62, koza="koza1", kosa=0x241a14, duzina=.05, height=.52, weight=.62, brada=.035), dict(kroj=kaftan(0x7a2430, .06, velik=1.25, preko=0x2e4a45), pojas=0xc9b98a, pojas_od="lan", obod=.075, cipele=0x7a3a1c), [fist("L", 50), fist("R", 30)], None,
                {"stoji": (lambda p: talk(p, 26), 40, 11.), "hod": (lambda p: walk(p, None, HILT, .85), 24, 1.26)}),
 }
+
+
+def board(bones):
+    """Mjesto table na leđima, u stavu u kojem je lik obučen: osa x je duža strana, z je prema papiru."""
+    return put(bones["spine03"].lerp(bones["neck01"], .42) + Vector((0, .168, -.10)), Vector((.93, 0, -.36)), Vector((0, 1, .10)))
+
+
+def put(o, x, z):
+    x = x.normalized()
+    z = (z - x * z.dot(x)).normalized()
+    return Matrix.Translation(o) @ Matrix([[*v] for v in zip(x, z.cross(x), z)]).to_4x4()
+
+
+def lap(bones, left, right):
+    """Tabla dok crta: leži na lijevom dlanu, a papir je tik ispod prstiju desne ruke i nagnut prema licu."""
+    palm, wrist = Matrix(left) @ bones["finger3-1.L"], Matrix(left) @ bones["wrist.L"]
+    tip = Matrix(right) @ bones["finger2-3.R"]
+    along, across = (palm - wrist).normalized(), tip - palm
+    face = Vector((0, .62, .78))
+    z = (face - across * face.dot(across) / across.length_squared).normalized()
+    print("tabla: od dlana do prsta", round(across.length, 3), "nagib", [round(q, 2) for q in z])
+    return put(palm.lerp(tip, .55) - z * .030, along, z)
+
+
+def strap(obs, bones):
+    """Remen table: ide preko desnog ramena i grudi do lijevog boka, i prati tijelo kao odjeća."""
+    coat = max((o for o in obs if o.data.materials[0].name.split(".")[0] in ("barsun", "vuna")), key=lambda o: coords(o)[:, 2].max() if o.data.materials[0].name.startswith("barsun") else 0)
+    tree = BVHTree.FromPolygons([x.co.copy() for x in coat.data.vertices], [tuple(f.vertices) for f in coat.data.polygons])
+    high, low = bones["upperarm01.R"].lerp(bones["neck01"], .42) + Vector((0, 0, .02)), bones["upperleg01.L"] + Vector((.06, 0, .16))
+    mid, axis = (high + low) / 2, (high - low).normalized()
+    pts = []
+    for k in range(41):
+        a = 2 * math.pi * k / 40
+        d = (axis * math.cos(a) + Vector((0, -1, 0)) * math.sin(a)).normalized()
+        hit = tree.ray_cast(mid + d * .55, -d, .55)[0]
+        pts.append((hit if hit else pts[-1] if pts else mid + d * .2) + d * .007)
+    for _ in range(3):
+        pts = [pts[0], *[(p + q * 2 + s) / 4 for p, q, s in zip(pts, pts[1:], pts[2:])], pts[-1]]
+    side = axis.cross(Vector((0, -1, 0))).normalized()
+    V, F = [], []
+    for k, p in enumerate(pts):
+        out = (p - mid).normalized()
+        V += [p - side * .017, p - side * .016 + out * .005, p + side * .016 + out * .005, p + side * .017]
+    F = [(k * 4 + j, k * 4 + j + 1, k * 4 + 5 + j, k * 4 + 4 + j) for k in range(len(pts) - 1) for j in range(3)]
+    o = mesh("remen", V, F, "kozac", srgb(0x4a2a18))
+    boxuv(o, .3)
+    return o
 
 
 def tools_of(kind, bones):
@@ -304,6 +417,20 @@ def tools_of(kind, bones):
             selo.tube([m + Vector((L * t, sway[k], sway[3 - k])) for k, t in enumerate((-1, -.35, .35, 1))], [.013 * rnd.uniform(.7, 1.3), .014, .012, .007], "kora", srgb(0x8a7458), 6)
         for x in (-.22, .22):
             selo.tube([c + Vector((x, math.cos(a) * .165, math.sin(a) * .165)) for a in (6.2832 * k / 14 for k in range(15))], .007, "lan", srgb(0x9a8256), 5)
+    elif kind == "ploca":  # tabla za crtanje s papirom i svitkom, na remenu preko leđa
+        bone = "ploca"
+        c = board(bones)
+        for size, off, mat, tint in (((.21, .155, .008), 0., "drvo", srgb(0x8a6a48)), ((.185, .132, .003), .0105, "lan", srgb(0xe9dfc6))):
+            V = [Vector((a * size[0], b * size[1], n * size[2] + off)) for a, b, n in ((-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1))]
+            ALL.append(mesh("tabla", [c @ v for v in V], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], mat, tint, smooth=False))
+            boxuv(ALL[-1], .3)
+        m = len(ALL)
+        roll = [c @ Vector((t, .172, .020)) for t in (-.19, -.18, 0, .18, .19)]
+        selo.tube(roll, [.019, .023, .023, .023, .019], "lan", srgb(0xe2d6b8), 12)
+        for t in (-.08, .09):
+            selo.tube([c @ Vector((t, .172 + math.cos(a) * .0245, .020 + math.sin(a) * .0245)) for a in (6.2832 * k / 10 for k in range(11))], .003, "kozac", srgb(0x4a2a18), 5)
+        new, ALL[n:] = [("ploca", o) for o in ALL[n:m]] + [("spine03", o) for o in ALL[m:]], []  # svitak ostaje na leđima i dok crta
+        return new
     elif kind == "preslica":  # preslica u lijevoj, vreteno visi s desne
         h, e, wool = grip("L"), hand, srgb(0xe0d8c4)
         selo.tube([h - Vector((0, 0, .34)), h, h + Vector((0, 0, .36))], [.010, .011, .009], "drvo", srgb(0x9a7c58), 8)
@@ -319,7 +446,7 @@ def tools_of(kind, bones):
 
 def weights(V, G, H):
     """Težine po kostima iz najbližih tačaka tijela; ispod kuka šire, da suknja ide između nogu. G: 0 smije pratiti ruku, 1 ne smije; H: kost koju prati predmet, ili prazno."""
-    names = sorted({merge(k) for q in TAKE["weight"] for k in q})
+    names = sorted({merge(k) for q in TAKE["weight"] for k in q}) + (["ploca"] if "ploca" in H else [])
     index, rest, bone = {n: i for i, n in enumerate(names)}, TAKE["rest"], TAKE["bone"]
     W = np.zeros((len(TAKE["co"]), len(names)), "f4")
     P = np.zeros((len(TAKE["co"]), 4))
@@ -367,7 +494,7 @@ def skeleton(look, names):
     ljudi.features(b, look)
     rig = ljudi.HumanService.add_builtin_rig(b, "default_no_toes")
     bpy.context.view_layer.update()
-    print("razlika kostura", round(float(max(np.abs(np.array(rig.matrix_world @ rig.data.bones[k].matrix_local) - TAKE["rest"][k]).max() for k in names)), 4))
+    print("razlika kostura", round(float(max(np.abs(np.array(rig.matrix_world @ rig.data.bones[k].matrix_local) - TAKE["rest"][k]).max() for k in names if k != "ploca")), 4))
     return rig
 
 
@@ -391,7 +518,7 @@ def conceal(obs, bones):
 
     for o in obs:
         hair_ = kind(o) == "kosa"
-        if not hair_ and o not in skins:
+        if "_pero" in o.name or (not hair_ and o not in skins):
             continue
         me = o.data
         n = np.empty(len(me.vertices) * 3, "f4")
@@ -427,9 +554,12 @@ def dress(name, detail):
             "preslica": arm("R", (-.42, -.15, -.9), (-.05, -.85, -.35))}.get(kind, arm("R", (-.66, .0, -.78), (-.55, -.25, -.85)))  # ruka podalje od tijela, da se rukav ne uhvati za trup
     left = {"sjekira": arm("L", (-.02, -.55, -.80), (-.30, -.88, -.20)), "kamen": BOTHL, "preslica": DISTAFF}.get(kind, arm("L", (.66, .0, -.78), (.55, -.25, -.85)))
     stand = [*leg("L", (.10, -.02, -1), (.05, .02, -1)), *leg("R", (-.10, -.02, -1), (-.05, .02, -1))]
-    obs, bones = ljudi.man(name, {**look, "fino": detail["fino"], "mreza": detail.get("mreza", {})}, ([("neck01", (0, -.08, 1)), *left, *bind, *stand], [], curls), wear, 7 + len(name))
+    obs, bones = ljudi.man(name, {**look, "fino": detail["fino"], "mreza": detail.get("mreza", {})}, ([("neck01", (0, -.08, 1)), *left, *bind, *stand], [], curls), wear, SEED.get(name, 7 + len(name)))
     conceal(obs, bones)
     held = tools_of(kind, bones) if kind else []
+    if kind == "ploca":
+        obs.append(strap(obs, bones))
+        TAKE["bones"] = bones
     return [o for o in obs if len(o.data.polygons)], held, bones
 
 
@@ -475,7 +605,10 @@ def gather(obs, held, bones, detail):
             else:
                 col *= tex[..., :3].mean((0, 1))
         # 0: može pratiti ruku; 1: suknja, hlače i ogrtač ne smiju se uhvatiti za šaku koja visi pored njih; 2: dlaka; 3: koža
-        cls = 2 if mat == "kosa" else 3 if mat.startswith("koza") and mat != "kozac" else int(co[:, 2].max() < shoulder - .12 or (co[:, 2].min() < bones["lowerleg01.L"].z and o not in owner))
+        cls = 0 if "_kragna" in o.name else 2 if mat == "kosa" else 3 if mat.startswith("koza") and mat != "kozac" else int(co[:, 2].max() < shoulder - .12 or (co[:, 2].min() < bones["lowerleg01.L"].z and o not in owner))
+        if "_hlace" in o.name:  # komadić hlača koji je ostao na podlaktici
+            stay = ~((np.abs(co[tri][:, :, 0]) > .40) & (co[tri][:, :, 2] > .75)).all(1)
+            tri, loops = tri[stay], loops.reshape(-1, 3)[stay].ravel()
         if detail:  # svaki ugao sa svojim mjestom na slici
             key = np.c_[li[loops], np.round(uv[loops] * 2048)].astype("i8")
             uni, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
@@ -524,6 +657,7 @@ def openness(V, N, F):
 
 def person(name):
     look, _, curls, _, clips = CAST[name]
+    clips = {**clips, "pozdrav": (greet(name), 28, 2.6), **({"stoj": (halt, 16, 4.)} if name.startswith("straza") else {})}
     look = {**look, "lice": FACE.get(name)}
     t0, data = time.time(), {}
     for end, detail in (("", FAR), ("_b", NEAR)):
@@ -544,12 +678,14 @@ def person(name):
     # ---- pokret: ista osoba, nov kostur, stav po stav
     before = set(bpy.data.objects)
     rig = skeleton(look, names)
-    inv = {k: np.linalg.inv(bone[k]) for k in names}
+    real = [k for k in names if k != "ploca"]
+    inv = {k: np.linalg.inv(bone[k]) for k in real}
     h4 = np.c_[V, np.ones(len(V))]
     foot = [index["foot.L"], index["foot.R"]]
     shoe = [np.flatnonzero((S[:, f] > .6) & (V[:, 2] < V[:, 2].min() + .12)) for f in foot]
     out = {}
-    for clip, (fn, frames, seconds) in clips.items():
+    for clip, (fn, frames, seconds, *more) in clips.items():
+        more = more[0] if more else {}
         M = np.zeros((frames, len(names), 3, 4), "f4")
         path = []
         for f in range(frames):
@@ -557,17 +693,27 @@ def person(name):
                 pb.matrix_basis = Matrix()
             aims, twists = fn(f / frames)
             pose_rig(rig, aims, twists, curls)
-            for k in names:
+            for k in real:
                 M[f, index[k]] = (np.array(rig.matrix_world @ rig.pose.bones[k].matrix) @ inv[k])[:3]
             feet = [h4[s] @ M[f, k].T for s, k in zip(shoe, foot)]
             lows = [q[:, 2].min() for q in feet]
-            M[f, :, 2, 3] -= min(lows)
+            if not more.get("lebdi"):  # pri penjanju se stopala smjenjuju, a tijelo ostaje na mjestu
+                M[f, :, 2, 3] -= min(lows) - (more["skok"](f / frames) if "skok" in more else 0)
+            if "ploca" in index:
+                hand = more.get("ploca")
+                if hand and not f:
+                    four = lambda k: np.vstack([M[0, index[k]], [0, 0, 0, 1]])
+                    TAKE["ploca"] = np.linalg.inv(four(hand)) @ np.array(lap(TAKE["bones"], four(hand), four("wrist.R")) @ board(TAKE["bones"]).inverted())
+                M[f, index["ploca"]] = M[f, index[hand]] @ TAKE["ploca"] if hand else M[f, index["spine03"]]
             path.append([(q[:, 1].mean(), l) for q, l in zip(feet, lows)])
         # koliko se stopalo koje stoji pomjeri unazad: toliko lik ide naprijed, pa se ne kliže
         go = 0.
         for a, c in zip(path, path[1:] + path[:1]):
             s = 0 if a[0][1] + c[0][1] < a[1][1] + c[1][1] else 1
             go += c[s][0] - a[s][0]
+        if more.get("lebdi"):
+            M[:, :, 2, 3] -= min(min(a[0][1], a[1][1]) for a in path)
+        go = more.get("korak", go)
         out[clip] = (M, seconds, max(0., go))
         print(name, clip, frames, "slika, korak", round(go, 2), "m za", seconds, "s")
     for o in set(bpy.data.objects) - before:
