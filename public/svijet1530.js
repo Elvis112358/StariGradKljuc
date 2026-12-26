@@ -810,7 +810,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
     // Zakrenuto i iskrivljeno, da se u travi ne vide redovi mreže iz koje šum dolazi.
     const we = e + 5 * noise(n / 4.3 + 71, e / 5.1), wn = n + 5 * noise(e / 4.7 + 13, n / 3.9 + 29), a = we * 0.8 + wn * 0.6, b = wn * 0.8 - we * 0.6, c = we * 0.32 - wn * 0.95, d = wn * 0.32 + we * 0.95;
     const tall = noise(a / 6 + 3, b / 6) * 0.55 + noise(c / 1.9 + 40, d / 2.3) * 0.45, tuft = noise(c / 1.7, d / 1.7 + 9);
-    const camp = Math.hypot(e - 468, n - 297), grazed = (1 - step(Math.max(Math.abs(e - 136) - 50, Math.abs(n - 152) - 52), -4, 12)) * (1 - 0.55 * step(noise(e / 6 + 2, n / 6 + 31), 0.56, 0.7)); // u naselju i kod crkve pase stoka, kao na snimcima
+    const camp = Math.hypot(e - 468, n - 297), grazed = Math.max((1 - step(Math.max(Math.abs(e - 136) - 50, Math.abs(n - 152) - 52), -4, 12)) * (1 - 0.55 * step(noise(e / 6 + 2, n / 6 + 31), 0.56, 0.7)), 1.25 * (1 - step(Math.hypot(e, n - 4), 17, 21))); // u naselju i kod crkve pase stoka, a dvorište Tabora gazi posada, kao na snimcima
     const uncut = step(camp, 3.5, 7) * (1 - step(camp, 45, 80)), wild = Math.max(verge(e, n), uncut, 0.75 * step(noise(d / 13 + 11, c / 13), 0.48, 0.72) * step(camp, 15, 26));
     return (0.13 + 0.30 * tall * tall + 0.13 * r + wild * (0.12 + 0.62 * tuft * tuft) * (0.5 + 0.7 * r) + uncut * (0.10 + 0.24 * r)) * (0.45 + 0.55 * w) * (1 - 0.58 * grazed);
   };
