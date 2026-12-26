@@ -64,7 +64,7 @@ export async function istrazi({ past, camera, ground, people, river, host, rooms
   function pose(dt) {
     Object.assign(hero, { x: walker.x, y: walker.y, z: walker.z, yaw: state.yaw, climbing: clip === 'penje', inside: !!rooms?.room(walker.x, walker.y + 0.1, walker.z) });
     high = Math.abs(walker.y - high) > 0.8 ? walker.y : high + (walker.y - high) * (1 - Math.exp(-16 * dt));
-    state.p = [walker.x, -walker.z, high];
+    state.p = [walker.x, -walker.z, high]; state.inside = hero.inside; body.sets[0].indoors(hero.inside);
     const d = 0.3, g = (x, z) => walker.under(x, z, walker.y).y, flat = Math.abs(walker.under(walker.x, walker.z, walker.y).y - walker.y) > 0.3;
     const sx = flat ? 0 : (g(walker.x + d, walker.z) - g(walker.x - d, walker.z)) / (2 * d), sz = flat ? 0 : (g(walker.x, walker.z + d) - g(walker.x, walker.z - d)) / (2 * d), soft = 1 - Math.exp(-10 * dt || -9);
     state.slope = [state.slope[0] + (Math.max(-1, Math.min(1, sx)) - state.slope[0]) * soft, state.slope[1] + (Math.max(-1, Math.min(1, sz)) - state.slope[1]) * soft];

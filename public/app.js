@@ -460,6 +460,7 @@ async function start() {
       if (films.on) unfilm(); pending = back = null; setArt(0); circling = false; $('circle').setAttribute('aria-pressed', false);
       if (!morning()) document.querySelector('button[data-light=jutro]').click(); // snimljeno je jutro
       const [m] = await Promise.all([import('./film/istrazi.js'), live ? wake() : enliven(true), whole]);
+      hurry(true);
       explorer ??= window.kljuc.explorer = await (asked ??= import('./film/unutra.js').then((u) => u.unutra({ renderer, past, stone, scene, camera })).catch((e) => { console.warn(e); return null; }) // bez soba se i dalje može hodati, samo su vrata zatvorena
         .then((rooms) => m.istrazi({ past, camera, ground, people: life?.people, river: past.river, host: root, rooms, changed: tell })).catch((e) => { asked = null; throw e; }));
       const at = m.SPOTS[current] ? current : m.nearest(control.target.x, -control.target.z);
@@ -467,7 +468,7 @@ async function start() {
       explorer.start(at, calm ? 0 : undefined); control.enabled = false;
       $('hint').hidden = false; hinting = setTimeout(() => { $('hint').hidden = true; }, 14000);
     } catch (e) { console.warn(e); status.hidden = false; status.textContent = 'Hod se nije učitao. Pokušaj ponovo.'; setTimeout(() => { status.hidden = true; }, 5000); }
-    button.disabled = false; button.textContent = 'Istraži grad'; tell(); redraw();
+    hurry(false); button.disabled = false; button.textContent = 'Istraži grad'; tell(); redraw();
   }
   /** Klik na vrata. Zapamti se odakle je posjetilac došao, da ga „Nazad u model“ vrati na isto mjesto. */
   function step(name) {

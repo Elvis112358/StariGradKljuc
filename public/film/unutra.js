@@ -3,6 +3,7 @@
  * Postoji samo dok posjetilac hoda. Tada se vrata otvore: zatvorena dna otvora nestanu iz snimljenih zidova, a tlo iz prolaza kapije.
  */
 import * as T from 'three';
+import { done } from './sazmi.js';
 import { piece, picture } from './tvrdjava.js';
 import { carved, reachOf, within } from './prohod.js';
 import { fire } from '../svijet1530.js';
@@ -32,7 +33,7 @@ function opened(mesh, doors) {
 export async function unutra({ renderer, past, stone, scene, camera }) {
   const get = async (name, how) => { const r = await fetch(`${DIR}${name}`); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r[how](); };
   const [{ otvori, vatre, portret, sobe }, info] = await Promise.all([get('otvori.json', 'json'), get('unutra.json', 'json')]), q = info.unutra;
-  const o = { renderer, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()) }, gain = { value: new T.Vector3(2, 2, 2) };
+  const o = { renderer, fine: true, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()) }, gain = { value: new T.Vector3(2, 2, 2) };
   const [buffer, king, ...maps] = await Promise.all([get('unutra.bin', 'arrayBuffer'), new T.TextureLoader().loadAsync('film/kula/portret.webp').catch(() => null), ...Array.from({ length: q.slika }, (_, k) => picture(`${DIR}unutra-${k}.webp`, o))]);
   const all = new T.Group(); all.name = 'unutra'; all.visible = false;
   const walls = piece({ name: 'unutra', q, buffer, maps, masks: [], group: past.group, layers: past.layers, gain }).map(([mesh]) => mesh);
@@ -46,6 +47,7 @@ export async function unutra({ renderer, past, stone, scene, camera }) {
   }
   const flames = vatre.map(([x, z, y, kind]) => { const f = fire(); f.scale.setScalar(SIZE[kind]); f.position.set(x, y - SIZE[kind] * 0.45, z); all.add(f); return { f, x, y, z, kind }; });
   past.group.add(all);
+  done();
   for (const t of maps) renderer.initTexture(t);
   await renderer.compileAsync(all, camera, scene).catch(() => {});
 

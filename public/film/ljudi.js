@@ -112,6 +112,7 @@ export async function ljudi({ sun, model, ground, camera, cast: all_ = CAST }) {
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${BONES}\nuniform vec3 uSun;`)
         .replace('#include <begin_vertex>', 'mat3x4 rig = bones(); vec3 transformed = stands(rig); vec2 slope = iMore.yz; transformed.xz -= uSun.xz * (transformed.y - dot(slope, transformed.xz)) / max(uSun.y - dot(slope, uSun.xz), .2) * iMix.z; transformed.y = dot(slope, transformed.xz) + .035; transformed += iAt.xyz;');
     };
+    set.indoors = (on) => { if (on === set.within) return; set.within = on; if (on) dark.color.setRGB(0.1, 0.07, 0.045, T.SRGBColorSpace); else dark.color.setRGB(0.27, 0.26, 0.23, T.SRGBColorSpace); }; // u sobi nema sunca: sjena pada pod noge i topla je kao pod
     const shade = new T.Mesh(under.q, dark); shade.frustumCulled = false; shade.renderOrder = 1; group.add(shade);
     sets.push(set);
     for (const a of cast) if (a.log) { // panj ispred drvosječe
@@ -134,9 +135,9 @@ export async function ljudi({ sun, model, ground, camera, cast: all_ = CAST }) {
         const { cast, meet, now, near, mid, far, under, close: full } = set, all = full ? [full, near, mid, far, under] : [near, mid, far, under];
         for (const c of all) c.clear();
         cast.forEach((a, i) => {
-          const { p, yaw, a: f, b, k, head = 0, slope, hidden } = now[i] = meet[i].at(t, dt, hero), x = p[0] - eye.x, y = p[2] - eye.y, z = -p[1] - eye.z, d = Math.hypot(x, y, z), seen = d * close;
+          const { p, yaw, a: f, b, k, head = 0, slope, hidden, inside } = now[i] = meet[i].at(t, dt, hero), x = p[0] - eye.x, y = p[2] - eye.y, z = -p[1] - eye.z, d = Math.hypot(x, y, z), seen = d * close;
           if (hidden || x * ahead.x + y * ahead.y + z * ahead.z < -4 || seen > 420) return; // iza kamere ili manji od nekoliko tačaka
-          const v = [[p[0], p[2], -p[1], Math.PI - yaw], [f[0], f[1], b ? b[0] : 0, 0], [f[2], b ? k : 0, a.dark], [...(a.dye ?? WHITE), a.size ?? 1], [head, ...(slope ?? (a.dark === 1 && seen < 60 ? lean(p) : [0, 0])), 0]];
+          const v = [[p[0], p[2], -p[1], Math.PI - yaw], [f[0], f[1], b ? b[0] : 0, 0], [f[2], b ? k : 0, inside ? .15 : a.dark], [...(a.dye ?? WHITE), a.size ?? 1], [head, ...(inside ? [0, 0] : slope ?? (a.dark === 1 && seen < 60 ? lean(p) : [0, 0])), 0]];
           if (seen < 16) set.approach();
           (seen < 11 ? full ?? near : seen < 20 ? near : seen < 45 ? mid : far).add(...v); if (seen < 160) under.add(...v);
         });

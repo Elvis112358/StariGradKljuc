@@ -5,12 +5,12 @@ import { compressed, done } from './sazmi.js';
 
 const DIR = 'film/tvrdjava/';
 
-export async function picture(url, { renderer, aniso }) {
+export async function picture(url, { renderer, aniso, fine = false }) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const blob = await r.blob(), small = renderer.extensions.has('WEBGL_compressed_texture_s3tc');
+  const blob = await r.blob(), seven = fine && renderer.extensions.has('EXT_texture_compression_bptc'), small = seven || renderer.extensions.has('WEBGL_compressed_texture_s3tc');
   let t;
-  if (small) { const levels = await compressed(blob); t = new T.CompressedTexture(levels, levels[0].width, levels[0].height, T.RGB_S3TC_DXT1_Format); t.onUpdate = () => { t.mipmaps.length = 0; t.onUpdate = null; }; } else {
+  if (small) { const levels = await compressed(blob, seven); t = new T.CompressedTexture(levels, levels[0].width, levels[0].height, seven ? T.RGBA_BPTC_Format : T.RGB_S3TC_DXT1_Format); t.onUpdate = () => { t.mipmaps.length = 0; t.onUpdate = null; }; } else {
     const im = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     t = new T.Texture(im); t.flipY = false; t.generateMipmaps = true; t.onUpdate = () => { im.close(); t.onUpdate = null; };
   }

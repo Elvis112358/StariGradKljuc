@@ -3,6 +3,7 @@ import { access, readFile, stat } from 'node:fs/promises';
 import { test } from 'node:test';
 import { FILMS } from '../public/film/mjesta.js';
 import { CAST, along, lengths, schedule } from '../public/film/raspored.js';
+import { encode7 } from '../public/film/sazmi.js';
 import { apart, onScreen } from '../public/film/ulaz.js';
 
 const file = (path) => new URL(`../public/${path}`, import.meta.url);
@@ -111,4 +112,29 @@ test('ljudi na tvrđavi imaju cijele datoteke i hodaju bez skokova', async () =>
     }
   }
   assert.deepEqual(along([[0, 0, 0], [10, 0, 5]], lengths([[0, 0], [10, 0]]), 5), [5, 0, 2.5]);
+});
+
+test('unutrašnjost: slike, mreža i popis otvora se slažu', async () => {
+  const q = JSON.parse(await readFile(file('film/unutra/unutra.json'), 'utf8')).unutra, open = JSON.parse(await readFile(file('film/unutra/otvori.json'), 'utf8'));
+  for (let i = 0; i < q.slika; i++) await access(file(`film/unutra/unutra-${i}.webp`));
+  assert.ok(q.dijelovi.every((d) => d.slika < q.slika && d.trouglova > 0));
+  assert.ok((await stat(file('film/unutra/unutra.bin'))).size > q.dijelovi.reduce((s, d) => s + d.trouglova * 12, 0));
+  assert.equal(open.otvori.filter((d) => d[9]).length, 1, 'zemlja se kopa samo u prolazu kapije');
+  for (const d of [...open.otvori, ...open.sobe]) assert.ok(d.length >= 9 && d.every(Number.isFinite) && Math.abs(Math.hypot(d[2], d[3]) - 1) < 0.01 && d[8] > d[7], `${d}`);
+  assert.ok(open.vatre.length && open.vatre.every((v) => v.slice(0, 3).every(Number.isFinite)));
+});
+
+test('BC7: tamna glatka ploha ostaje glatka, a oštra ivica oštra', () => {
+  const W = [0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64], size = 16, px = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) px.set(x < 8 ? [60 + x, 43 + (y >> 1), 26 + (x >> 1), 255] : (x + y) & 4 ? [230, 200, 150, 255] : [12, 9, 6, 255], (y * size + x) * 4);
+  const job = encode7(px, size, size); let step = job.next(); while (!step.done) step = job.next();
+  const bits = (o, at, n) => { let v = 0; for (let i = 0; i < n; i++) v |= (step.value[o + ((at + i) >> 5)] >>> ((at + i) & 31) & 1) << i; return v; };
+  for (let b = 0; b < 16; b++) {
+    const o = b * 4; assert.equal(bits(o, 0, 7), 64, 'način 6');
+    const p = [bits(o, 63, 1), bits(o, 64, 1)], end = (e) => [0, 1, 2].map((c) => bits(o, 7 + c * 14 + e * 7, 7) * 2 + p[e]), a = end(0), c = end(1);
+    for (let n = 0; n < 16; n++) {
+      const w = W[n ? bits(o, 64 + n * 4, 4) : bits(o, 65, 3)], q = (((b >> 2) * 4 + (n >> 2)) * size + (b & 3) * 4 + (n & 3)) * 4;
+      for (let k = 0; k < 3; k++) { const v = ((64 - w) * a[k] + w * c[k] + 32) >> 6; assert.ok(Math.abs(v - px[q + k]) <= 3, `blok ${b}, tačka ${n}: ${v} umjesto ${px[q + k]}`); }
+    }
+  }
 });
