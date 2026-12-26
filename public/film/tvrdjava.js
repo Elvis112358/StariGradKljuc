@@ -5,7 +5,7 @@ import { compressed, done } from './sazmi.js';
 
 const DIR = 'film/tvrdjava/';
 
-async function picture(url, { renderer, aniso }) {
+export async function picture(url, { renderer, aniso }) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const blob = await r.blob(), small = renderer.extensions.has('WEBGL_compressed_texture_s3tc');
@@ -55,6 +55,29 @@ function surface({ map, mask, near, rock, range, gain, zone, lod, wave }) {
   return m;
 }
 
+/** Mreže jednog snimljenog dijela: iz niza brojeva u `buffer`, po jedna za svaku sliku i svaki snimak kamena. Vraća [mreža, materijal, materijal za pretapanje]. */
+export function piece({ name, q, buffer, maps, masks, group, layers, gain, wave }) {
+  const photos = {}, W = 7, mine = [];
+  group.traverse((m) => { const t = m.isMesh && m.material.map, n = t && /([a-z]+)\.webp/.exec(t.image?.src ?? '')?.[1]; if (n) photos[n] = t; });
+  const count = q.dijelovi.reduce((s, p) => s + p.tacaka, 0), s = q.korak;
+  let at = 0, from = Math.ceil(count * W * 2 / 4) * 4;
+  for (const p of q.dijelovi) {
+    const v = new T.InterleavedBuffer(new Uint16Array(buffer, at, p.tacaka * W), W), g = new T.BufferGeometry(), near = photos[p.snimak];
+    g.setAttribute('position', new T.InterleavedBufferAttribute(v, 3, 0)); g.setAttribute('baked', new T.InterleavedBufferAttribute(v, 2, 3, true)); g.setAttribute('tile', new T.InterleavedBufferAttribute(v, 2, 5, true));
+    g.setIndex(new T.BufferAttribute(new Uint32Array(buffer, from, p.trouglova * 3), 1));
+    at += p.tacaka * W * 2; from += p.trouglova * 12;
+    // Klesani kamen na uglovima ima isto zrno kao stijena, samo sitnije.
+    const look = { map: maps[p.slika], mask: masks[p.slika] ?? null, near, rock: q.umjesto.okvir ? [layers.col, 2.6, 0.9] : p.snimak === 'malter' && p.metara === 2 ? [layers.col, 1.1, 0.7] : null, range: q.raspon, gain, zone: q.umjesto, lod: near ? Math.log2(near.image.width / (p.metara * q.gustoca)) : 0 }, m = surface(look), moving = wave ? surface({ ...look, wave }) : m;
+    for (const x of new Set([m, moving])) x.defines = { ...x.defines, PONAVLJANJE: q.ponavljanje.toFixed(5) };
+    const mesh = new T.Mesh(g, m);
+    // Mreža je u metrima istok, sjever, visina; prizor ima visinu gore, a sjever prema -z.
+    mesh.matrix.set(s, 0, 0, q.od[0], 0, 0, s, q.od[2], 0, -s, 0, -q.od[1], 0, 0, 0, 1);
+    mesh.matrixAutoUpdate = false; mesh.name = `${name}-${p.slika}`;
+    g.computeBoundingSphere(); mine.push([mesh, m, moving]);
+  }
+  return mine;
+}
+
 const GHOST = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
 /** Plohe modela koje snimak zamjenjuje idu u poseban predmet: ne vide se, ali i dalje bacaju sjenu i hvataju klik. */
@@ -87,24 +110,7 @@ export async function tvrdjava({ renderer, group, layers, scene, camera, redraw 
   const load = async ([name, q]) => {
     const all3 = (end) => Promise.all(Array.from({ length: q.slika }, (_, k) => picture(`${DIR}${name}-${k}${end}.webp`, o)));
     const [buffer, maps, masks] = await Promise.all([fetch(`${DIR}${name}.bin`).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.arrayBuffer(); }), all3(''), q.maska ? all3('-m') : []]);
-    const photos = {}, W = 7, mine = [];
-    group.traverse((m) => { const t = m.isMesh && m.material.map, n = t && /([a-z]+)\.webp/.exec(t.image?.src ?? '')?.[1]; if (n) photos[n] = t; });
-    const count = q.dijelovi.reduce((s, p) => s + p.tacaka, 0), s = q.korak;
-    let at = 0, from = Math.ceil(count * W * 2 / 4) * 4;
-    for (const p of q.dijelovi) {
-      const v = new T.InterleavedBuffer(new Uint16Array(buffer, at, p.tacaka * W), W), g = new T.BufferGeometry(), near = photos[p.snimak];
-      g.setAttribute('position', new T.InterleavedBufferAttribute(v, 3, 0)); g.setAttribute('baked', new T.InterleavedBufferAttribute(v, 2, 3, true)); g.setAttribute('tile', new T.InterleavedBufferAttribute(v, 2, 5, true));
-      g.setIndex(new T.BufferAttribute(new Uint32Array(buffer, from, p.trouglova * 3), 1));
-      at += p.tacaka * W * 2; from += p.trouglova * 12;
-      // Klesani kamen na uglovima ima isto zrno kao stijena, samo sitnije.
-      const look = { map: maps[p.slika], mask: masks[p.slika] ?? null, near, rock: q.umjesto.okvir ? [layers.col, 2.6, 0.9] : p.snimak === 'malter' && p.metara === 2 ? [layers.col, 1.1, 0.7] : null, range: q.raspon, gain, zone: q.umjesto, lod: near ? Math.log2(near.image.width / (p.metara * q.gustoca)) : 0 }, [m, moving] = [surface(look), surface({ ...look, wave })];
-      for (const x of [m, moving]) x.defines = { ...x.defines, PONAVLJANJE: q.ponavljanje.toFixed(5) };
-      const mesh = new T.Mesh(g, m);
-      // Mreža je u metrima istok, sjever, visina; prizor ima visinu gore, a sjever prema -z.
-      mesh.matrix.set(s, 0, 0, q.od[0], 0, 0, s, q.od[2], 0, -s, 0, -q.od[1], 0, 0, 0, 1);
-      mesh.matrixAutoUpdate = false; mesh.name = `${name}-${p.slika}`;
-      g.computeBoundingSphere(); mine.push([mesh, m, moving]);
-    }
+    const mine = piece({ name, q, buffer, maps, masks, group, layers, gain, wave });
     for (const t of [...maps, ...masks]) renderer.initTexture(t);
     const box = new T.Group(); box.add(...mine.map((s) => s[0]));
     for (const k of [1, 2]) { for (const s of mine) s[0].material = s[k]; await renderer.compileAsync(box, camera, scene).catch(() => {}); } // da prvi klik ne zastane

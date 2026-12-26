@@ -92,6 +92,18 @@ Poslije svake izmjene tvrđave ili stijene u modelu površinu treba ponovo izra�
 2. `python -I tools/film/ljudi_zapis.py RADNI/hod public/film/ljudi` pakuje likove za stranicu. Svaki tip ima dvije mreže: laku, koja se dijeli među svima istog tipa, i `-blizu.bin` s tkanjem, kožom i kosom, koja se učita tek kad mu posjetilac priđe.
 3. Ko je gdje i kojim putem hoda upisuje se u `CAST` u `public/film/raspored.js`. `npm test` provjerava da niko ne skače i da se datoteke slažu s popisom.
 
+### Hod kroz grad i unutrašnjost
+
+„Istraži grad“ (`public/film/istrazi.js`) daje posjetiocu crtača iz poslanstva. Podloga za hod se pravi u pregledniku iz mreža koje se i crtaju (`svijet-hoda.js`), pravila su u `prohod.js` (`BODY`: koliko je širok, visok i preko čega korača), kamera u `iza.js`, a ponašanje ljudi u `susret.js`. Sve troje se provjerava u `npm test` bez grafike.
+
+Kapija i tri kule imaju unutrašnjost (`public/film/unutra.js`), koja postoji samo dok se hoda:
+
+1. `blender -b --factory-startup -P tools/unutra_1530.py -- FILM_RAD/film/unutra.blend` pravi sobe prema otvorima iz `build_1530_model.py` i `public/film/unutra/otvori.json`: okvire koje stranica izreže iz zidova i tla, mjesta vatri i portreta.
+2. `film.py` kao za snimljenu površinu, uz `soba=film/unutra.blend peci=unutra strana=4096 gustoca=72 spp=96`, a zatim još jednom sa `samo_boja=1 raspored=1`.
+3. `python tools/film/peci_slike.py FILM_RAD/pec public/film/unutra unutra`. `indoors()` diže svjetlo u sobi kako bi ga vidjelo oko koje se priviklo.
+
+Poslije izmjene kula ili kapije u modelu ponoviti sva tri koraka.
+
 ## Railway
 
 Railway prati GitHub granu `main` i pokreće `npm start` (Node, port `PORT` iz Railway okruženja). Healthcheck je `/`. Izmjene na grani trebaju same pokrenuti novi deployment; provjera je opisana u `CLAUDE.md`. Postojeća domena ostaje ista.

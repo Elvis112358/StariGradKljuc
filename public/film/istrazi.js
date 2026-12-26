@@ -31,10 +31,10 @@ function trunks(list) {
   };
 }
 
-export async function istrazi({ past, camera, ground, people, river, host, open = [], extra = [], changed = () => {} }) {
+export async function istrazi({ past, camera, ground, people, river, host, rooms = null, changed = () => {} }) {
   const camp = []; past.group.traverse((o) => { if (o.isMesh && /^lik_(vuna|barsun|dlaka|platno|drvo|stijena|predmet)/.test(o.name)) camp.push(o); });
   const state = { p: [0, 0, 0], yaw: 0, a: [0, 0, 0], b: [0], k: 0, head: 0, slope: [0, 0], hidden: false };
-  const [world, body] = await Promise.all([worldToWalk({ past, river, open, extra, camp }), ljudi({ sun: past.sun, model: past.model, ground, camera, cast: [{ who: 'crtac', plan: () => state, dark: 1 }] })]);
+  const [world, body] = await Promise.all([worldToWalk({ past, river, open: rooms?.open, extra: rooms?.extra, camp }), ljudi({ sun: past.sun, model: past.model, ground, camera, cast: [{ who: 'crtac', plan: () => state, dark: 1 }] })]);
   state.clips = body.info.crtac.klipovi;
   const tree = trunks(past.trees ?? []), edge = past.patch, near = [];
   const walker = world.walker((x, z, y) => {
@@ -62,7 +62,7 @@ export async function istrazi({ past, camera, ground, people, river, host, open 
     flight = seconds === 0 || far < 0.2 ? null : { t: 0, a: camera.position.clone(), d, fov: camera.fov, lift: far > 60 ? Math.min(60, far * 0.14) : 0, time: seconds ?? Math.min(4, 1.2 + far / 130) };
   }
   function pose(dt) {
-    Object.assign(hero, { x: walker.x, y: walker.y, z: walker.z, yaw: state.yaw, climbing: clip === 'penje' });
+    Object.assign(hero, { x: walker.x, y: walker.y, z: walker.z, yaw: state.yaw, climbing: clip === 'penje', inside: !!rooms?.room(walker.x, walker.y + 0.1, walker.z) });
     high = Math.abs(walker.y - high) > 0.8 ? walker.y : high + (walker.y - high) * (1 - Math.exp(-16 * dt));
     state.p = [walker.x, -walker.z, high];
     const d = 0.3, g = (x, z) => walker.under(x, z, walker.y).y, flat = Math.abs(walker.under(walker.x, walker.z, walker.y).y - walker.y) > 0.3;
@@ -118,11 +118,11 @@ export async function istrazi({ past, camera, ground, people, river, host, open 
       camera.position.lerpVectors(flight.a, to, k); camera.position.y += Math.sin(Math.PI * k) * flight.lift; camera.lookAt(camera.position.clone().add(flight.d.clone().lerp(aim, k)));
       const g = ground(camera.position.x, -camera.position.z) + 1; if (flight.lift && camera.position.y < g) camera.position.y = g;
       lens(flight.fov + (55 - flight.fov) * k); if (flight.t === 1) flight = null;
-    } else { camera.position.set(...behind.at); camera.lookAt(...behind.to); lens(55 + 5 * Math.min(1, Math.max(0, pace - 1.6) / 2.6)); }
+    } else { camera.position.set(...behind.at); camera.lookAt(...behind.to); tight += ((hero.inside ? 13 : 0) - tight) * (1 - Math.exp(-3 * dt)); lens(55 + tight + 5 * Math.min(1, Math.max(0, pace - 1.6) / 2.6)); }
     state.hidden = !flight && behind.dist < 0.75;
     if (Math.hypot(walker.x - shaded[0], walker.z - shaded[1]) > 24) { shaded = [walker.x, walker.z]; past.shade([[walker.x, -walker.z, walker.y], 72]); }
   }
-  let wide = 0; const lens = (v) => { if (Math.abs(v - wide) < 0.02) return; wide = v; camera.fov = v; camera.clearViewOffset(); camera.updateProjectionMatrix(); };
+  let wide = 0, tight = 0; const lens = (v) => { if (Math.abs(v - wide) < 0.02) return; wide = v; camera.fov = v; camera.clearViewOffset(); camera.updateProjectionMatrix(); };
 
   // Pogled se okreće povlačenjem, točkić primiče, a kratak klik na tlo vodi crtača tamo.
   let grab = null; const canvas = host.querySelector('canvas'), ray = new T.Raycaster();
@@ -146,12 +146,12 @@ export async function istrazi({ past, camera, ground, people, river, host, open 
     get on() { return on; }, get paused() { return paused; }, world, walker, behind, state, hero, keys, hand, put, greet,
     /** Gdje je i kako hoda, da se ljudi mogu ponašati prema njemu. */
     get visitor() { return on && !paused ? { p: state.p, v: pace } : null; },
-    start(place, seconds) { on = true; paused = false; all.visible = true; const s = SPOTS[place]; put(s[0], s[1], s[2], s[3]); fly(seconds); changed(); },
+    start(place, seconds) { on = true; paused = false; all.visible = true; rooms?.show(true); const s = SPOTS[place]; put(s[0], s[1], s[2], s[3]); fly(seconds); changed(); },
     go(place, seconds) { const s = SPOTS[place]; if (!s) return false; const far = Math.hypot(s[0] - walker.x, -s[1] - walker.z); paused = false; all.visible = true; put(s[0], s[1], s[2], s[3]); fly(far < 1 ? 0.8 : seconds); changed(); return true; },
     pause() { paused = true; keys.clear(); goal = null; pace = 0; changed(); },
     resume() { paused = false; fly(); changed(); },
-    stop() { on = paused = false; all.visible = false; keys.clear(); goal = null; changed(); },
-    step(dt) { near.length = 0; if (people) for (const s of people.sets) for (const q of s.now) if (q && Math.hypot(q.p[0] - walker.x, -q.p[1] - walker.z) < 4) near.push(q.p); move(dt); look(dt); return true; },
+    stop() { on = paused = false; all.visible = false; rooms?.show(false); keys.clear(); goal = null; changed(); },
+    step(dt) { near.length = 0; if (people) for (const s of people.sets) for (const q of s.now) if (q && Math.hypot(q.p[0] - walker.x, -q.p[1] - walker.z) < 4) near.push(q.p); move(dt); look(dt); rooms?.step(hero); return true; },
     animate(t) { if (all.visible) body.animate(t); },
   };
 }

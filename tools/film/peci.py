@@ -16,7 +16,7 @@ say = lambda *a: print("## peci", round(time.time() - T0, 1), *a, flush=True)
 near = lambda x, y, r: lambda c: np.hypot(c[:, 0] - x, c[:, 1] - y) < r
 box = lambda e0, e1, n0, n1: lambda c: (c[:, 0] > e0) & (c[:, 0] < e1) & (c[:, 1] > n0) & (c[:, 1] < n1)
 WALLS = ("tvrdjava_",)
-BUILT = ("tvrdjava_", "tabor_", "ljubica_", "podgradje_")
+BUILT = ("tvrdjava_", "tabor_", "ljubica_", "podgradje_", "unutra_")
 ROCKS = ("doksat", "stijena2", "gromade")
 DIJELOVI = {
     "kula": dict(ob=WALLS, where=near(71, -48, 11.5)),
@@ -26,6 +26,7 @@ DIJELOVI = {
     "tabor": dict(ob=("tabor_",), where=lambda c: np.ones(len(c), bool)),
     "ljubica": dict(ob=("ljubica_",), where=lambda c: np.ones(len(c), bool)),
     "podgradje": dict(ob=("podgradje_",), bez=("_slama", "greda_oblo", "gvozdje_oblo", "_lonac", "_zar"), where=box(82, 188, 97, 200), cone=.85),  # vlati slame i okruglo pruće su presitni za sliku, ostaju živi materijal
+    "unutra": dict(ob=("unutra_",), where=lambda c: np.ones(len(c), bool), soba=.3, cone=.85, pun=.62),  # soba: ploha se vidi ako je pred njom bar toliko slobodnog
     "litica": dict(ob=("tlo_tvrdjava",), where=box(40, 215, -125, 10), k=.4, cone=.7),
 }
 KIND = {"tesan": 1, "simla": 2, "greda": 3, "gvozdje": 3, "daske": 4, "sjena": 5, "mrak": 5, "vrata": 6}  # ne dijele isti komad slike
@@ -64,7 +65,46 @@ def sky(P, N, free, rays=80):
     return out
 
 
-def gather(names, where, fix=None, coarse=False, known=None, skip=()):
+def open_doors(boxes):
+    """Ukloni zatvorena dna vrata i prozora i tlo u prolazu kapije; okviri su iz public/film/unutra/otvori.json."""
+    import bmesh
+    from mathutils import Vector
+    for o in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("tvrdjava_", "tlo_"))]:
+        soil = o.name.startswith("tlo_")
+        m = o.data
+        if not soil:  # velika ploha (paluba kule) se prvo razreže po ivicama okvira
+            b = bmesh.new()
+            b.from_mesh(m)
+            for x, z, dx, dz, half, back, ahead, low, top, ground in boxes:
+                if ground:
+                    continue
+                c, u, v = Vector((x, -z, 0)), Vector((dx, -dz, 0)), Vector((dz, dx, 0))
+                for n, d in ((u, -back), (u, ahead), (v, -half), (v, half), (Vector((0, 0, 1)), low), (Vector((0, 0, 1)), top)):
+                    f = [f for f in b.faces if all(min((w.co - c).dot(q) for w in f.verts) < hi and max((w.co - c).dot(q) for w in f.verts) > lo for q, lo, hi in ((u, -back, ahead), (v, -half, half))) and min(w.co.z for w in f.verts) < top and max(w.co.z for w in f.verts) > low]
+                    if f:
+                        bmesh.ops.bisect_plane(b, geom=f + list({e for x_ in f for e in x_.edges}) + list({w for x_ in f for w in x_.verts}), plane_co=c + n * d, plane_no=n)
+            b.to_mesh(m)
+            b.free()
+        c = np.empty(len(m.polygons) * 3, "f4")
+        m.polygons.foreach_get("center", c)
+        c = c.reshape(-1, 3)
+        gone = np.zeros(len(c), bool)
+        for x, z, dx, dz, half, back, ahead, low, top, ground in boxes:
+            if ground == soil:
+                e, n = c[:, 0] - x, -c[:, 1] - z
+                u, v = e * dx + n * dz, -e * dz + n * dx
+                gone |= (abs(v) < half) & (u > -back) & (u < ahead) & (c[:, 2] > low) & (c[:, 2] < top)
+        if gone.any():
+            b = bmesh.new()
+            b.from_mesh(m)
+            b.faces.ensure_lookup_table()
+            bmesh.ops.delete(b, geom=[b.faces[i] for i in np.flatnonzero(gone)], context="FACES")
+            b.to_mesh(m)
+            b.free()
+            say("otvoreno", o.name, int(gone.sum()))
+
+
+def gather(names, where, fix=None, coarse=False, known=None, skip=(), room=0):
     """Kopija traženih ploha, spojena u jednu mrežu; na izvornim predmetima te plohe se brišu da ne bacaju dvostruku sjenu."""
     import bmesh
     out = []
@@ -125,6 +165,8 @@ def gather(names, where, fix=None, coarse=False, known=None, skip=()):
                         ok[i], back[i], taken[j] = True, M[j] @ N[i] < 0, True
                         break
         say("poznate plohe", int(ok.sum()), "od", len(Q))
+    elif room:
+        ok, back = seen(P, N, False, 60, room, True), np.zeros(len(P), bool)
     else:
         ok, back = sides(P, N, soil, 40, 9., False) if coarse else sides(P, N, soil)
     if fix and not known:  # samo plohe koje je raniji, blaži proračun ispekao s pogrešne strane
@@ -215,7 +257,7 @@ def seen(P, N, soil, rays, free, fine):
     return out
 
 
-def charts(P, N, area, kind, cone=.93):
+def charts(P, N, area, kind, cone=.93, full_=.3):
     """Plohe istog smjera koje se dodiruju ili su blizu idu na isti komad slike; projekcija je pravo na njih."""
     F = len(P)
     turn = np.full(F, -1)
@@ -284,7 +326,7 @@ def charts(P, N, area, kind, cone=.93):
         np.minimum.at(lo, lab, q[..., :2].min(1))
         np.maximum.at(hi, lab, q[..., :2].max(1))
         full = np.bincount(lab, area[idx], n) / np.maximum(np.prod(np.maximum(hi - lo, .02), 1), 1e-4)
-        lab = np.where(full[lab] < .3, tight + n, lab)
+        lab = np.where(full[lab] < full_, tight + n, lab)
         layer = np.zeros(n, int)
         for depth in range(5):
             m = np.flatnonzero(layer == depth)
@@ -333,7 +375,7 @@ def pack(w, h, side):
     return at
 
 
-def unwrap(ob, dens, side, scale=1., cone=.93):
+def unwrap(ob, dens, side, scale=1., cone=.93, full=.3):
     me = ob.data
     F = len(me.polygons)
     co = np.empty(len(me.vertices) * 3, "f4")
@@ -350,7 +392,7 @@ def unwrap(ob, dens, side, scale=1., cone=.93):
     faint = np.array([FAINT.get(m.name.split(".")[0], 1.) for m in me.materials])[mat]
     kinds = {}
     kind = np.array([kinds.setdefault(KIND.get(m.name.split(".")[0], 0), len(kinds)) for m in me.materials])[mat]
-    chart, frames = charts(P, N, area, kind, cone)
+    chart, frames = charts(P, N, area, kind, cone, full)
     C = len(frames)
     U = np.array([f[0] for f in frames])[chart]
     V = np.array([f[1] for f in frames])[chart]
@@ -463,8 +505,8 @@ def run(A, S):
     if "dopuna" in A:
         fix, name = out / f"{name}-mimo.npz", name + "-dopuna"
     known = out / f"{name}.npz" if {"maska", "samo_boja", "raspored"} & set(A) else None  # raspored=1: nove slike na mreži koja već postoji
-    ob = gather(d["ob"], d["where"], fix, "grubo" in A, None if "grubo" in A else known, d.get("bez", ()))  # grubo=1: raspored iz ranijeg proračuna, da se nova slika slaže sa starom
-    page, uv, order = unwrap(ob, dens, side, d.get("k", 1.), d.get("cone", .93))
+    ob = gather(d["ob"], d["where"], fix, "grubo" in A, None if "grubo" in A else known, d.get("bez", ()), d.get("soba", 0))  # grubo=1: raspored iz ranijeg proračuna, da se nova slika slaže sa starom
+    page, uv, order = unwrap(ob, dens, side, d.get("k", 1.), d.get("cone", .93), d.get("pun", .3))
     reorder(ob, order, page, uv)
     page, uv = page[order], uv[order]
     me = ob.data

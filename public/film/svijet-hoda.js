@@ -25,13 +25,14 @@ export async function worldToWalk({ past, river, open = [], extra = [], camp = [
   past.group.traverse((o) => { if (o.isMesh && o.name === 'tlo') soil.push(o); });
   for (const o of soil) relief.add(flat(o));
   await rest();
-  for (const o of [...past.solid(), ...extra]) {
+  for (const o of extra) parts.push({ ...flat(o), stand: true, own: true });
+  for (const o of past.solid()) {
     const q = flat(o); if (NOTHING.test(q.name)) continue;
     if (ROCK.test(q.name.trim())) relief.add(q); else parts.push({ ...q, stand: !ROOF.test(q.name) });
   }
   for (const o of camp) parts.push({ ...flat(o), stand: false }); // šatori, konji i ljudi u logoru
   await rest();
-  const solids = new Solids().build(parts, open);
+  const solids = new Solids().build(parts, open.filter((d) => !d[9]));
 
   // Sana se može pregaziti: voda je na plićaku do pojasa, a hod je u njoj sporiji.
   const near = river.filter(([e, n]) => Math.abs(e - 200) < 700 && Math.abs(n - 100) < 700);

@@ -108,6 +108,21 @@ Sve dodato je `speculative`; izvori i uzori su u [PODGRADJE-I-NAROD.md](PODGRADJ
 
 Zidovi, krovovi i stijena tvrđave imaju svjetlo i kamen izračunate u Cyclesu i upisane na samu mrežu modela (`public/film/tvrdjava/`). Oblik, visine i raspored su isti kao u modelu; ništa nije dodato ni pomjereno. Novo je samo ovo, i sve je `speculative`: mahovina na gornjim ivicama, lišaj i vlažne pruge na zidovima, i žbunje na policama stijene (`bilje.json`, raspoređeno po nagibu, isto u snimku i u modelu). Raspored pojedinih kamenova na zidu dolazi iz snimaka materijala i ne pokazuje stvarni slog kamena u Ključu.
 
+## Hod kroz grad i unutrašnjost (računar, 1530, jutro)
+
+„Istraži grad“ vodi posjetioca kroz isti model. Ovo postoji samo dok se hoda, a sve je **pretpostavka**: za unutrašnjost tvrđave nije nađen nijedan izvor, ni tlocrt ni opis.
+
+| Dio | Odakle je mjesto | Šta je zamišljeno |
+|---|---|---|
+| Ulazna kapija | otvor u zidu i nivo dvorišta iz modela | prolaz iza vrata, 19 kamenih stepenika do dvorišta, bočni zidovi, otvorena krila. Od praga kapije do dvorišta je 4,4 m visinske razlike, pa bez stepenica prolaz ne bi bio moguć |
+| Osmougaona kula | vanjski obris, vrata i prozori iz modela | spratovi, drvena stepeništa, oprema, izlaz na vrh. Soba s ognjištem i portretom kralja je ista kao snimljena `soba` |
+| Kula u sjevernom zidu | isto | četiri nivoa, oprema; vrata na oba bedema su iz modela |
+| Kula na istočnom kraju | isto | tri nivoa, oprema, pet kamenih stepenika pred vratima |
+| Drveno stepenište uz osmougaonu kulu | prag vrata je u modelu oko 7 m iznad tla | cijelo stepenište. Povišen ulaz s drvenim stepeništem čest je kod srednjovjekovnih kula, ali za Ključ nije potvrđen |
+| Gaz preko Sane | nema izvora | plićak do pojasa kojim se može preći; na karti ga nema |
+
+Debljina zidova je iz modela, a visine spratova su izabrane tako da se slažu s vratima i prozorima koji se vide izvana. Na opremi nema znakova ni grbova.
+
 ## Raslinje, voda, svjetlo
 
 Na računaru je od 25.12.2026. (`svijet1530.js`) cijela dolina 6 × 6 km i horizont do 24 km. Sana je nacrtana cijelim tokom kroz dolinu, oko 10,3 km. Prije toga je bilo samo oko 900 m rijeke, a uzvodno i nizvodno je ostajalo suho korito. Druge rijeke u ovom dijelu doline nema ni na OpenStreetMapu ni na satelitskom snimku. Širina i tok su današnji; da je rijeka 1530. tekla istim koritom je pretpostavka. Dubina, dno i brzaci su `speculative`, kao i raspored šume, livada i pojedinih stabala (`stabla1530.json`, isti na snimljenim mjestima i u modelu) i ugažena staza kroz logor. Podloge su snimljeni materijali s drugih mjesta, ne fotografije Ključa. Nebo je prava fotografija neba, ali ne iznad Ključa.

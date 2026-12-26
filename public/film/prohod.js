@@ -2,7 +2,8 @@
  * Kuda se može hodati: tlo i trouglovi modela, razvrstani po poljima od jednog metra.
  * Bez grafike, da se može provjeriti u testu. Koordinate su kao u prizoru: x istok, y visina, z = −sjever.
  */
-export const BODY = { wide: 0.27, tall: 1.72, step: 0.46, drop: 1.0 };
+const CRACK = [[0.04, 0], [-0.04, 0], [0, 0.04], [0, -0.04]];
+export const BODY = { wide: 0.27, tall: 1.72, step: 0.5, drop: 1.0 };
 
 /** Okvir otvora (vrata, prolaz): model unutar njega se ne crta i ne smeta. [x, z, smjer x, smjer z, pola širine, naprijed, nazad, dno, vrh] */
 export const within = (b, x, y, z) => {
@@ -10,18 +11,59 @@ export const within = (b, x, y, z) => {
   return Math.abs(v) <= b[4] && u >= -b[5] && u <= b[6] && y >= b[7] && y <= b[8];
 };
 
+/** Ono što od trougla ostane kad se iz njega izreže okvir. Vrh je [x, y, z, ...ostalo]; ostalo se računa po istoj mjeri. Vraća null kad ga okvir ne dira. */
+export function carve(tri, box) {
+  const side = (p) => { const u = (p[0] - box[0]) * box[2] + (p[2] - box[1]) * box[3], v = (p[0] - box[0]) * -box[3] + (p[2] - box[1]) * box[2]; return [box[4] - v, v + box[4], u + box[5], box[6] - u, p[1] - box[7], box[8] - p[1]]; };
+  let cur = tri.map((p) => [p, side(p)]); const rest = [];
+  for (let k = 0; k < 6; k++) if (cur.every(([, s]) => s[k] <= 1e-6)) return null;
+  for (let k = 0; k < 6; k++) {
+    const into = [], out = [];
+    for (let i = 0; i < cur.length; i++) {
+      const a = cur[i], b = cur[(i + 1) % cur.length], ha = a[1][k], hb = b[1][k];
+      if (ha >= 0) into.push(a); if (ha <= 0) out.push(a);
+      if ((ha > 0 && hb < 0) || (ha < 0 && hb > 0)) { const t = ha / (ha - hb), mix = (p, q) => p.map((v, j) => v + (q[j] - v) * t), m = [mix(a[0], b[0]), mix(a[1], b[1])]; m[1][k] = 0; into.push(m); out.push(m); }
+    }
+    if (into.length < 3) return null;
+    if (out.length > 2) rest.push(out);
+    cur = into;
+  }
+  return rest.flatMap((q) => q.slice(2).map((_, i) => [q[0][0], q[i + 1][0], q[i + 2][0]]));
+}
+/** Isto za više okvira redom. */
+export function carved(tri, boxes) {
+  let list = null;
+  for (const b of boxes) { const next = []; let cut = false; for (const t of list ?? [tri]) { const r = carve(t, b); if (r) { cut = true; next.push(...r); } else next.push(t); } if (cut) list = next; }
+  return list;
+}
+/** Koji okviri mogu dodirnuti trougao: brza provjera po uspravnom kvadru oko okvira. */
+export const reachOf = (boxes) => {
+  const q = boxes.map((b) => { const w = Math.max(b[5], b[6]) + b[4]; return [b[0] - w, b[0] + w, b[7], b[8], b[1] - w, b[1] + w]; });
+  return (x0, x1, y0, y1, z0, z1) => { let hit = null; for (let i = 0; i < q.length; i++) { const c = q[i]; if (x1 > c[0] && x0 < c[1] && y1 > c[2] && y0 < c[3] && z1 > c[4] && z0 < c[5]) (hit ??= []).push(boxes[i]); } return hit; };
+};
+
 /** Trouglovi u jednom nizu, a uz svako polje popis onih koji ga dodiruju. Dio s `stand: false` (krov) smeta, ali se po njemu ne hoda. */
 export class Solids {
   constructor(cell = 1) { this.cell = cell; this.soup = new Float32Array(0); this.count = 0; }
 
-  /** parts: [{ xyz, index }] u koordinatama prizora; doors: okviri otvora. */
+  /** parts: [{ xyz, index }] u koordinatama prizora; doors: okviri otvora, izrežu se iz svega osim dijelova s `own` (sobe iza tih vrata). */
   build(parts, doors = []) {
     let n = 0; for (const p of parts) n += p.index.length / 3;
+    const near = reachOf(doors), spare = [];
+    if (doors.length) parts = parts.map((p) => {
+      if (p.own) return p;
+      const keep = [], { xyz, index } = p, xs = [];
+      for (let i = 0; i < index.length; i += 3) {
+        const [a, b, c] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3], lo = (o) => Math.min(xyz[a + o], xyz[b + o], xyz[c + o]), hi = (o) => Math.max(xyz[a + o], xyz[b + o], xyz[c + o]);
+        const hit = near(lo(0), hi(0), lo(1), hi(1), lo(2), hi(2)), left = hit && carved([a, b, c].map((o) => [xyz[o], xyz[o + 1], xyz[o + 2]]), hit);
+        if (left) xs.push(...left.flat(2)); else keep.push(index[i], index[i + 1], index[i + 2]);
+      }
+      if (xs.length) { spare.push({ xyz: xs, index: Uint32Array.from({ length: xs.length / 3 }, (_, i) => i), stand: p.stand }); n += xs.length / 9; }
+      return { ...p, index: keep };
+    }).concat(spare);
     const s = new Float32Array(n * 9), firm = new Uint8Array(n); let k = 0;
     let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity;
     for (const { xyz, index, stand = true } of parts) for (let i = 0; i < index.length; i += 3) {
       const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3;
-      if (doors.length) { const x = (xyz[a] + xyz[b] + xyz[c]) / 3, y = (xyz[a + 1] + xyz[b + 1] + xyz[c + 1]) / 3, z = (xyz[a + 2] + xyz[b + 2] + xyz[c + 2]) / 3; if (doors.some((d) => within(d, x, y, z))) continue; }
       for (const [j, o] of [[0, a], [3, b], [6, c]]) {
         const x = s[k + j] = xyz[o], z = s[k + j + 2] = xyz[o + 2]; s[k + j + 1] = xyz[o + 1];
         if (x < west) west = x; if (x > east) east = x; if (z < north) north = z; if (z > south) south = z;
@@ -175,7 +217,11 @@ export class Walker {
   constructor(solids, ground, closed = () => false) { Object.assign(this, { solids, ground, closed, x: 0, y: 0, z: 0, rock: false, climbing: false, face: [0, -1], lift: 0 }); }
 
   /** Na čemu se stoji kad je tijelo na visini y. */
-  under(x, z, y) { const g = this.ground(x, z), f = this.solids.floor(x, z, y + BODY.step); return f >= g - 0.05 ? { y: f, rock: false } : { y: g, rock: true }; }
+  under(x, z, y) {
+    const g = this.ground(x, z); let f = this.solids.floor(x, z, y + BODY.step);
+    if (f < y - 0.3 && g < y - 0.3) for (const [a, b] of CRACK) f = Math.max(f, this.solids.floor(x + a, z + b, y + BODY.step)); // stopalo ne propada kroz spoj dvije daske
+    return f >= g - 0.05 ? { y: f, rock: false } : { y: g, rock: true };
+  }
 
   put(x, z, y) { this.x = x; this.z = z; const u = this.under(x, z, y ?? this.ground(x, z)); this.y = u.y; this.rock = u.rock; this.climbing = false; return this; }
 

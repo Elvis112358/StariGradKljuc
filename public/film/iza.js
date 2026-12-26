@@ -6,7 +6,7 @@
 import { wrap } from './susret.js';
 
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const EYES = 1.5, BESIDE = 0.45, ROOM = 0.26, FLAT = 0.15, UNDER = 0.075; // UNDER: pogled malo ispod, da lik stoji iznad dugmadi
+const EYES = 1.5, BESIDE = 0.45, ROOM = 0.26, FLAT = 0.15, UNDER = 0.075, INDOORS = 2.5; // UNDER: pogled malo ispod, da lik stoji iznad dugmadi
 
 export class Behind {
   /** ray(ox, oy, oz, dx, dy, dz, far) vraća udaljenost do zida, ground(x, z) visinu tla. */
@@ -18,7 +18,7 @@ export class Behind {
   /** Stani odmah iza lika koji gleda u smjeru `yaw`. */
   reset(yaw) { this.yaw = wrap(yaw); this.pitch = FLAT; this.idle = 9; this.high = null; this.dist = this.want; this.slope = 0; this.lifted = 0; }
 
-  /** hero: { x, y, z, yaw, moving: 0..1, climbing } u koordinatama prizora. */
+  /** hero: { x, y, z, yaw, moving: 0..1, climbing, inside } u koordinatama prizora; u sobi je kamera bliže i ne gleda tlo ispod kule. */
   step(dt, hero) {
     const { x, z } = hero; this.idle += dt;
     this.high = this.high === null || Math.abs(hero.y - this.high) > 2.5 ? hero.y : this.high + (hero.y - this.high) * ease(9, dt); // stepenice ne tresu sliku
@@ -34,14 +34,14 @@ export class Behind {
     }
     const cx = Math.sin(this.yaw), cz = -Math.cos(this.yaw), pivot = [x, this.high + EYES, z];
     // Kad bi kamera ušla u padinu iza lika, podigne se koliko treba.
-    let pitch = this.pitch + this.lifted, d = this.want;
+    let pitch = this.pitch + this.lifted, d; const want = flat ? this.want : Math.min(this.want, INDOORS);
     const place = (p, far) => { const c = Math.cos(p), s = Math.sin(p), side = BESIDE * Math.min(1, far / 3); return [-cx * c * far - cz * side, s * far, -cz * c * far + cx * side]; };
     const under = (p, far) => { const o = place(p, far); let worst = 0; for (let k = 1; k <= 6; k++) { const t = k / 6, g = this.ground(pivot[0] + o[0] * t, pivot[2] + o[2] * t) + 0.3; worst = Math.max(worst, g - pivot[1] - o[1] * t); } return worst; };
-    const reach = (p) => { const o = place(p, this.want), L = Math.hypot(...o), n = o.map((v) => v / L), up = [0, 1, 0], right = [-cz, 0, cx]; let best = L; for (const [a, b] of [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.16], [0, -0.16]]) best = Math.min(best, this.ray(pivot[0] + right[0] * a, pivot[1] + b * up[1], pivot[2] + right[2] * a, ...n, L + ROOM) - ROOM); return Math.max(0.25, best); };
-    let lift = 0; d = Math.min(this.want, reach(this.pitch));
+    const reach = (p) => { const o = place(p, want), L = Math.hypot(...o), n = o.map((v) => v / L), up = [0, 1, 0], right = [-cz, 0, cx]; let best = L; for (const [a, b] of [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.16], [0, -0.16]]) best = Math.min(best, this.ray(pivot[0] + right[0] * a, pivot[1] + b * up[1], pivot[2] + right[2] * a, ...n, L + ROOM) - ROOM); return Math.max(0.25, best); };
+    let lift = 0; d = Math.min(want, reach(this.pitch));
     if (near && flat) while (lift < 1.1 && under(this.pitch + lift, d) > 0) lift += 0.05;
     this.lifted += (lift - this.lifted) * ease(lift > this.lifted ? 10 : 2.5, dt);
-    pitch = Math.min(1.35, this.pitch + this.lifted); d = Math.min(this.want, reach(pitch));
+    pitch = Math.min(1.35, this.pitch + this.lifted); d = Math.min(want, reach(pitch));
     this.dist = d < this.dist ? d : this.dist + (d - this.dist) * ease(3, dt); // zid je primakne odmah, a otvoren prostor je pusti polako
     const o = place(pitch, this.dist); this.at = pivot.map((v, i) => v + o[i]);
     const floor = near && flat ? this.ground(this.at[0], this.at[2]) + 0.22 : -Infinity; if (this.at[1] < floor) this.at[1] = floor;

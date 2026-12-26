@@ -224,40 +224,47 @@ def append(path, skip=()):
         if o: bpy.context.scene.collection.objects.link(o)
     return [o for o in b.objects if o]
 walls = append(S / A.get("model", "film/kljuc.blend"), ("likovi", "logor")); TEX = ROOT / "public/tex"
-TINT = dict(kamen=("kamen", 1, 1, 1), bedem=("bedem", 1, 1, 1), simla=("simla", .92, .88, .82), crijep=("crijep", .58, .46, .38), zemlja=("zemlja", .33, .23, .14), malter=("malter", .82, .78, .70), sindra=("sindra", .9, .85, .8), daske=("daske", .75, .72, .66), greda=("daske", .55, .44, .33), vrata=("daske", .32, .2, .11), tesan=("malter", .62, .58, .50), sjena=(None, .02, .016, .012), mrak=(None, .004, .003, .003), lonac=("zemlja", .52, .27, .16), gvozdje=(None, .04, .035, .03), pojas=(None, .10, .055, .03), crvena=(None, .27, .02, .015), zelena=(None, .06, .1, .03), plava=(None, .035, .07, .14))
-def timber(name, file, tint, warm=0., spread=.3, rough=.88):
+if "soba" in A:  # unutrašnjost kapije i kula (tools/unutra_1530.py): vrata su otvorena, a tlo u prolazu iskopano
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); import peci; peci.open_doors(json.loads((ROOT / "public/film/unutra/otvori.json").read_text("utf8"))["otvori"])
+    rooms = append(S / A["soba"])
+    for m in {o.data.materials[0] for o in rooms if o.type == "MESH"}: m.name = m.name.split(".")[0] + ".soba"  # isti materijal, ali bez mahovine i lišaja
+    walls += [o for o in rooms if o.type == "MESH"]
+TINT = dict(kamen=("kamen", 1, 1, 1), bedem=("bedem", 1, 1, 1), simla=("simla", .92, .88, .82), crijep=("crijep", .58, .46, .38), zemlja=("zemlja", .33, .23, .14), malter=("malter", .82, .78, .70), sindra=("sindra", .9, .85, .8), daske=("daske", .75, .72, .66), greda=("daske", .55, .44, .33), vrata=("daske", .32, .2, .11), tesan=("malter", .62, .58, .50), sjena=(None, .02, .016, .012), mrak=(None, .004, .003, .003), lonac=("zemlja", .52, .27, .16), gvozdje=(None, .04, .035, .03), pojas=(None, .10, .055, .03), vreca=(None, .40, .32, .21), vosak=(None, .74, .62, .42), mjed=(None, .50, .32, .11), crvena=(None, .27, .02, .015), zelena=(None, .06, .1, .03), plava=(None, .035, .07, .14))
+def timber(name, file, tint, warm=0., spread=.3, rough=.88, room=False):
     """Drvo, šindra i slama sa snimka (tools/build_1530_wood.py): svaki komad svoj ton (Random Per Island), mjestimično smeđi, tragovi kiše i mahovina."""
     s = Net(name); q = s.scale(s.n("UVMap").outputs[0], 256.); one = s.n("NewGeometry").outputs["Random Per Island"]; far_ = s.math("FRACT", s.mul(one, 91.7)); wide = s.noise(1.3, 4)
     col = s.mix(1., s.tex(TEX / f"{file}.webp", q).outputs[0], tint, "MULTIPLY"); col = s.mix(1., col, s.mix(one, (1 - spread,) * 3, (1 + spread,) * 3), "MULTIPLY")
     if warm: col = s.mix(s.mul(s.step(far_, .62, .95), warm), col, s.mix(1., col, (1.3, .86, .55), "MULTIPLY"))
     col = s.mix(1., col, s.mix(s.step(wide, .34, .62), (.66, .66, .66), (1.06, 1.04, 1.0)), "MULTIPLY")
-    nz = s.n("SeparateXYZ"); s.set(nz.inputs[0], s.nor); up = s.step(nz.outputs[2], .25, .6); moss = s.mul(s.mul(up, s.step(s.add(s.noise(.9, 5), s.mul(far_, .12)), .54, .68)), .5); col = s.mix(moss, col, s.mix(1., col, (.62, .78, .34), "MULTIPLY"))
+    nz = s.n("SeparateXYZ"); s.set(nz.inputs[0], s.nor); up = s.step(nz.outputs[2], .25, .6); moss = s.mul(s.mul(up, s.step(s.add(s.noise(.9, 5), s.mul(far_, .12)), .54, .68)), .5); col = s.mix(moss, col, s.mix(1., col, (.62, .78, .34), "MULTIPLY")) if not room else col
     k = s.n("NormalMap"); s.set(k.inputs[1], s.tex(TEX / f"{file}_n.webp", q, data=True).outputs[0]); k.inputs[0].default_value = 1.
     return s.done(s.bsdf(col, rough, k.outputs[0], Specular_IOR_Level=.22))
 def special(name):
+    full, name, room = name, name.split(".")[0], name.endswith(".soba")
     wood = dict(brvno=("brvno", (.95, 1., 1.08), .25), brvno2=("brvno", (.66, .7, .74), .7), simla=("simla", (.84, .79, .76), .18), slama=("slama", (1.2, 1.2, 1.2), 0, .2), greda=("brvno", (.84, .84, .88), .35), daske=("daske", (1., 1.18, 1.4), .35), vrata=("daske", (.8, .82, .86), .35), celo=("brvno", (1., .96, .92), 0))
-    if name in wood: return timber(name, *wood[name])
+    if name in wood: return timber(full, *wood[name], room=room)
     if name == "zlato": s = Net(name); return s.done(s.bsdf((.62, .40, .12), .30, Metallic=1.))
     if name == "glina": s = Net(name); return s.done(s.bsdf(s.mix(s.noise(.25, 5), (.17, .125, .078), (.33, .255, .17)), .97, s.bump(s.noise(.05, 4), .008)))
-    if name == "zar": s = Net(name); x = s.n("Emission"); s.set(x.inputs[0], s.mix(s.step(s.noise(.07, 3), .4, .62), (.02, .008, .004), (1., .22, .03))); x.inputs[1].default_value = 9; return s.done(x.outputs[0])
+    if name == "zar": s = Net(full); x = s.n("Emission"); s.set(x.inputs[0], s.mix(s.step(s.noise(.07, 3), .4, .62), (.02, .008, .004), (1., .22, .03))); x.inputs[1].default_value = 9; return s.done(x.outputs[0])
     return None
 for name in {o.data.materials[0].name for o in walls if o.type == "MESH"}:
-    if name in ("brvno", "brvno2", "simla", "slama", "celo", "glina", "zar", "greda", "daske", "vrata", "zlato"): special(name); continue
+    base, room = name.split(".")[0], name.endswith(".soba")
+    if (base if room else name) in ("brvno", "brvno2", "simla", "slama", "celo", "glina", "zar", "greda", "daske", "vrata", "zlato"): special(name); continue
     if name == "litica": bpy.data.materials[name].name = "x"; [o.data.materials.clear() or o.data.materials.append(bpy.data.materials["tlo"]) or give(o, stijena=np.full(len(o.data.vertices), 2.), prag=np.full(len(o.data.vertices), .24), obala=np.full(len(o.data.vertices), 99.), dubina=np.full(len(o.data.vertices), -9.)) for o in walls if o.data.materials[0].name == "x"]; continue
-    s = Net(name); t, *rgb = TINT.get(name, (None, .5, .45, .4))
+    s = Net(name); t, *rgb = TINT.get(base if room else name, (None, .5, .45, .4))
     if t:
         uv = s.n("UVMap").outputs[0]; q = s.scale(uv, 256.); col = s.tex(TEX / f"{t}.webp", q).outputs[0]; nn = None; again = t in ("kamen", "bedem", "malter")
         if again: q2 = s.scale(uv, 256., add=(.37, .43, 0)); part = s.step(s.add(s.mul(s.noise(3.1, 3), .75), s.mul(s.noise(.42, 2), .25)), .478, .522); part.node.label = "drugo"; col = s.mix(part, col, s.tex(TEX / f"{t}.webp", q2).outputs[0])  # isti zid s drugog mjesta snimka, da se uzorak ne ponavlja
         if t in ("kamen", "bedem") and "peci" not in A:  # snimak kamena je smeđ; isto približavanje krečnjaku kao u peci_slike.py
             bw = s.n("RGBToBW"); s.set(bw.inputs[0], col); col = s.mix(.55, col, s.mix(1., bw.outputs[0], (1., .91, .754), "MULTIPLY")); col = s.mix(1., col, (1.1, 1.1, 1.1), "MULTIPLY")
         dirt = s.noise(2.3, 6, None, .62); col = s.mix(1., col, tuple(rgb), "MULTIPLY"); col = s.mix(1., col, s.mix(s.step(dirt, .33, .66), (.62, .60, .56), (1.08, 1.06, 1.02)), "MULTIPLY"); rain = s.noise(.8, 4, s.scale(s.pos, (1, 1, .09))); col = s.mix(1., col, s.mix(s.step(rain, .36, .62), (.72, .72, .70), (1.03, 1.02, 1)), "MULTIPLY")
-        if t in ("kamen", "bedem", "malter", "crijep"):  # mahovina na gornjim ivicama, lišaj i zelenilo u vlažnim prugama
+        if t in ("kamen", "bedem", "malter", "crijep") and not room:  # mahovina na gornjim ivicama, lišaj i zelenilo u vlažnim prugama
             up = s.n("SeparateXYZ"); s.set(up.inputs[0], s.nor); moss = s.mul(s.step(s.add(up.outputs[2], s.mul(s.noise(.31, 5), .7)), .72, 1.05), s.step(s.noise(1.9, 4), .40, .56)); green = s.mul(s.mul(s.math("SUBTRACT", 1., s.step(rain, .30, .50)), s.step(s.noise(3.7, 5), .50, .64)), .45)
             col = s.mix(s.mul(moss, .85), col, s.mix(s.noise(.12, 3), (.040, .052, .016), (.110, .118, .040))); col = s.mix(green, col, s.mix(1., col, (.62, .74, .50), "MULTIPLY"))
             liche = s.mul(s.step(s.noise(.21, 4, None, .6), .60, .66), s.step(s.noise(2.7, 2), .50, .62)); col = s.mix(s.mul(liche, .55), col, (.52, .50, .40))
         if (TEX / f"{t}_n.webp").exists(): k = s.n("NormalMap"); nt_ = s.tex(TEX / f"{t}_n.webp", q, data=True).outputs[0]; s.set(k.inputs[1], s.mix(part, nt_, s.tex(TEX / f"{t}_n.webp", q2, data=True).outputs[0]) if again else nt_); k.inputs[0].default_value = 1.2; nn = k.outputs[0]
         s.done(s.bsdf(col, .92, s.bump(dirt, .012, nn), Specular_IOR_Level=.25))
-    else: s.done(s.bsdf(tuple(rgb), .7))
+    else: s.done(s.bsdf(s.mix(s.noise(.05, 4), tuple(x * .72 for x in rgb), tuple(x * 1.2 for x in rgb)) if room else tuple(rgb), .42 if base == "mjed" else .8, **({"Metallic": 1.} if base == "mjed" else {})))
 camp = append(S / "lj/out/logor.blend") + [o for f_ in A.get("narod", "").split(",") if f_ for o in append(S / f_)]
 if "narod" in A:  # gdje ko stoji i koliko je širok: trava ga ne smije zakloniti
     bpy.context.view_layer.update(); feet = []

@@ -459,7 +459,8 @@ async function start() {
       if (films.on) unfilm(); pending = back = null; setArt(0); circling = false; $('circle').setAttribute('aria-pressed', false);
       if (!morning()) document.querySelector('button[data-light=jutro]').click(); // snimljeno je jutro
       const [m] = await Promise.all([import('./film/istrazi.js'), live ? wake() : enliven(true), whole]);
-      explorer ??= window.kljuc.explorer = await (asked ??= m.istrazi({ past, camera, ground, people: life?.people, river: past.river, host: root, changed: tell }).catch((e) => { asked = null; throw e; }));
+      explorer ??= window.kljuc.explorer = await (asked ??= import('./film/unutra.js').then((u) => u.unutra({ renderer, past, stone, scene, camera })).catch((e) => { console.warn(e); return null; }) // bez soba se i dalje može hodati, samo su vrata zatvorena
+        .then((rooms) => m.istrazi({ past, camera, ground, people: life?.people, river: past.river, host: root, rooms, changed: tell })).catch((e) => { asked = null; throw e; }));
       const at = m.SPOTS[current] ? current : m.nearest(control.target.x, -control.target.z);
       flight = null; intro = false; feet(false); current = at; press(at); caption(VIEWS[at]); $('blend-box').hidden = true;
       explorer.start(at, calm ? 0 : undefined); control.enabled = false;

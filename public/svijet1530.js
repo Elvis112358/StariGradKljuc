@@ -18,7 +18,7 @@ const DAY = {
 };
 
 /** Zajedničko svim materijalima ovog prizora. */
-const world = { tCover: { value: null }, tShade: { value: null }, uTime: { value: 0 }, uSunDir: { value: V(0, 1, 0) }, uTilt: { value: 0 } };
+const world = { tCover: { value: null }, tShade: { value: null }, uTime: { value: 0 }, uSunDir: { value: V(0, 1, 0) }, uTilt: { value: 0 }, uDug: { value: new T.Vector4(0, 0, 1, 0) }, uDugSize: { value: V(0, 0, 0) } };
 
 // ---------- vazduh i ton ----------
 function air() {
@@ -68,6 +68,10 @@ const FARSUN = `
       return 1.;
     #endif
   }`;
+
+/** Prolaz kapije iskopan u padini (public/film/unutra.js): tu nema tla ni trave dok posjetilac hoda. */
+const DUG = `uniform vec4 uDug; uniform vec3 uDugSize;
+  bool dug(vec2 w){ vec2 q = w - uDug.xy; float u = dot(q, uDug.zw), v = dot(q, vec2(-uDug.w, uDug.z)); return abs(v) < uDugSize.x && u > -uDugSize.y && u < uDugSize.z; }`;
 
 // ---------- slike ----------
 async function pixels(url, size) {
@@ -148,7 +152,7 @@ function soil(tex, { mask = null, bounds = new T.Vector4(0, 0, 1, 1), kind = 'bl
         varying vec3 vW, vWN, vLit; varying float vHollow;
         uniform sampler2DArray tCol, tNor; uniform sampler2D tMask, tCover; uniform vec4 uBounds; uniform vec3 uSun;
         #ifdef BLIZU
-        uniform sampler2D tWorn; uniform vec4 uWorn;
+        uniform sampler2D tWorn; uniform vec4 uWorn; ${DUG}
         #endif
         ${NOISE}
         vec3 gN, gTilt, gLit; float gWet, farSun, gAll; vec3 gC;
@@ -171,6 +175,9 @@ function soil(tex, { mask = null, bounds = new T.Vector4(0, 0, 1, 1), kind = 'bl
       .replace('void main() {', `${FARSUN}\nvoid main() {`)
       .replace('#include <color_fragment>', '')
       .replace('#include <map_fragment>', `
+        #ifdef BLIZU
+        if (dug(vW.xz)) discard;
+        #endif
         vec2 p = vec2(vW.x, -vW.z), px = dFdx(p), py = dFdy(p);
         vec3 N = normalize(vWN), flat3 = normalize(cross(dFdx(vW), dFdy(vW))); if (!gl_FrontFacing) N = -N;
         if (dot(flat3, N) < 0.) flat3 = -flat3;
@@ -409,7 +416,7 @@ function sod(blades, seg, width, spread) {
 
 function grassMaterial() {
   return new T.ShaderMaterial({ uniforms: own({}), lights: true, fog: true, side: T.DoubleSide, defines: { DALEKO: 1 },
-    vertexShader: `${LIT.vertex} attribute vec4 aBlade, aAt, aVar; uniform float uTime; ${NOISE} varying vec3 vC, vN, vAt; varying float vT;
+    vertexShader: `${LIT.vertex} attribute vec4 aBlade, aAt, aVar; uniform float uTime; ${NOISE} ${DUG} varying vec3 vC, vN, vAt; varying float vT;
       void main(){
         float t = aBlade.x, c = cos(aVar.x), s = sin(aVar.x), end = 1. - smoothstep(48., 76., distance(cameraPosition, aAt.xyz)); vec3 q = position * vec3(aVar.y, aAt.w * end, aVar.y);
         float ripe = smoothstep(.24, .50, aAt.w), ear = ripe * step(.42, aBlade.y) * smoothstep(.5, .74, t) * (1. - smoothstep(.8, 1., t)); // klas na visokim vlatima
@@ -426,7 +433,7 @@ function grassMaterial() {
         vC = mix(green, vec3(.33, .25, .085), step(.80, aBlade.y + dry * .12) * .85) * (.7 + .6 * fract(aBlade.y * 7.7));
         vC = mix(vC, vec3(.41, .275, .068) * (.7 + .5 * fract(aBlade.y * 13.1)), ripe * (.10 + .62 * t) * smoothstep(.1, .6, fract(aBlade.y * 5.3) + .35));
         vC *= mix(.8, 1.25, t); vT = t; vAt = world;
-        vec4 mvPosition = viewMatrix * vec4(world, 1.); gl_Position = projectionMatrix * mvPosition;
+        vec4 mvPosition = viewMatrix * vec4(world, 1.); gl_Position = dug(aAt.xz) ? vec4(2., 2., 2., 1.) : projectionMatrix * mvPosition;
         ${LIT.shadow}
         #include <fog_vertex>
       }`,
@@ -468,7 +475,7 @@ function debris(straws, stones, round) {
 
 function debrisMaterial() {
   return new T.ShaderMaterial({ uniforms: own({}), lights: true, fog: true, side: T.DoubleSide, defines: { DALEKO: 1 },
-    vertexShader: `${LIT.vertex} attribute vec3 aSide; attribute vec2 aTint; attribute vec4 aAt, aVar; ${NOISE} varying vec3 vC, vN, vAt;
+    vertexShader: `${LIT.vertex} attribute vec3 aSide; attribute vec2 aTint; attribute vec4 aAt, aVar; ${NOISE} ${DUG} varying vec3 vC, vN, vAt;
       void main(){
         float c = cos(aVar.x), s = sin(aVar.x), end = 1. - smoothstep(17., 27., distance(cameraPosition, aAt.xyz)), sits = aTint.x > .5 ? step(aTint.y, aAt.w) : 1.;
         vec3 q = position * end * sits; q.xz /= max(end * sits, .001); q.xz *= step(.001, end * sits);
@@ -477,7 +484,7 @@ function debrisMaterial() {
         vN = normalize(vec3(aSide.x * c - aSide.z * s - aVar.z * .7, aSide.y, aSide.x * s + aSide.z * c - aVar.w * .7)); vAt = world;
         float odd = fract(aTint.y * 9.7 + aVar.x);
         vC = aTint.x > .5 ? mix(vec3(.36, .27, .125), vec3(.60, .49, .27), odd) : mix(vec3(.20, .165, .12), vec3(.47, .425, .35), odd * odd);
-        vec4 mvPosition = viewMatrix * vec4(world, 1.); gl_Position = projectionMatrix * mvPosition;
+        vec4 mvPosition = viewMatrix * vec4(world, 1.); gl_Position = dug(aAt.xz) ? vec4(2., 2., 2., 1.) : projectionMatrix * mvPosition;
         ${LIT.shadow}
         #include <fog_vertex>
       }`,
@@ -854,6 +861,11 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
   const glow = new T.PointLight(0xff7a2c, 14, 14, 1.8);
   glow.position.set(marks.vatra[0], marks.vatra[2] + 0.7, -marks.vatra[1]);
   group.add(glow);
+  /** Vatra najbliža posjetiocu: unutar kula to je baklja, a inače logorska vatra. Jedno svjetlo, da se materijali ne prave ponovo. */
+  const home = glow.position.clone(); let strong = 14;
+  const lamp = (at) => { if (at) glow.position.set(at[0], at[1], at[2]); else glow.position.copy(home); strong = at ? at[3] : 14; };
+  /** Iskopaj prolaz kapije (okvir iz otvori.json) ili ga zatrpaj. */
+  const dig = (d) => { if (d) { world.uDug.value.set(d[0], d[1], d[2], d[3]); world.uDugSize.value.set(d[4], d[5], d[6]); } else world.uDugSize.value.setScalar(0); };
   const flame = fire(); flame.position.copy(glow.position).setY(marks.vatra[2] + 0.12); group.add(flame);
 
   const wing = new T.BufferGeometry();
@@ -918,7 +930,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
       s.scale.setScalar((0.7 + u * 7) * size);
       s.material.opacity = 0.3 * Math.min(1, u * 9) * (1 - u) ** 1.4;
     }
-    glow.intensity = 14 * (1 + 0.22 * Math.sin(t * 13) + 0.14 * Math.sin(t * 23.7));
+    glow.intensity = strong * (1 + 0.22 * Math.sin(t * 13) + 0.14 * Math.sin(t * 23.7));
     birds.children.forEach((b, i) => {
       const a = t * (0.13 + i * 0.006) + i * 0.9, r = 34 + i * 6, p = b.geometry.attributes.position;
       b.position.set(170 + Math.cos(a) * r, 26 + i * 3 + Math.sin(t * 0.4 + i) * 3, 62 + Math.sin(a) * r); b.rotation.y = -a;
@@ -927,7 +939,7 @@ export async function buildSvijet1530({ patchMeta, patchBuffer, marks, renderer 
     });
   }
   animate(0);
-  return { group, patch, river: sana, trees: list.filter(([x, , z]) => Math.abs(x - 150) < 700 && Math.abs(z + 60) < 700), ground, light, shade, animate, detail, later, fog, layers: tex, model: gltf.scene, sun: dir, solid: () => { const m = []; gltf.scene.traverse((o) => { if (o.isMesh) m.push(o); }); return m; }, far: 42000 };
+  return { group, patch, dig, lamp, river: sana, trees: list.filter(([x, , z]) => Math.abs(x - 150) < 700 && Math.abs(z + 60) < 700), ground, light, shade, animate, detail, later, fog, layers: tex, model: gltf.scene, sun: dir, solid: () => { const m = []; gltf.scene.traverse((o) => { if (o.isMesh) m.push(o); }); return m; }, far: 42000 };
 }
 
 /** Žar u kovačnici: tamno ugljevlje, među komadima se vidi usijano, i polako tinja. */
@@ -983,7 +995,7 @@ function encampment(scene, tex) {
 }
 
 /** Plamen: šum koji se penje kroz tri ukrštene ploče. */
-function fire() {
+export function fire() {
   const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { uTime: world.uTime, tNoise: baked.tNoise },
     vertexShader: 'varying vec2 vUv; varying float vK; void main(){ vUv = uv; vK = position.z * 7. + position.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec2 vUv; varying float vK; uniform float uTime; ${NOISE}

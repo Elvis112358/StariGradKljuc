@@ -27,6 +27,7 @@ UMJESTO = {
     "ljubica": dict(ime="ljubica_", kasnije=True),
     "podgradje": dict(ime="podgradje_(?!slama|greda_oblo|gvozdje_oblo|lonac|zar)", dio=[82, 188, 97, 200], kasnije=True),  # kasnije: učita se poslije tvrđave, da prvi klik ne čeka
     "stijene": dict(ime=STIJENE, okvir=[40, 215, -110, 5], rub=6),
+    "unutra": dict(ime="unutra_"),
     "litica": dict(ime="tlo", okvir=[42, 213, -123, 8], rub=9),
 }
 # koji snimak kamena ili drveta nosi materijal: iz njega stranica izbliza dodaje oštrinu koje u ispečenoj slici nema
@@ -34,7 +35,7 @@ SNIMAK = {"kamen": "kamen", "bedem": "bedem", "malter": "malter", "tesan": "malt
           "greda": "brvno", "brvno": "brvno", "brvno2": "brvno", "celo": "brvno", "slama": "slama"}
 POSIVJELO = {"simla", "sindra", "greda", "brvno", "brvno2", "celo"}
 DRVO = {"simla", "sindra", "daske", "greda", "vrata", "brvno", "brvno2", "celo", "slama"}
-GUSTOCA = {"podgradje": 26}  # tačaka po metru, kao u peci.py; ostalo je 40
+GUSTOCA = {"podgradje": 26, "unutra": 72}  # tačaka po metru, kao u peci.py; ostalo je 40
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 
@@ -121,6 +122,27 @@ def clean(c, albedo, a, wood, old):
     return np.where((a > .5)[..., None], np.exp(soft + (light - soft) * sun) * b * (1 + (SJENA - 1) * (1 - sun)), c)
 
 
+def indoors(c, albedo, a, open_):
+    """Soba: na suncu je sto puta svjetlije nego u uglu. Oko se u sobi privikne, pa se svjetlo iz sjene podigne, a sunčana mrlja i svjetlo kroz vrata ostaju.
+    `open_` (0 do 1) su plohe pod vedrim nebom, stepenice kapije: tu je dizanje manje, da se slože sa zidovima izvana."""
+    b, w = np.maximum(albedo, .004), np.array([.3, .6, .1], "f4")
+    light = np.log(np.clip(c / b, 1e-4, 1e3)).astype("f4")
+    light[a < .5] = -30
+    soft = light
+    for near_, wide in ((1.6, 3.), (.6, 4.)):
+        soft = cv2.bilateralFilter(soft, 15, near_, wide)
+    e, sharp = np.exp(soft), np.exp(light @ w)
+    lum = e @ w
+    inside = (a > .5).astype("f4")
+    n = np.maximum(cv2.GaussianBlur(inside, (0, 0), 7), 1e-3)
+    tint = np.stack([cv2.GaussianBlur(np.where(a > .5, e[..., i] / np.maximum(lum, 1e-6), 0), (0, 0), 7) / n for i in range(3)], -1)
+    tint = 1 + (tint - 1) * .72  # topla vatra, ali zid ne smije postati narandžast
+    sun = np.clip((np.log(np.maximum(lum, 1e-6)) - .2) / .8, 0, 1)
+    lum = lum + (np.minimum(sharp, 6) - lum) * sun
+    up = .95 * (1 - np.exp(-lum * (6.5 - 4.5 * open_) / .95)) * np.exp(-lum * .9)
+    return np.where((a > .5)[..., None], b * (lum + up * (1 - .6 * open_))[..., None] * tint, c)
+
+
 def fill(c, a):
     """Prazno između komada popuni bojom susjeda, da umanjena slika ne dobije tamne rubove."""
     levels = [(c * a[..., None], a)]
@@ -157,7 +179,7 @@ def surface(c, solid, dark=.006, reach=40):
     return c
 
 
-info_path = out / "tvrdjava.json"
+info_path = out / f"{out.name}.json"
 info = json.loads(info_path.read_text("utf8")) if info_path.exists() else {}
 for name in sys.argv[3:]:
     d = np.load(src / f"{name}.npz")
@@ -179,12 +201,17 @@ for name in sys.argv[3:]:
         if not (src / f"{name}-boja-{k}.npy").exists():
             c = surface(c, solid)
         else:
-            def painted(kinds):
+            def drawn(which):
                 m = np.zeros(a.shape[:2], "u1")
-                for t in uv[(page == k) & np.array([str(x).split(".")[0] in kinds for x in d["mat"]])[d["vrsta"]]]:
+                for t in uv[(page == k) & which]:
                     cv2.fillConvexPoly(m, np.round(t * [a.shape[1], a.shape[0]]).astype("i4"), 1)
                 return cv2.dilate(m, np.ones((3, 3), "u1")).astype("f4")
-            c = clean(c, np.load(src / f"{name}-boja-{k}.npy")[..., :3].astype("f4"), solid, painted(DRVO), painted(POSIVJELO))
+            painted = lambda kinds: drawn(np.array([str(x).split(".")[0] in kinds for x in d["mat"]])[d["vrsta"]])
+            if name == "unutra":
+                mid = P.mean(1)
+                c = indoors(c, np.load(src / f"{name}-boja-{k}.npy")[..., :3].astype("f4"), solid, drawn((mid[:, 1] < -48) & (mid[:, 1] > -60) & (mid[:, 0] > 111) & (mid[:, 0] < 122) & (mid[:, 2] < -8)))
+            else:
+                c = clean(c, np.load(src / f"{name}-boja-{k}.npy")[..., :3].astype("f4"), solid, painted(DRVO), painted(POSIVJELO))
         c = fill(calm(c, solid), solid)
         im = np.sqrt(np.clip(c / RASPON, 0, 1)) * 255
         Image.fromarray((im + .5).astype("u1")).save(out / f"{name}-{k}.webp", quality=84, method=5)
