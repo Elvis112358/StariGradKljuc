@@ -6,6 +6,7 @@ import { steady } from './kamera.js';
 import { first } from './uvod.js';
 import { filmed } from './film/film.js';
 import { ulazi } from './film/ulaz.js';
+import { ask } from './film/uho.js';
 import { hurry } from './film/sazmi.js';
 import { buildMapped, buildSpeculative, buildTerrain } from './layers.js';
 
@@ -386,7 +387,7 @@ async function start() {
 
   if (!simple) {
     films = filmed({ host: root, camera, control, ground, changed: tell, dropped: (n) => gates?.forget(n), widen: wider, keep: small ? 1 : 3, lost: (inside) => { if (inside) home(); } });
-    $('sound').onclick = () => { films.loud = !films.loud; hum?.set(films.loud && live && !films.on); $('sound').textContent = films.loud ? 'Zvuk: uključen' : 'Zvuk: isključen'; };
+    $('sound').onclick = () => { ask(); films.loud = !films.loud; hum?.set(films.loud && live && !films.on); $('sound').textContent = films.loud ? 'Zvuk: uključen' : 'Zvuk: isključen'; };
   }
   if (!simple && !small) {
     let down = null; renderer.domElement.addEventListener('pointerdown', (e) => { down = e.button === 0 ? [e.clientX, e.clientY, performance.now()] : null; });
@@ -442,7 +443,7 @@ async function start() {
     if (on === live) return; live = on;
     const heart = control.target.toArray();
     if (!on) { circling = false; $('circle').setAttribute('aria-pressed', false); stone?.reveal(false, heart); life?.show(false); tell(); redraw(); return; }
-    tell(); // zvuk smije krenuti samo uz klik, pa se pravi odmah
+    ask(); tell(); // zvuk smije krenuti samo uz klik, pa se izlaz otvara odmah
     import('./film/zvuk.js').then(({ zvuk }) => { hum ??= zvuk({ river: 0.6, fire: 0.45, mix: [0.13, 0.1, 0.95], birds: 1.7, flags: 1.1, work: 1.7 }); tell(); }).catch((e) => console.warn(e));
     gates.busy('tvrdjava', true);
     hurry(true);
@@ -510,7 +511,7 @@ async function start() {
     $('back').onclick = home;
     const eye = (n, up) => () => { const e = films.eye(n), a = (films.FILMS[n].az + films.FILMS[n].start.yaw * 57.3) * Math.PI / 180; return [e[0] + Math.sin(a) * 5, e[1] + up, e[2] - Math.cos(a) * 5]; };
     const heart = () => { const k = VIEWS[current].krug ?? VIEWS.zrak.krug; return [k[0], k[2] + 9, -k[1]]; };
-    gates = ulazi({ host: wrap, camera, open: step, places: [
+    gates = ulazi({ host: wrap, camera, open: (name) => { ask(); step(name); }, places: [
       { name: 'logor', label: 'Uđi u logor', near: 110, at: eye('logor', 0.4), load: () => films.load('logor') },
       { name: 'sokak', label: 'Uđi u sokak', near: 75, at: eye('sokak', 0.4), load: () => films.load('sokak') },
       { name: 'crkva', label: 'Priđi crkvi', near: 80, at: eye('crkva', 0.4), load: () => films.load('crkva') },

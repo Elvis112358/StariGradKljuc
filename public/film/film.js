@@ -65,7 +65,7 @@ export function filmed({ host, camera, control, ground, changed, dropped, keep =
 
   async function hear(api) {
     if (!api.f.sound) { sound?.set(false); return; }
-    try { const { zvuk } = await import('./zvuk.js'); if (on !== api) return; sound?.context.close(); sound = zvuk(api.f.sound); sound.set(loud); api.hear = sound.hear; } catch (e) { console.warn(e); }
+    try { const { zvuk } = await import('./zvuk.js'); if (on !== api) return; sound?.end(); sound = zvuk(api.f.sound); sound.set(loud); api.hear = sound.hear; } catch (e) { console.warn(e); }
   }
 
   /** Korak u snimku, u metrima u smjeru gledanja. Vraća false kad se izađe iz kruga u kojem snimak vrijedi. */
@@ -76,7 +76,6 @@ export function filmed({ host, camera, control, ground, changed, dropped, keep =
   }
   /** Najbliže snimljeno mjesto na `m` metara od kamere. */
   function near(p, m) { let best = null; for (const [name, f] of Object.entries(FILMS)) { if (f.inside) continue; const e = eye(f), d = Math.hypot(e[0] - p.x, e[1] - p.y, e[2] - p.z); if (d < m) { m = d; best = name; } } return best; }
-  document.addEventListener('visibilitychange', () => { if (sound) document.hidden ? sound.context.suspend() : sound.context.resume(); });
   return {
     load, enter, leave, walk, near, frame, eye: (name) => eye(FILMS[name]), FILMS, get on() { return on; }, ready: (name) => !!FILMS[name] && opened.has(name),
     /** Snimak u potpunosti prekriva model, pa model ne treba crtati. */

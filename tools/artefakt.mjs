@@ -32,7 +32,7 @@ put('index.html', change(fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
   [/<script type="module" src="uvod\.js">[\s\S]*<\/body>/, `<script type="module">
 {
   // Prizor na računaru ima oko 45 MB, a na telefonu oko 9: dok se učitava, dugme pokazuje koliko je stiglo, a ako nešto zapne, stranica kaže šta.
-  const enter = document.getElementById('enter'), say = (e) => { const s = document.getElementById('status'); s.hidden = false; s.textContent = \`Prizor se nije učitao: \${e?.message || e}\`; };
+  const enter = document.getElementById('enter'), say = (e) => { console.warn(e); if (document.body.classList.contains('ready')) return; const s = document.getElementById('status'); s.hidden = false; s.textContent = 'Prizor se nije učitao. Provjeri internet vezu i osvježi stranicu.'; };
   addEventListener('error', (e) => say(e.message || e.target?.src || 'greška'), true); addEventListener('unhandledrejection', (e) => say(e.reason));
   const all = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches ? 50 : 66;
   const tick = setInterval(() => {

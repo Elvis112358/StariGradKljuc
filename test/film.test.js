@@ -3,6 +3,7 @@ import { access, readFile, stat } from 'node:fs/promises';
 import { test } from 'node:test';
 import { FILMS } from '../public/film/mjesta.js';
 import { CAST, along, lengths, schedule } from '../public/film/raspored.js';
+import { ask, start, want } from '../public/film/uho.js';
 import { encode7 } from '../public/film/sazmi.js';
 import { apart, onScreen } from '../public/film/ulaz.js';
 
@@ -139,4 +140,12 @@ test('BC7: tamna glatka ploha ostaje glatka, a oštra ivica oštra', () => {
       for (let k = 0; k < 3; k++) { const v = ((64 - w) * a[k] + w * c[k] + 32) >> 6; assert.ok(Math.abs(v - px[q + k]) <= 3, `blok ${b}, tačka ${n}: ${v} umjesto ${px[q + k]}`); }
     }
   }
+});
+
+test('zvuk koji telefon odbije ne pravi grešku i kreće na sljedeći dodir', async () => {
+  let tries = 0; const made = [];
+  class Device { state = 'suspended'; constructor() { made.push(this); } async resume() { if (++tries < 3) throw new Error('Failed to start the audio device'); this.state = 'running'; } }
+  ask(Device); assert.equal(await start(), false);
+  want('snimak', true); assert.equal(await start(), true);
+  ask(Device); assert.equal(made.length, 1, 'jedan izlaz za sva mjesta');
 });

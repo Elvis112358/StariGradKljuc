@@ -1,12 +1,14 @@
+import { ear, want } from './uho.js';
+
 /** Zvuk mjesta, napravljen u pregledniku (bez snimaka): rijeka, vjetar u krošnjama i pucketanje vatre, svaki sa svoje strane.
  *  Na tvrđavi se tome dodaju čavke i ptice, lepršanje zastava i posao u dvorištu (čekić i sjekira). */
 export function zvuk({ river = 0, fire = 0, mix = [1, 1, 1], birds = 0, flags = 0, work = 0 }) { // mix: jačina rijeke, vatre i vjetra
-  const ac = new AudioContext(), out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
-  const loop = (seconds, make) => { const b = ac.createBuffer(1, ac.sampleRate * seconds, ac.sampleRate), d = b.getChannelData(0); make(d); const n = d.length, f = Math.floor(ac.sampleRate * 0.5); for (let i = 0; i < f; i++) { const k = i / f; d[i] = d[i] * Math.sqrt(k) + d[n - f + i] * Math.sqrt(1 - k); } const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = (n - f) / ac.sampleRate; s.start(); return s; };
+  const ac = ear(), playing = [], me = {}, out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
+  const loop = (seconds, make) => { const b = ac.createBuffer(1, ac.sampleRate * seconds, ac.sampleRate), d = b.getChannelData(0); make(d); const n = d.length, f = Math.floor(ac.sampleRate * 0.5); for (let i = 0; i < f; i++) { const k = i / f; d[i] = d[i] * Math.sqrt(k) + d[n - f + i] * Math.sqrt(1 - k); } const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = (n - f) / ac.sampleRate; s.start(); playing.push(s); return s; };
   const pink = (d) => { let a = 0, b = 0, c = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; a = 0.997 * a + w * 0.03; b = 0.963 * b + w * 0.075; c = 0.57 * c + w * 0.25; d[i] = (a + b + c + w * 0.05) * 0.9; } };
   const filter = (type, f, q = 0.7) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
   const line = (...n) => n.reduce((a, b) => (a.connect(b), b));
-  const wave = (param, f, k) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = k; o.connect(g).connect(param); o.start(); };
+  const wave = (param, f, k) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = k; o.connect(g).connect(param); o.start(); playing.push(o); };
   // rijeka: dubok šum i žubor od mnogo kratkih mjehurića
   const rp = ac.createStereoPanner(), rg = ac.createGain(); rg.gain.value = 0.34 * mix[0]; line(rg, rp, out);
   const low = filter('bandpass', 420, 0.5), lg = ac.createGain(); lg.gain.value = 0.9; line(loop(7, pink), low, lg, rg); wave(lg.gain, 0.13, 0.18);
@@ -45,7 +47,9 @@ export function zvuk({ river = 0, fire = 0, mix = [1, 1, 1], birds = 0, flags = 
   const side = (yaw, at) => Math.sin(at - yaw), front = (yaw, at) => 0.75 + 0.25 * Math.cos(at - yaw);
   return {
     hear(yaw) { rp.pan.value = side(yaw, river) * 0.6; fp.pan.value = side(yaw, fire) * 0.8; rg.gain.value = 0.34 * mix[0] * front(yaw, river); fg.gain.value = 0.2 * mix[1] * front(yaw, fire); if (wp) wp.pan.value = side(yaw, fire) * 0.7; },
-    set(on) { ac.resume(); out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(on ? 0.9 : 0, ac.currentTime, on ? 1.1 : 0.25); },
-    context: ac, out,
+    set(on) { want(me, on); out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(on ? 0.9 : 0, ac.currentTime, on ? 1.1 : 0.25); },
+    /** Snimak je otišao: njegov zvuk se gasi, a izlaz ostaje otvoren za sljedeći. */
+    end() { want(me, false); for (const s of playing) s.stop(); out.disconnect(); },
+    out,
   };
 }
