@@ -15,7 +15,7 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
 ## Struktura
 
 - `public/` — sve što server objavljuje:
-  - `index.html`, `app.js` — prizor, pogledi s ispisom porijekla („Šta je odakle?“) i kontrole; `svijet1530.js` — prizor 1530. za računar (cijela dolina, snimljeni materijali, trava, voda, logor), `scene1530.js` — lakši prizor za telefon i ono što im je zajedničko.
+  - `index.html`, `app.js` — prizor, pogledi s ispisom porijekla („Šta je odakle?“) i kontrole; `svijet1530.js` — prizor 1530. za računar (cijela dolina, snimljeni materijali, trava, voda, logor), `scene1530.js` — lakši prizor za telefon (ista dolina i cijeli tok Sane, manje drveća i trave) i ono što im je zajedničko.
   - `uvod.js`, `uvod/` — uvodni video (oko 15 sekundi) koji ide dok se prizor učitava i na kraju prelazi u početnu. Pušta se jednom po posjeti; `/?uvod` ga pušta uvijek. `uvod/*.webp` je njegov zadnji kadar, potamnjen osim starog grada i logorske vatre, i ostaje kao pozadina početne
   - `kamera.js`, `brzina.js` — mirna kamera i prilagođavanje oštrine i opterećenja grafici posjetioca
   - `menu.js` — meni na telefonu, zajednički za sve stranice. „Zakorači u 1530.“ otvara prizor preko cijelog ekrana (klasa `immersive`); „Nazad“ i „Izlaz“ vraćaju naslovnicu
@@ -23,7 +23,7 @@ Node 20+: `npm start`, zatim `http://localhost:3000`. Testovi: `npm test`. Nije 
   - `hronologija.js`, `hronologija-tekst.js`, `hronologija-obrisi.js`, `sjaj.js`, `hronologija.css`, `hronologija/` — „Kroz vrijeme“: događaji na skrol ispod prizora, s timelineom lijevo; tekst i kadrovi, obrisi za klik, sjaj i slike. Opis: `docs/hronologija/README.md`
   - `cinjenice.html` — činjenice s izvorima, predanja i licence
   - `knjiga.html`, `knjiga.js`, `knjiga-tekst.js` — knjiga iz 1531. i prijevod; `knjiga/` — skenovi
-  - `data/`, `tex/` — generisani podaci i teksture, ne uređuju se ručno. Računar učitava punu verziju, a telefon `*-lako` i `tex/lako/`
+  - `data/`, `tex/` — generisani podaci i teksture, ne uređuju se ručno. Računar učitava punu verziju, a telefon `*-lako` i `tex/lako/`. Snimljena mjesta su ista na oba, a telefon ih učitava tek na klik i drži samo jedno
 - `tools/build_1530.sh` — teren, proceduralne teksture i Blender model sa svjetlom za 1530, u dvije verzije; raspored je u `tools/layout_1530.json`, oblik stijene u `tools/stijena.py`
 - `tools/build_1530_textures.py` — kamen, stijena i trava iz CC0 materijala s Poly Havena
 - `tools/build_1530_wood.py` — šindra, daske, brvna i slama za računar, isto s Poly Havena; telefon ima računate slike. Kad se promijeni samo materijal, snimljenoj tvrđavi se ne računa ponovo svjetlo: stare `*-boja-*.npy` se preimenuju u `*-boja-stara-*.npy`, pokrene se `peci.py` sa `samo_boja=1`, pa `peci_slike.py`

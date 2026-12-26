@@ -86,6 +86,8 @@ test('vrata ostaju u slobodnom dijelu ekrana i ne preklapaju se', () => {
   const list = apart([['a', 600, 300], ['b', 610, 310]]);
   assert.ok(list[1][1] - list[0][1] >= 157, 'razmaknuta su');
   assert.deepEqual(apart([['a', 300, 300], ['b', 700, 300]]).map((q) => q[1]), [300, 700], 'dovoljno udaljena se ne diraju');
+  const edge = apart([['a', 84, 300], ['b', 90, 300]], 158, 112, 84, 306).map((q) => q[1]);
+  assert.ok(edge[0] >= 84 && edge[1] <= 306 && edge[1] - edge[0] >= 157, 'na telefonu oba ostaju na ekranu');
 });
 
 test('ljudi na tvrđavi imaju cijele datoteke i hodaju bez skokova', async () => {

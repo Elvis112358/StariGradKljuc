@@ -46,19 +46,23 @@ export function okvir(canvas, { start, low = -0.40, top = 0.95, wide = 72, draw 
   const size = () => { const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio); if (w && h && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; } };
   const tilt = (a) => Math.min(top, Math.max(low, a));
   canvas.style.touchAction = 'none';
-  canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, ty, tp]; moved = 0; touched = performance.now(); canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag'); });
-  canvas.addEventListener('pointermove', (e) => { if (!drag) return; const k = (tf * Math.PI / 180) / canvas.clientHeight; moved = Math.max(moved, Math.hypot(e.clientX - drag[0], e.clientY - drag[1])); ty = drag[2] - (e.clientX - drag[0]) * k; tp = tilt(drag[3] + (e.clientY - drag[1]) * k); });
+  // Telefon: dva prsta zumiraju, a platno se ne smije mijenjati dok je prst na ekranu, jer to zna oboriti stranicu.
+  const coarse = matchMedia('(pointer: coarse)').matches, fingers = new Map(); let pinch = null;
+  const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; }, widest = () => (canvas.clientWidth < canvas.clientHeight ? Math.max(wide, 90) : wide);
+  for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => { fingers.delete(e.pointerId); pinch = null; });
+  canvas.addEventListener('pointerdown', (e) => { fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { pinch = [spread(), tf]; drag = null; } if (fingers.size > 1) return; drag = [e.clientX, e.clientY, ty, tp]; moved = 0; touched = performance.now(); canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag'); });
+  canvas.addEventListener('pointermove', (e) => { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]); if (pinch && fingers.size === 2) { tf = Math.min(widest(), Math.max(22, pinch[1] * pinch[0] / spread())); touched = performance.now(); return; } if (!drag) return; const k = (tf * Math.PI / 180) / canvas.clientHeight; moved = Math.max(moved, Math.hypot(e.clientX - drag[0], e.clientY - drag[1])); ty = drag[2] - (e.clientX - drag[0]) * k; tp = tilt(drag[3] + (e.clientY - drag[1]) * k); });
   /** Smjer u kojem je tačka ekrana, u radijanima: skretanje i nagib. */
   const aim = (x, y) => { const h = Math.tan(fov * Math.PI / 360), sx = (x / canvas.clientWidth * 2 - 1) * h * canvas.clientWidth / canvas.clientHeight, sy = (1 - y / canvas.clientHeight * 2) * h, c = Math.cos(pitch), s = Math.sin(pitch), f = c - s * sy, u = s + c * sy; return [yaw + Math.atan2(sx, f), Math.atan2(u, Math.hypot(f, sx))]; };
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => { if (drag && n === 'pointerup' && moved < 6) api.click?.(...aim(e.clientX, e.clientY)); drag = null; canvas.classList.remove('drag'); });
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); tf = Math.min(wide, Math.max(22, tf * Math.exp(e.deltaY * 0.0009))); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); tf = Math.min(widest(), Math.max(22, tf * Math.exp(e.deltaY * 0.0009))); }, { passive: false });
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(now) {
     if (stop) return;
     requestAnimationFrame(frame); if (rest) { last = now; return; }
     const gap = now - last, dt = Math.min(0.1, gap / 1000), full = Math.min(devicePixelRatio || 1, 2); last = now; if (!still) t += dt;
     // oštrina prema stvarnoj brzini ovog računara
-    if (document.visibilityState === 'visible' && gap < 400) { slow += (gap - slow) * 0.05; if (++seen > 90) { if (slow > 27 && ratio > 0.6) { ratio *= 0.85; seen = 0; } else if (slow < 17.4 && ratio < full * 0.98) { ratio = Math.min(full, ratio * 1.08); seen = -300; } } }
+    if (document.visibilityState === 'visible' && gap < 400) { slow += (gap - slow) * 0.05; if (++seen > 90 && !(coarse && fingers.size)) { if (slow > (coarse ? 40 : 27) && ratio > 0.6) { ratio *= 0.85; seen = 0; } else if (!coarse && slow < 17.4 && ratio < full * 0.98) { ratio = Math.min(full, ratio * 1.08); seen = -300; } } }
     size();
     const k = 1 - Math.exp(-dt * 13); yaw += (ty - yaw) * k; pitch += (tp - pitch) * k; fov += (tf - fov) * k;
     // jedva primjetno ljuljanje, kao kamera u ruci

@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { clusters, distanceToLine, pieces, thin } from './geo.js';
+import { clusters, distanceToLine, pieces, thin, used, valley } from './geo.js';
 
 const UV_SCALE = 256; // tools/build_1530_model.py dijeli UV istim brojem
 
@@ -199,9 +199,9 @@ function groundMaterial(tex, { forest = null, mask = null, bounds = new T.Vector
         // Tri mjerila, svako drukčije okrenuto, da se slika trave ne ponavlja u redovima.
         vec3 grass = texture2D(tGrass, p / 8.).rgb, wide = texture2D(tGrass, mat2(.8, .6, -.6, .8) * p / 37.).rgb;
         float patchy = n2(p / 71.) * .5 + n2(p / 23.) * .3 + n2(p / 7.) * .2;
-        grass = mix(mix(grass, wide, .4), vec3(.128, .132, .047) * (.7 + .6 * patchy), far * .8);
+        grass = mix(mix(grass, wide, .4), vec3(.142, .128, .064) * (.7 + .6 * patchy), far * .8);
         float dry = n2(p / 58. + 4.) * .55 + n2(p / 17.) * .45;
-        grass *= mix(vec3(.62, .80, .56), vec3(1.30, 1.12, .84), dry) * (.78 + .44 * patchy);
+        grass *= mix(vec3(.86, .86, .60), vec3(1.62, 1.30, .86), dry) * (.78 + .44 * patchy);
         vec3 earth = texture2D(tEarth, p / 4.).rgb, rock = vec3(.4);
         earth = mix(vec3(dot(earth, vec3(.34))), earth, .6);
         vec3 q = vW / 6.4, qx = dFdx(q), qy = dFdy(q);
@@ -239,9 +239,9 @@ function groundMaterial(tex, { forest = null, mask = null, bounds = new T.Vector
         float f = texture2D(tForest, uv).r;
         vec3 floorC = mix(earth * vec3(.52, .55, .4), grass * .5, n2(p / 6.));
         float canopy = mix(n2(p / 9.) * .6 + n2(p / 4.) * .4, n2(p / 83.) * .6 + n2(p / 29.) * .4, far);
-        vec3 leaves = mix(vec3(.028, .052, .018), vec3(.115, .15, .05), canopy);
+        vec3 leaves = mix(vec3(.020, .036, .016), vec3(.066, .088, .034), canopy);
         vec3 c = mix(grass, mix(floorC, leaves, max(far, 1. - uMask)), smoothstep(.3, .6, f));
-        c = mix(c, earth * .9, clamp(k.b * (.5 + wob) , 0., 1.));
+        c = mix(c, earth * vec3(1.16, 1.0, .74), clamp(k.b * (.5 + wob) , 0., 1.));
         c = mix(c, rock, r);
         float way = smoothstep(.3, .75, k.r + wob * .6);
         c = mix(c, earth * vec3(1.16, 1.13, 1.06), way * (.75 + .25 * n2(p / .9)));
@@ -264,6 +264,13 @@ function groundMaterial(tex, { forest = null, mask = null, bounds = new T.Vector
       .replace('#include <aomap_fragment>', BAKED('vLit') + 'reflectedLight.directSpecular *= .35;');
   };
   return m;
+}
+
+/** Ista mreža bez tačaka koje poslije razrjeđivanja niko ne koristi; telefonu to čuva memoriju. */
+function packed(g) {
+  const names = Object.keys(g.attributes), { index, arrays } = used(g.index.array, names.map((n) => ({ array: g.attributes[n].array, size: g.attributes[n].itemSize }))), out = new T.BufferGeometry();
+  names.forEach((n, i) => out.setAttribute(n, new T.BufferAttribute(arrays[i], g.attributes[n].itemSize, g.attributes[n].normalized)));
+  return out.setIndex(new T.BufferAttribute(index, 1));
 }
 
 export function gridGeometry(size, span, x0, z0, height) {
@@ -496,13 +503,17 @@ function skyDome() {
   return mesh;
 }
 
-function water(river, patch) {
-  const pts = river.filter(([e, n]) => patch.has(e, n)).map(([e, n, y]) => V(e, y, -n));
-  const curve = new T.CatmullRomCurve3(pts), N = 220, W = 23, pos = [], uv = [], idx = [];
-  const len = curve.getLength(), up = V(0, 1, 0);
+/** Sana cijelom dolinom: [istok, sjever, nivo, polovina širine] na svakih 25 m. Voda ide malo pod obalu, pa rub crta samo tlo. */
+function water(sana) {
+  const curve = new T.CatmullRomCurve3(sana.map(([e, n, y]) => V(e, y, -n)), false, 'centripetal'), last = sana.length - 1, N = last * 3, pos = [], uv = [], idx = [];
+  const up = V(0, 1, 0), p = V(), s = V(), before = V();
+  let way = 0;
   for (let i = 0; i <= N; i++) {
-    const p = curve.getPointAt(i / N), s = curve.getTangentAt(i / N).cross(up).normalize();
-    for (const k of [-1, 1]) { pos.push(p.x + s.x * k * W, p.y, p.z + s.z * k * W); uv.push(((k + 1) * W) / 9, (i / N) * len / 9); }
+    const t = i / 3, a = Math.min(last - 1, t | 0), W = T.MathUtils.lerp(sana[a][3], sana[a + 1][3], t - a) + 9;
+    curve.getPoint(i / N, p); curve.getTangent(i / N, s).cross(up).normalize();
+    if (i) way += p.distanceTo(before);
+    before.copy(p);
+    for (const k of [-1, 1]) { pos.push(p.x + s.x * k * W, p.y, p.z + s.z * k * W); uv.push((k * W) / 9, way / 9); }
     if (i) { const a = i * 2; idx.push(a - 2, a - 1, a, a - 1, a + 1, a); }
   }
   const g = new T.BufferGeometry();
@@ -520,7 +531,7 @@ function water(river, patch) {
   nm.wrapS = nm.wrapT = T.RepeatWrapping;
   nm.magFilter = T.LinearFilter; nm.minFilter = T.LinearMipmapLinearFilter; nm.generateMipmaps = true;
   nm.needsUpdate = true;
-  const m = new T.MeshStandardMaterial({ color: 0x1c6a63, roughness: 0.1, metalness: 0, normalMap: nm, normalScale: new T.Vector2(0.3, 0.3), transparent: true, opacity: 0.95, side: T.DoubleSide });
+  const m = new T.MeshStandardMaterial({ color: 0x2c4a33, roughness: 0.1, metalness: 0, normalMap: nm, normalScale: new T.Vector2(0.3, 0.3), transparent: true, opacity: 0.95, side: T.DoubleSide });
   m.onBeforeCompile = (s) => { // Nisko nad vodom ogleda se druga obala, a ne nebo.
     s.uniforms.uSun = baked.uSun;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSun;').replace('#include <aomap_fragment>', `
@@ -606,15 +617,15 @@ export async function loadDetail(insets, small) {
 
 export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, renderer, small }) {
   valleyFog();
-  const fine = await loadDetail(patchMeta.insets, small), patch = new Patch(patchMeta, patchBuffer, fine);
+  const [fine, { sana }] = await Promise.all([loadDetail(patchMeta.insets, small), fetch('data/daljina1530.json').then((r) => r.json())]), patch = new Patch(patchMeta, patchBuffer, fine), far = valley(grid, sana, { ...patchMeta, east: patch.east, south: patch.south });
   const loader = new T.TextureLoader(), group = new T.Group();
-  const ground = (e, n) => (patch.has(e, n) ? patch.y(e, n) : grid.y(e, n));
+  const ground = (e, n) => (patch.has(e, n) ? patch.y(e, n) : far.y(e, n));
   const river = patchMeta.river, near = river.map(([e, n]) => [e, n]);
   const fort = [[-30, 5], [10, 1], [40, -28], [72, -50], [110, -60], [150, -72], [188, -78]];
   const open = [[[60, 200], [98, 104], [160, 128], [180, 176]], [[416, 232], [318, 150], [204, 88], [136, 6]], [[-108, 122], [-30, 60]]];
   const density = (e, n) => {
-    const near3 = Math.hypot(e - 150, n - 60) < 900;
-    let d = step(noise(e / 130 + 7, n / 130 + 3) * 0.65 + noise(e / 42, n / 42) * 0.35, 0.3, 0.52);
+    const range = Math.hypot(e - 150, n - 60), near3 = range < 900, wild = 0.12 * step(range, 600, 1000); // dalje od grada nije krčeno
+    let d = step(noise(e / 130 + 7, n / 130 + 3) * 0.65 + noise(e / 42, n / 42) * 0.35, 0.3 - wild, 0.52 - wild) * step(far.shore(e, n), 9, 26);
     if (!near3) return d;
     d *= step(distanceToLine([e, n], fort), 75, 150);
     d *= step(distanceToLine([e, n], near), 34, 70);
@@ -646,8 +657,8 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     }
   }
   // Gruba mreža se spušta ispod fine tek jedno polje unutar ruba, inače uz rub ostane pukotina.
-  const cell = (2 * half) / (grid.meta.size - 1), inside = (e, n, d) => e > patchMeta.west + d && e < patch.east - d && n < patchMeta.north - d && n > patch.south + d;
-  const coarse = divide(thin(gridGeometry(grid.meta.size, 2 * half, -half, -half, (e, n) => grid.y(e, n) - (inside(e, n, cell) ? 70 : inside(e, n, 0) ? 2.5 : 0)), grid.meta.size, grid.meta.size, 2, { bend: 0.12 }));
+  const cell = far.meta.step, inside = (e, n, d) => e > patchMeta.west + d && e < patch.east - d && n < patchMeta.north - d && n > patch.south + d;
+  const coarse = divide(packed(thin(gridGeometry(far.meta.size, 2 * half, -half, -half, (e, n, i) => far.data[i] - (inside(e, n, cell) ? 70 : inside(e, n, 0) ? 1.5 : 0)), far.meta.size, far.meta.size, 3, { bend: 0.2, most: 8, fine: (c, r) => far.shore(c * cell - half, half - r * cell) < 22 })));
   const farGround = groundMaterial(tex, { forest: forestC, bounds: new T.Vector4(-half, half, 2 * half, -2 * half), small });
   for (const part of coarse) {
     const mesh = new T.Mesh(part, farGround);
@@ -666,8 +677,8 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
   rim.renderOrder = 4;
   group.add(rim);
 
-  const sana = water(river, patch);
-  group.add(sana);
+  const stream = water(sana);
+  group.add(stream);
 
   // Šuma
   const kinds = treeKinds(), leafy = [], firs = [], farLeaf = [], farFir = [], bushes = [], tufts = [];
@@ -695,7 +706,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     const a = i * 2.39996, r = 2.2 + 44 * Math.pow(i / (small ? 2600 : 11000), 0.62), e = 470 + Math.cos(a) * r, n = 298 + Math.sin(a) * r;
     const worn = Math.hypot(e - 474.9, n - 293.5) < 3.4 || Math.hypot(e - 471.8, n - 299) < 1 || Math.hypot(e - 462.6, n - 296.8) < 1.6 || noise(e / 2.2, n / 2.2) < 0.34;
     if (worn || distanceToLine([e, n], near) < 17) continue;
-    const s = 0.14 + hash(i, 4) ** 2 * 0.3;
+    const s = 0.2 + hash(i, 4) ** 2 * 0.42;
     tufts.push([e, n, ground(e, n), s * 1.25, s * (0.7 + hash(i, 5) * 0.6), i]);
   }
   for (let i = 0; i < (small ? 700 : 2600); i++) { // trava uz bedeme i u dvorištu
@@ -705,15 +716,15 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
     tufts.push([e, n, ground(e, n), s * 1.5, s, i]);
   }
   const leafMat = foliage(leafTexture('list')), firMat = foliage(leafTexture('grana'));
-  const green = (c, a, b) => c.setHSL(0.17 + a * 0.09, 0.2 + b * 0.14, 0.42 + b * 0.2);
-  const dark = (c, a, b) => c.setHSL(0.22 + a * 0.06, 0.12, 0.5 + b * 0.2);
+  const green = (c, a, b) => c.setHSL(0.13 + a * 0.07, 0.24 + b * 0.12, 0.30 + b * 0.16);
+  const dark = (c, a, b) => c.setHSL(0.17 + a * 0.06, 0.14, 0.42 + b * 0.18);
   const trunkMat = new T.MeshStandardMaterial({ color: 0x4b3b2b, roughness: 1 });
   const trees = [...inTwo(scatter(leafy, kinds.leaf, leafMat, green), kinds.away.leaf, 170), ...inTwo(scatter(firs, kinds.fir, firMat, dark), kinds.away.fir, 170), ...scatter([...leafy, ...firs], kinds.trunk, trunkMat),
     ...inTwo(scatter(bushes, kinds.leaf, leafMat, green), kinds.away.leaf, 60)];
   for (const m of trees) m.castShadow = m.receiveShadow = true;
   const farAway = { limit: 1500, order: 5 };
   group.add(...trees, ...scatter(farLeaf, kinds.quad, foliage(leafTexture('krosnja'), 0.4), green, farAway), ...scatter(farFir, kinds.quad, foliage(leafTexture('jela'), 0.4), dark, farAway));
-  const grass = scatter(tufts, kinds.tuft, foliage(leafTexture('trava'), 0.35), (c, a, b) => c.setHSL(0.13 + a * 0.06, 0.26, 0.62 + b * 0.24), { limit: 1500 });
+  const grass = scatter(tufts, kinds.tuft, foliage(leafTexture('trava'), 0.35), (c, a, b) => c.setRGB(1.75 + a * 0.35, 1.2 + b * 0.25, 0.6), { limit: 1500 });
   for (const m of grass) m.receiveShadow = true;
   group.add(...grass);
 
@@ -812,7 +823,7 @@ export async function buildScene1530({ grid, patchMeta, patchBuffer, marks, rend
 
   function animate(t) {
     sky.material.uniforms.uTime.value = t;
-    sana.material.normalMap.offset.set(Math.sin(t * 0.1) * 0.05, -t * 0.09);
+    stream.material.normalMap.offset.set(Math.sin(t * 0.1) * 0.05, -t * 0.09);
     for (const s of puffs) {
       const { e, n, y, k, size } = s.userData, u = (s.userData.t + t * 0.045) % 1;
       s.position.set(e + u * u * 15 * size + Math.sin(t * 0.5 + u * 7 + k) * u * 1.4, y + u * 17 * size, -n + u * 5 * size);

@@ -82,6 +82,8 @@ html{scroll-padding-top:64px}
 .menu{display:block}.top nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;background:var(--deep);border-block:1px solid var(--line);padding:4px 0}.top nav.open{display:flex}.top nav a{padding:13px 18px;font-size:17px}.top nav a+a{border-top:1px solid rgba(93,122,120,.4)}
 #intro{padding:72px 20px 20px;gap:18px}.intro-text h1{font-size:34px;margin-bottom:8px}.intro-text p{font-size:16px;margin-bottom:14px}.primary{width:100%}
 .corner{left:12px;right:12px;justify-content:flex-end}.corner #leave{margin-right:auto}
+/* U snimku na telefonu ostaje samo slika i put nazad. */
+.snimak .dock,.snimak .caption,.snimak .chip,.snimak #tidy{display:none}#back,.immersive #back{top:calc(max(16px,env(safe-area-inset-top)) + 56px);font-size:16px;white-space:nowrap}.ulaz svg{width:56px;height:56px}
 #skip{bottom:auto;top:calc(6svh + 12px);right:max(12px,env(safe-area-inset-right))}#film-line{max-width:calc(100% - 44px)}
 .caption,.immersive .caption{top:auto;bottom:calc(var(--dock,150px) + 6px);left:max(10px,env(safe-area-inset-left));width:min(420px,calc(100% - 20px));max-height:46%;padding:12px 14px}.caption h2{font-size:21px}.caption p{font-size:15px;line-height:1.4;margin-bottom:8px}
 .chip,.immersive .chip{top:auto;bottom:calc(var(--dock,150px) + 6px);left:max(10px,env(safe-area-inset-left))}

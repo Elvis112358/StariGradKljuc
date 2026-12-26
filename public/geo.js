@@ -50,6 +50,44 @@ export class HeightGrid {
   y(e, n) { return this.heightAt(e, n) - this.h0; }
 }
 
+/**
+ * Dolina za telefon: postojeća mreža od 20 m prevedena na `step` metara, sa koritom Sane usječenim po osi, nivou i širini
+ * iz daljina1530.json. Isto usijecanje radi tools/build_1530_daljina.py za računar, pa telefon ne preuzima posebnu mrežu.
+ * `sana` je niz [istok, sjever, nivo vode, polovina širine]; `patch` je kvadrat finog terena, u kojem korito već postoji.
+ */
+export function valley(grid, sana, patch, step = 10) {
+  const { half } = grid.meta, size = (2 * half) / step + 1, d = new Float32Array(size * size), away = new Float32Array(size * size).fill(1e4), at = new Float32Array(size * size), wide = new Float32Array(size * size), REACH = 130;
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const cell = (v) => Math.min(size - 1, Math.max(0, v));
+  for (let i = 1; i < sana.length; i++) {
+    const [ax, ay, ah, aw] = sana[i - 1], [bx, by, bh, bw] = sana[i], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+    const c0 = cell(Math.floor((Math.min(ax, bx) - REACH + half) / step)), c1 = cell(Math.ceil((Math.max(ax, bx) + REACH + half) / step)), r0 = cell(Math.floor((half - Math.max(ay, by) - REACH) / step)), r1 = cell(Math.ceil((half - Math.min(ay, by) + REACH) / step));
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const e = c * step - half, n = half - r * step, t = Math.min(1, Math.max(0, ((e - ax) * dx + (n - ay) * dy) / L)), far = Math.hypot(e - ax - t * dx, n - ay - t * dy), k = r * size + c;
+      if (far < away[k]) { away[k] = far; at[k] = ah + (bh - ah) * t; wide[k] = aw + (bw - aw) * t; }
+    }
+  }
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+    const e = c * step - half, n = half - r * step, k = r * size + c, h = grid.y(e, n), far = away[k], w = wide[k];
+    d[k] = h;
+    if (far > REACH) continue;
+    const out = Math.max(patch.west - e, e - patch.east, n - patch.north, patch.south - n), bed = at[k] - 1.7 + 3.3 * smooth(w - 3, w + 7, far);
+    const cut = bed + (Math.max(h, at[k] + 0.8) - bed) * smooth(w + 5, w + 105, far) ** 0.8;
+    d[k] = h + (cut - h) * Math.max(smooth(0, 90, out), smooth(w + 15, w + 4, far)); // uz fini teren vrijedi mreža na koju se on naslanja, samo se korito ne prekida
+  }
+  const made = Object.assign(Object.create(HeightGrid.prototype), { meta: { ...grid.meta, size, step }, h0: 0, data: d });
+  /** Udaljenost od ruba vode, u metrima; daleko od rijeke je samo velik broj. */
+  made.shore = (e, n) => { const k = cell(Math.round((half - n) / step)) * size + cell(Math.round((e + half) / step)); return away[k] - wide[k]; };
+  return made;
+}
+
+/** Izbacuje tačke koje nijedan trougao ne koristi: razrijeđena mreža ih ima nekoliko puta više nego što treba. */
+export function used(index, attributes) {
+  const count = attributes[0].array.length / attributes[0].size, to = new Int32Array(count).fill(-1), from = [], next = new Uint32Array(index.length);
+  for (let i = 0; i < index.length; i++) { const k = index[i]; if (to[k] < 0) { to[k] = from.length; from.push(k); } next[i] = to[k]; }
+  return { index: next, arrays: attributes.map(({ array, size }) => { const a = new array.constructor(from.length * size); from.forEach((k, i) => { for (let j = 0; j < size; j++) a[i * size + j] = array[k * size + j]; }); return a; }) };
+}
+
 export function insidePolygon([x, y], ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -70,15 +108,16 @@ export function distanceToLine([x, y], line) {
 }
 
 /**
- * Ravno tlo crta većim poljima (do 4 × 4), a lomljenu stijenu punom mrežom. Polje se širi samo ako mu
- * visina, nagib i svjetlo odstupaju neprimjetno. Rub polja prolazi kroz sve tačke koje koriste susjedi, pa nema pukotina.
+ * Ravno tlo crta većim poljima (do `most` × `most`), a lomljenu stijenu punom mrežom. Polje se širi samo ako mu
+ * visina, nagib i svjetlo odstupaju neprimjetno, a gdje je `fine` ostaje puna mreža. Rub polja prolazi kroz sve tačke koje koriste susjedi, pa nema pukotina.
  */
-export function thin(g, cols, rows, tolerance, { bend = 0.05, hole = () => false } = {}) {
+export function thin(g, cols, rows, tolerance, { bend = 0.05, hole = () => false, most = 4, fine = null } = {}) {
   const w = cols - 1, h = rows - 1, { position, normal, lit } = g.attributes, corner = new Uint8Array(cols * rows), leaves = [], index = [];
   const checks = [[position.array, 3, tolerance], [normal.array, 3, bend], [lit.array, 4, 14]];
   const flat = (c, r, s) => {
     // Uz ivicu mreže i uz rupu ostaje puna gustoća: tu se nastavlja druga mreža.
     for (let y = r - 1; y <= r + s; y++) for (let x = c - 1; x <= c + s; x++) if (x < 0 || y < 0 || x >= w || y >= h || hole(x, y)) return false;
+    if (fine) for (let y = r; y <= r + s; y++) for (let x = c; x <= c + s; x++) if (fine(x, y)) return false;
     const q = [r * cols + c, r * cols + c + s, (r + s) * cols + c, (r + s) * cols + c + s];
     for (const [a, n, limit] of checks) for (let y = 0; y <= s; y++) for (let x = 0; x <= s; x++) for (let k = 0; k < n; k++) {
       const u = x / s, v = y / s;
@@ -94,7 +133,7 @@ export function thin(g, cols, rows, tolerance, { bend = 0.05, hole = () => false
     leaves.push([c, r, s]);
     for (const [x, y] of [[c, r], [c + s, r], [c, r + s], [c + s, r + s]]) corner[y * cols + x] = 1;
   };
-  for (let r = 0; r < h; r += 4) for (let c = 0; c < w; c += 4) split(c, r, 4);
+  for (let r = 0; r < h; r += most) for (let c = 0; c < w; c += most) split(c, r, most);
   for (const [c, r, s] of leaves) {
     const a = r * cols + c, b = a + s * cols;
     if (s === 1) { index.push(a, b, a + 1, b, b + 1, a + 1); continue; }
