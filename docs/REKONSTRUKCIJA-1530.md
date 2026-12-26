@@ -114,9 +114,9 @@ Zidovi, krovovi i stijena tvrđave imaju svjetlo i kamen izračunate u Cyclesu i
 
 | Dio | Odakle je mjesto | Šta je zamišljeno |
 |---|---|---|
-| Ulazna kapija | otvor u zidu i nivo dvorišta iz modela | prolaz iza vrata, 19 kamenih stepenika do dvorišta, bočni zidovi, otvorena krila. Od praga kapije do dvorišta je 4,4 m visinske razlike, pa bez stepenica prolaz ne bi bio moguć |
+| Ulazna kapija | otvor u zidu i nivo dvorišta iz modela | prolaz iza vrata, 19 kamenih stepenika do dvorišta, bočni zidovi, podzid koji zadržava stijenu uz stepenice, otvorena krila. Od praga kapije do dvorišta je 4,4 m visinske razlike, pa bez stepenica prolaz ne bi bio moguć |
 | Osmougaona kula | vanjski obris, vrata i prozori iz modela | spratovi, drvena stepeništa, oprema, izlaz na vrh. Soba s ognjištem i portretom kralja je ista kao snimljena `soba` |
-| Kula u sjevernom zidu | isto | četiri nivoa, oprema; vrata na oba bedema su iz modela |
+| Kula u sjevernom zidu | isto | četiri nivoa, oprema; vrata na oba bedema su iz modela, a drveni mostić pred zapadnim vratima je dodat, jer bedem počinje oko 0,7 m od kule |
 | Kula na istočnom kraju | isto | tri nivoa, oprema, pet kamenih stepenika pred vratima |
 | Drveno stepenište uz osmougaonu kulu | prag vrata je u modelu oko 7 m iznad tla | cijelo stepenište. Povišen ulaz s drvenim stepeništem čest je kod srednjovjekovnih kula, ali za Ključ nije potvrđen |
 | Gaz preko Sane | nema izvora | plićak do pojasa kojim se može preći; na karti ga nema |

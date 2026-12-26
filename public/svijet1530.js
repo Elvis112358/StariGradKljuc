@@ -71,7 +71,8 @@ const FARSUN = `
 
 /** Prolaz kapije iskopan u padini (public/film/unutra.js): tu nema tla ni trave dok posjetilac hoda. */
 const DUG = `uniform vec4 uDug; uniform vec3 uDugSize;
-  bool dug(vec2 w){ vec2 q = w - uDug.xy; float u = dot(q, uDug.zw), v = dot(q, vec2(-uDug.w, uDug.z)); return abs(v) < uDugSize.x && u > -uDugSize.y && u < uDugSize.z; }`;
+  bool dug(vec2 w){ vec2 q = w - uDug.xy; float u = dot(q, uDug.zw), v = dot(q, vec2(-uDug.w, uDug.z)); return abs(v) < uDugSize.x && u > -uDugSize.y && u < uDugSize.z; }
+  bool dugNear(vec2 w){ vec2 q = w - uDug.xy; return uDugSize.x > 0. && abs(dot(q, vec2(-uDug.w, uDug.z))) < uDugSize.x + .7 && dot(q, uDug.zw) > -1. && dot(q, uDug.zw) < uDugSize.z + 1.2; }`;
 
 // ---------- slike ----------
 async function pixels(url, size) {
@@ -152,8 +153,9 @@ function soil(tex, { mask = null, bounds = new T.Vector4(0, 0, 1, 1), kind = 'bl
         varying vec3 vW, vWN, vLit; varying float vHollow;
         uniform sampler2DArray tCol, tNor; uniform sampler2D tMask, tCover; uniform vec4 uBounds; uniform vec3 uSun;
         #ifdef BLIZU
-        uniform sampler2D tWorn; uniform vec4 uWorn; ${DUG}
+        uniform sampler2D tWorn; uniform vec4 uWorn;
         #endif
+        ${DUG}
         ${NOISE}
         vec3 gN, gTilt, gLit; float gWet, farSun, gAll; vec3 gC;
         // Sloj odozgo: udio raste s visinom same površine, pa trava viri između kamenja a ne preko njega.
@@ -175,7 +177,7 @@ function soil(tex, { mask = null, bounds = new T.Vector4(0, 0, 1, 1), kind = 'bl
       .replace('void main() {', `${FARSUN}\nvoid main() {`)
       .replace('#include <color_fragment>', '')
       .replace('#include <map_fragment>', `
-        #ifdef BLIZU
+        #if defined(BLIZU) || defined(LITICA)
         if (dug(vW.xz)) discard;
         #endif
         vec2 p = vec2(vW.x, -vW.z), px = dFdx(p), py = dFdy(p);
@@ -342,10 +344,10 @@ function treeMaterials(tex, kinds, rows) {
   const pick = `uniform sampler2D tLeaf, tLeafN; varying vec4 vUv;
     float cover(float a){ vec2 d = fwidth(vUv.xy) * vec2(textureSize(tLeaf, 0)); return a * (1. + max(0., log2(max(d.x, d.y))) * .28); }`;
   const main = new T.ShaderMaterial({ uniforms, lights: true, fog: true, side: T.DoubleSide, alphaToCoverage: true, defines: { DALEKO: 1 },
-    vertexShader: `${LIT.vertex}\n${FACE}
+    vertexShader: `${LIT.vertex}\n${FACE}\n${DUG}
       void main(){
         vec3 world = card(cameraPosition - (aAt.xyz + vec3(0., aAt.w * .5, 0.))); vAt = world; vPass = vec4(aVar.z, corner, aAt.w);
-        vec4 mvPosition = viewMatrix * vec4(world, 1.); gl_Position = projectionMatrix * mvPosition;
+        vec4 mvPosition = viewMatrix * vec4(world, 1.); gl_Position = dugNear(aAt.xz) ? vec4(2., 2., 2., 1.) : projectionMatrix * mvPosition;
         ${LIT.shadow}
         #include <fog_vertex>
       }`,

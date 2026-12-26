@@ -385,7 +385,10 @@ if "suma" not in A.get("bez", ""):
 
 if (ROOT / "public/film/tvrdjava/bilje.json").exists():  # žbunje na stijeni oko tvrđave, isto kao na stranici
     if not bpy.data.collections.get("zbunje"): scrub = models("searsia_lucida", ["_a", "_b", "_c", "_d", "_e"], (.62, .72, .46), .4); hb = np.array([h_of(o) for o in scrub])
-    q = np.array(json.loads((ROOT / "public/film/tvrdjava/bilje.json").read_text("utf8"))); w = (q[:, 6] * 97).astype(int) % len(scrub); scatter("zbunje2", scrub, q[:, 0], q[:, 1], q[:, 3] / hb[w], w, .08, .08, z=q[:, 2], wide=q[:, 7])
+    q = np.array(json.loads((ROOT / "public/film/tvrdjava/bilje.json").read_text("utf8")))
+    if "soba" in A:  # u iskopanom prolazu kapije ne raste ništa, isto kao dugNear() u svijet1530.js
+        x_, z_, dx_, dz_, half_, back_, ahead_ = next(b for b in json.loads((ROOT / "public/film/unutra/otvori.json").read_text("utf8"))["otvori"] if b[9])[:7]; e_, n_ = q[:, 0] - x_, -q[:, 1] - z_; q = q[~((abs(n_ * dx_ - e_ * dz_) < half_ + .7) & (e_ * dx_ + n_ * dz_ > -1) & (e_ * dx_ + n_ * dz_ < ahead_ + 1.2))]
+    w = (q[:, 6] * 97).astype(int) % len(scrub); scatter("zbunje2", scrub, q[:, 0], q[:, 1], q[:, 3] / hb[w], w, .08, .08, z=q[:, 2], wide=q[:, 7])
 
 # ---------- svjetlo, kamera ----------
 az, el = [math.radians(float(x)) for x in A.get("sunce", "128,39").split(",")]; sd = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))

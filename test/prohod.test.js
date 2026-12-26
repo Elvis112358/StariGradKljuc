@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BODY, Relief, Solids, Walker, within } from '../public/film/prohod.js';
+import { BODY, Relief, Solids, Walker, carve, within } from '../public/film/prohod.js';
 
 /** Kvadar od x0,y0,z0 do x1,y1,z1. */
 const box = (x0, y0, z0, x1, y1, z1) => {
@@ -69,4 +69,19 @@ test('zrak nalazi najbliži zid', () => {
 test('reljef uzima najvišu plohu, a izvan nje visinsku mrežu', () => {
   const r = new Relief(() => 1, { west: -5, east: 5, north: -5, south: 5 }).add(box(-2, 0, -2, 2, 3, 2)).add(box(-2, 0, -2, 2, 2, 2));
   assert.ok(Math.abs(r.y(0, 0) - 3) < 1e-5); assert.equal(r.y(4, 4), 1); assert.equal(r.y(40, 4), 1);
+});
+
+test('otvor se izreže tačno, a ostatak zida ostane iste površine', () => {
+  const box = [0, 0, 0, 1, 0.5, 0.2, 0.2, 0, 2], wall = [[-2, 0, 0], [2, 0, 0], [2, 4, 0]], area = (t) => Math.abs((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1])) / 2;
+  const left = carve(wall, box), whole = area(wall);
+  // zid je y <= x + 2: iz vrata od -0,5 do 0,5 i do visine 2 nedostaje mali ugao gore lijevo
+  assert.ok(Math.abs(whole - left.reduce((s, t) => s + area(t), 0) - (2 - 0.125)) < 1e-9);
+  assert.equal(carve([[3, 0, 0], [4, 0, 0], [4, 1, 0]], box), null);
+});
+
+test('stopalo ne propada kroz spoj dasaka, a kroz pravu rupu se ne hoda', () => {
+  const plank = (z0, z1) => ({ xyz: [-1, 3, z0, 1, 3, z0, 1, 3, z1, -1, 3, z1], index: [0, 1, 2, 0, 2, 3] });
+  const w = new Walker(new Solids().build([plank(-2, 0), plank(0.006, 2), plank(3, 5)]), () => -5); w.put(0, -1, 3);
+  for (let i = 0; i < 400; i++) w.move(0, 0.03, 0.02);
+  assert.ok(Math.abs(w.y - 3) < 1e-6 && w.z > 1.5 && w.z < 2.1, `${w.y} ${w.z}`);
 });

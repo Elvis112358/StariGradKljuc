@@ -373,7 +373,7 @@ async function start() {
   for (const b of document.querySelectorAll('button[data-light]')) {
     b.onclick = () => {
       for (const o of document.querySelectorAll('button[data-light]')) o.setAttribute('aria-pressed', o === b);
-      unfilm(); past?.light(b.dataset.light, scene); stone?.show(live && b.dataset.light === 'jutro'); redraw();
+      unfilm(); if (b.dataset.light !== 'jutro') explore(false); past?.light(b.dataset.light, scene); stone?.show(live && b.dataset.light === 'jutro'); redraw();
     };
   }
   blend.oninput = () => {
@@ -447,6 +447,7 @@ async function start() {
   }
   /** Hod kroz grad: posjetilac preuzme crtača. Tvrđava pri tome oživi, a svijetla vrata i dalje otvaraju snimljena mjesta. */
   let hinting = 0;
+  addEventListener('popstate', () => explore(false)); // „Izlaz“ završava i hod, da ne troši grafiku iza početne
   async function explore(on) {
     const button = $('explore');
     if (!on) {
@@ -473,7 +474,7 @@ async function start() {
     if (!morning()) document.querySelector('button[data-light=jutro]').click(); // snimljeno je jutro
     const was = spot(); setArt(0);
     if (roaming() && name !== 'tvrdjava') { // iz hoda pravo u snimak; poslije njega se nastavlja s istog mjesta
-      const f = films.frame(name); explorer.pause(); if (!f) { pending = name; arrive(); return; }
+      const f = films.frame(name); explorer.pause(); $('hint').hidden = true; if (!f) { pending = name; arrive(); return; }
       const b = new T.Vector3(...f.from), far = camera.position.distanceTo(b);
       flight = { t: 0, a: camera.position.clone(), b, ta: control.target.clone(), tb: new T.Vector3(...f.to), fa: camera.fov, fb: f.fov, ca: 0, cb: 0, lift: far > 60 ? 8 : 0, time: calm ? 0.01 : Math.min(3, 0.9 + far / 40) }; pending = name; return;
     }
@@ -514,7 +515,7 @@ async function start() {
     ] });
   }
   /** Vrata se nude samo u prizoru 1530, dok posjetilac ne putuje i nije već unutra. Broj kaže koliko dalje se vide: s pogleda kojem mjesto pripada vide se izdaleka, jer snimak nema svoje dugme. */
-  const offered = (n) => era === '1530' && !flight && !films.on && !pending && Number(blend.value) === 0 && !intro && (n !== 'tvrdjava' || !live) && (VIEWS[n]?.kod === current && !live ? 2 : 1);
+  const offered = (n) => era === '1530' && !(roaming() && explorer.hero.inside && n !== 'soba') && !flight && !films.on && !pending && Number(blend.value) === 0 && !intro && (n !== 'tvrdjava' || !live) && (VIEWS[n]?.kod === current && !live ? 2 : 1);
   const ease = (t) => t * t * (3 - 2 * t);
   // Kruženje oko cijele tvrđave ili oko jednog njenog dijela. Putanja je za svaki pogled zadana (krug: istok, sjever, visina, poluprečnik, koliko iznad), da kamera ne prolazi kroz zidove.
   function orbit(on) {

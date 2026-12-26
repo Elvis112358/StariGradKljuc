@@ -405,6 +405,9 @@ def gate(part):
         side_wall(q, s, hw, start - .16, back + .02, z0 - .3, roof)
         side_wall(q, s, hw, back + .02, end + .02, z0 - .3, z1 - .05)
         q.box("tesan", (back + .06, min(s * hw, s * (hw + .34)), z1 - .1), (end + .1, max(s * hw, s * (hw + .34)), z1 + .5))  # ograda uz stepenište
+        if s < 0:  # tu je do stepenica prirodna stijena: podzid je zadržava
+            for i, h in enumerate((2.3, 2.3, 1.9, 1.4)):
+                q.box("tesan" if i % 2 else "kamen", (back + .06 + i * .85, -hw - .36, z1 - .1), (back + .06 + (i + 1) * .85, -hw, z1 + h))
         q.leaf(.14 if s > 0 else 1.26, s * (outer["w"] / 2 - .005), z0, 0 if s > 0 else 180, 1.12, 1.98)
     q.face("bedem", [(start - .13, -hw - .1, door - .02), (start - .13, hw + .1, door - .02), (start - .13, hw + .1, roof), (start - .13, -hw - .1, roof)])  # zid iznad luka, gledano iz stepeništa
     q.face("daske", [(start - .16, hw + .1, roof - .01), (back - .3, hw + .1, roof - .01), (back - .3, -hw - .1, roof - .01), (start - .16, -hw - .1, roof - .01)])

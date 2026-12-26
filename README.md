@@ -99,7 +99,7 @@ Poslije svake izmjene tvrđave ili stijene u modelu površinu treba ponovo izra�
 Kapija i tri kule imaju unutrašnjost (`public/film/unutra.js`), koja postoji samo dok se hoda:
 
 1. `blender -b --factory-startup -P tools/unutra_1530.py -- FILM_RAD/film/unutra.blend` pravi sobe prema otvorima iz `build_1530_model.py` i `public/film/unutra/otvori.json`: okvire koje stranica izreže iz zidova i tla, mjesta vatri i portreta.
-2. `film.py` kao za snimljenu površinu, uz `soba=film/unutra.blend peci=unutra strana=4096 gustoca=72 spp=96`, a zatim još jednom sa `samo_boja=1 raspored=1`.
+2. `film.py` kao za snimljenu površinu, uz `soba=film/unutra.blend peci=unutra strana=4096 gustoca=72 spp=64`, a zatim još jednom sa `samo_boja=1 raspored=1`. Na procesoru sa osam niti traje oko 35 minuta. Ako su neke daske crne ili nose sliku druge daske, dvije plohe leže jedna preko druge u slici: `apart()` u `peci.py` ih za sobe razdvaja, a `samo_mreza=1` daje samo raspored, za provjeru bez računanja svjetla.
 3. `python tools/film/peci_slike.py FILM_RAD/pec public/film/unutra unutra`. `indoors()` diže svjetlo u sobi kako bi ga vidjelo oko koje se priviklo.
 
 Poslije izmjene kula ili kapije u modelu ponoviti sva tri koraka.

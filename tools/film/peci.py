@@ -69,8 +69,8 @@ def open_doors(boxes):
     """Ukloni zatvorena dna vrata i prozora i tlo u prolazu kapije; okviri su iz public/film/unutra/otvori.json."""
     import bmesh
     from mathutils import Vector
-    for o in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("tvrdjava_", "tlo_"))]:
-        soil = o.name.startswith("tlo_")
+    for o in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("tvrdjava_", "tlo_", "doksat", "stijena2", "gromade"))]:
+        soil = not o.name.startswith("tvrdjava_")
         m = o.data
         if not soil:  # velika ploha (paluba kule) se prvo razreže po ivicama okvira
             b = bmesh.new()
@@ -257,7 +257,53 @@ def seen(P, N, soil, rays, free, fine):
     return out
 
 
-def charts(P, N, area, kind, cone=.93, full_=.3):
+def apart(q, lab, cell=.02):
+    """Sobe: podovi raznih spratova vežu se preko stepenica u isti komad. Svaka ploha, odozgo prema dolje, ide na prvi sloj na kojem je mjesto slobodno."""
+    layer = np.zeros(len(lab), int)
+    order = np.lexsort((-q[..., 2].mean(1), lab))
+    for part in np.split(order, np.flatnonzero(np.diff(lab[order])) + 1):
+        if len(part) < 2:
+            continue
+        lo = q[part][..., :2].reshape(-1, 2).min(0)
+        w, h = np.ceil((q[part][..., :2].reshape(-1, 2).max(0) - lo) / cell).astype(int) + 3
+        taken = []
+        for i in part:
+            t = (q[i, :, :2] - lo) / cell + 1
+            c = t.mean(0)
+            t = c + (t - c) * .9
+            x0, y0 = np.maximum(np.floor(t.min(0)).astype(int), 0)
+            x1, y1 = np.ceil(t.max(0)).astype(int) + 1
+            X, Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5)
+            side_ = [(b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0]) for a, b in zip(t, np.roll(t, -1, 0))]
+            m = np.all([e >= 0 for e in side_], 0) | np.all([e <= 0 for e in side_], 0)
+            y, x = np.nonzero(m)
+            at = (np.minimum(y + y0, h - 1), np.minimum(x + x0, w - 1))
+            k = next((k for k, m in enumerate(taken) if m[at].mean() < .1), len(taken)) if len(at[0]) else 0
+            if k == len(taken):
+                taken.append(np.zeros((h, w), bool))
+            taken[k][at] = True
+            layer[i] = k
+    return layer
+
+
+def upright(q, lab):
+    """Kule stoje ukoso, pa bi svaka daska uzela veliki prazan pravougaonik: komad se okrene tako da zauzme najmanje slike. Vraća ugao i površinu."""
+    C = lab.max() + 1
+    best, turn = np.full(C, 1e18), np.zeros(C)
+    for t in np.radians(np.arange(0, 90, 1.5)):
+        x, y = q[..., 0] * np.cos(t) + q[..., 1] * np.sin(t), q[..., 1] * np.cos(t) - q[..., 0] * np.sin(t)
+        size = []
+        for w in (x, y):
+            lo, hi = np.full(C, 1e9), np.full(C, -1e9)
+            np.minimum.at(lo, lab, w.min(1))
+            np.maximum.at(hi, lab, w.max(1))
+            size.append(np.maximum(hi - lo, .02))
+        less = size[0] * size[1] < best * .98
+        best[less], turn[less] = (size[0] * size[1])[less], t
+    return turn, best
+
+
+def charts(P, N, area, kind, cone=.93, full_=.3, exact=False):
     """Plohe istog smjera koje se dodiruju ili su blizu idu na isti komad slike; projekcija je pravo na njih."""
     F = len(P)
     turn = np.full(F, -1)
@@ -338,6 +384,18 @@ def charts(P, N, area, kind, cone=.93, full_=.3):
             np.maximum.at(top, code, mid[m, 2])
             layer[m[mid[m, 2] < top[code] - .35]] = depth + 1
         _, lab = np.unique(lab * 8 + layer, return_inverse=True)
+        lab = lab.ravel()
+        if exact:
+            _, lab = np.unique(np.stack([lab, apart(q, lab)], 1), axis=0, return_inverse=True)
+            lab = lab.ravel()
+            thin = np.bincount(lab, area[idx]) / upright(q, lab)[1] < full_
+            _, lab = np.unique(np.stack([lab, np.where(thin[lab], tight + 1, 0)], 1), axis=0, return_inverse=True)
+            lab = lab.ravel()
+            turned = upright(q, lab)[0]
+            chart[idx] = lab + base
+            base += lab.max() + 1
+            frames += [(np.cos(t) * u + np.sin(t) * v, np.cos(t) * v - np.sin(t) * u, d) for t in turned]
+            continue
         chart[idx] = lab.ravel() + base
         base += lab.max() + 1
         frames += [(u, v, d)] * (lab.max() + 1)
@@ -375,7 +433,7 @@ def pack(w, h, side):
     return at
 
 
-def unwrap(ob, dens, side, scale=1., cone=.93, full=.3):
+def unwrap(ob, dens, side, scale=1., cone=.93, full=.3, exact=False):
     me = ob.data
     F = len(me.polygons)
     co = np.empty(len(me.vertices) * 3, "f4")
@@ -392,7 +450,7 @@ def unwrap(ob, dens, side, scale=1., cone=.93, full=.3):
     faint = np.array([FAINT.get(m.name.split(".")[0], 1.) for m in me.materials])[mat]
     kinds = {}
     kind = np.array([kinds.setdefault(KIND.get(m.name.split(".")[0], 0), len(kinds)) for m in me.materials])[mat]
-    chart, frames = charts(P, N, area, kind, cone, full)
+    chart, frames = charts(P, N, area, kind, cone, full, exact)
     C = len(frames)
     U = np.array([f[0] for f in frames])[chart]
     V = np.array([f[1] for f in frames])[chart]
@@ -506,7 +564,7 @@ def run(A, S):
         fix, name = out / f"{name}-mimo.npz", name + "-dopuna"
     known = out / f"{name}.npz" if {"maska", "samo_boja", "raspored"} & set(A) else None  # raspored=1: nove slike na mreži koja već postoji
     ob = gather(d["ob"], d["where"], fix, "grubo" in A, None if "grubo" in A else known, d.get("bez", ()), d.get("soba", 0))  # grubo=1: raspored iz ranijeg proračuna, da se nova slika slaže sa starom
-    page, uv, order = unwrap(ob, dens, side, d.get("k", 1.), d.get("cone", .93), d.get("pun", .3))
+    page, uv, order = unwrap(ob, dens, side, d.get("k", 1.), d.get("cone", .93), d.get("pun", .3), "soba" in d)
     reorder(ob, order, page, uv)
     page, uv = page[order], uv[order]
     me = ob.data
